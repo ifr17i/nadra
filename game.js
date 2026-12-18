@@ -7,12 +7,15 @@ function nz(s){
 }
 function lev(a,b){let p=Array.from({length:b.length+1},(_,j)=>j);for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
 const thr=l=>l<=3?0:l<=6?1:l<=10?2:3;
+const sk=s=>s.length<2?s:s[0]+s.slice(1).replace(/[اويه]/g,'').replace(/(.)\1+/g,'$1');
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const Q=(window.QS||[]).map(([q,s])=>({q,a:s.split(';').map(x=>{const[n,r]=x.split(':');const p=r.split('|');return{n,p:+p[0],al:[n,...p.slice(1)].map(nz)}})}));
+// ألقاب وأسماء مختصرة شائعة تنقبل مع الاسم الأصلي
+const NICK={'مانشستر يونايتد':['مان يونايتد','اليونايتد','مانيو'],'مانشستر سيتي':['مان سيتي','السيتي'],'باريس سان جيرمان':['باريس','بي اس جي','سان جيرمان'],'ريال مدريد':['الريال','ريال'],'برشلونة':['البارسا','برشا'],'بايرن ميونخ':['بايرن','البايرن'],'إنتر ميلان':['انتر','الانتر'],'يوفنتوس':['اليوفي','يوفي'],'أتلتيكو مدريد':['اتلتيكو','الاتلتي'],'بوروسيا دورتموند':['دورتموند'],'توتنهام':['توتنهام هوتسبير','سبيرز'],'وولفرهامبتون':['وولفز'],'الولايات المتحدة':['امريكا'],'أمريكا':['الولايات المتحدة','امريكا'],'كوريا الجنوبية':['كوريا'],'كريستيانو رونالدو':['رونالدو','كريستيانو','الدون'],'ليونيل ميسي':['ميسي'],'ميسي':['ليونيل ميسي','ليو ميسي']};
+const Q=(window.QS||[]).map(([q,s])=>({q,a:s.split(';').map(x=>{const[n,r]=x.split(':');const p=r.split('|');return{n,p:+p[0],al:[n,...p.slice(1),...(NICK[n]||[])].map(nz)}})}));
 function match(t,q){
   const x=nz(t);if(!x)return{k:'none'};
   const ex=[],sub=[];let fz=[],best=99;
-  q.a.forEach((a,i)=>{let d=99,sb=false;for(const al of a.al){const dd=lev(x,al);if(dd===0){ex.push(i);return}if(dd<=thr(al.length))d=Math.min(d,dd);if(x.length>=3&&(al.includes(x)||(al===a.al[0]&&al.length>=4&&x.includes(al))))sb=true}
+  q.a.forEach((a,i)=>{let d=99,sb=false;for(const al of a.al){const dd=lev(x,al);if(dd===0){ex.push(i);return}if(dd<=thr(al.length))d=Math.min(d,dd);else if(al.length>=4&&sk(x)===sk(al))d=Math.min(d,thr(al.length));if(x.length>=3&&(al.includes(x)||(al===a.al[0]&&al.length>=4&&x.includes(al))))sb=true}
     if(d<best){best=d;fz=[i]}else if(d===best&&d<99)fz.push(i);if(sb)sub.push(i)});
   for(const L of[ex,best<99?fz:[],sub]){const u=[...new Set(L)];if(u.length===1)return{k:'hit',i:u[0]};if(u.length>1)return{k:'multi',c:u.slice(0,8)}}
   return{k:'none'};
