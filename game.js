@@ -12,7 +12,7 @@ const Q=(window.QS||[]).map(([q,s])=>({q,a:s.split(';').map(x=>{const[n,r]=x.spl
 function match(t,q){
   const x=nz(t);if(!x)return{k:'none'};
   const ex=[],sub=[];let fz=[],best=99;
-  q.a.forEach((a,i)=>{let d=99,sb=false;for(const al of a.al){const dd=lev(x,al);if(dd===0){ex.push(i);return}if(dd<=thr(al.length))d=Math.min(d,dd);if(x.length>=3&&(al.includes(x)||(al.length>=4&&x.includes(al))))sb=true}
+  q.a.forEach((a,i)=>{let d=99,sb=false;for(const al of a.al){const dd=lev(x,al);if(dd===0){ex.push(i);return}if(dd<=thr(al.length))d=Math.min(d,dd);if(x.length>=3&&(al.includes(x)||(al===a.al[0]&&al.length>=4&&x.includes(al))))sb=true}
     if(d<best){best=d;fz=[i]}else if(d===best&&d<99)fz.push(i);if(sb)sub.push(i)});
   for(const L of[ex,best<99?fz:[],sub]){const u=[...new Set(L)];if(u.length===1)return{k:'hit',i:u[0]};if(u.length>1)return{k:'multi',c:u.slice(0,8)}}
   return{k:'none'};
@@ -32,7 +32,7 @@ let room=(qs.get('r')||'').replace(/\D/g,'').slice(0,6);
 let mode=room?'join':'home'; // home | join | player | host
 let peer=null,conn=null;const conns=new Map();
 let S=null,H=null,net='',err='',rt=null,lastMsg=0;
-let L={k:'',att:1,msg:'',cands:null,tries:[],sent:false,ok:null,m:null};
+let L={k:'',att:1,msg:'',cands:null,tries:[],sent:false,ok:null,m:null,end:0,i:null};
 let lastKey='',tmr;
 const myName=()=>(LS.get('nadra-name')||'').trim().slice(0,18)||'لاعب';
 const joinUrl=()=>location.origin+location.pathname+'?r='+room+(PS?'&ps='+PS:'');
@@ -119,8 +119,8 @@ const cq=()=>Q[S.q]||Q[0];
 const rk=()=>S?S.run+'-'+S.qi:'';
 const mine=()=>(S&&S.pl.find(p=>p.id===myId))||{};
 const pn=id=>{const p=S&&S.pl.find(x=>x.id===id);return p?String(p.n):'لاعب'};
-function syncL(){if(L.k!==rk())L={k:rk(),att:1,msg:'',cands:null,tries:[],sent:false,ok:null,m:null}}
-function finish(i){L.cands=null;L.sent=true;L.ok=i!=null;L.m={t:'ans',run:S.run,qi:S.qi,i,tries:L.tries};
+function syncL(){if(L.k!==rk())L={k:rk(),att:1,msg:'',cands:null,tries:[],sent:false,ok:null,m:null,end:0,i:null}}
+function finish(i){L.cands=null;L.sent=true;L.ok=i!=null;L.i=i;L.m={t:'ans',run:S.run,qi:S.qi,i,tries:L.tries};
   if(mode==='host')hostAns(myId,L.m);else resend();draw()}
 function miss(m){if(L.att===1){L.att=2;L.msg=m+'، عندك محاولة ثانية';draw()}else finish(null)}
 function answer(v){L.tries.push(v.slice(0,60));const m=match(v,cq());if(m.k==='hit')finish(m.i);else if(m.k==='multi'){L.cands=m.c;draw()}else miss('غلط')}
@@ -171,14 +171,14 @@ const V={
     <div class="how">كل جولة سؤال واحد، والكل يجاوب بنفس الوقت من جواله. عندك محاولتين: لو غلطت بالأولى تجاوب بالثانية.<br>الجواب المشهور 25، المتوسط 50، النادر 80. ولو ما أحد غيرك جاب نفس جوابك تاخذ ${BONUS} زيادة.</div>
     ${isH()?`<button class="pri big" data-act="start">ابدأ</button><div class="acts"><button data-act="resetq">رجّع كل الأسئلة من أول</button></div>`:''}`,
   answer:()=>`${S.note?`<div class="msg">${esc(S.note)}</div>`:''}${head()}
-    <div class="who"><b>المحاولة ${L.att} من 2</b></div>
+    <div class="who"><b>المحاولة ${L.att} من 2</b> · الوقت واحد للمحاولتين</div>
     ${L.msg?`<div class="msg">${esc(L.msg)}</div>`:''}
     <div class="tlabel" id="tl">${S.cfg.t} ثانية</div><div class="timer" id="tb"><i style="width:100%"></i></div>
     <form id="f"><input id="ans" autocomplete="off" placeholder="اكتب جوابك" aria-label="الجواب"><button class="pri">تأكيد</button></form>
     <div class="acts"><button data-act="skip">ما أعرف</button></div><div id="dl">${doneList()}</div>`,
   pick:()=>`<h2>وش تقصد؟</h2><p>كتبت «${esc(L.tries[L.tries.length-1])}» وفيه أكثر من جواب قريب منه:</p>
     <div class="cands">${L.cands.map(i=>`<button data-act="pick" data-i="${i}">${esc(cq().a[i].n)}</button>`).join('')}<button data-act="nopick">ولا واحد منهم</button></div>`,
-  wait:()=>{const ok=L.ok;return `${head()}<div class="hide">${ok==null?'<p>جوابك انرسل</p>':`<div class="ans ${ok?'ok':'no'}">${ok?'جوابك صح':'ما ضبطت'}</div>`}
+  wait:()=>{const ok=L.ok;return `${head()}<div class="hide">${ok==null?'<p>جوابك انرسل</p>':ok&&cq().a[L.i]?(()=>{const v=TIER(cq().a[L.i].p);return `<div class="ans ok">${esc(cq().a[L.i].n)}</div><div class="pts" style="width:120px;height:120px;font-size:48px">+${v}</div><p>جواب ${TNAME(v)}. ولو ما أحد غيرك جابه تاخذ ${BONUS} زيادة، يعني ${v+BONUS}</p>`})():'<div class="ans no">ما ضبطت، نقاطك صفر</div>'}
     <p class="meta">ننتظر الباقين يجاوبون</p></div><div id="dl">${doneList()}</div>
     ${isH()?'<div class="acts"><button data-act="force">لا تنتظر الباقين، اكشف النتائج</button></div>':''}`},
   rev:()=>{const q=cq(),res=S.res||{};const rows=Object.keys(res).map(id=>({id,r:res[id],t:(res[id].pts||0)+(res[id].bon||0)+(res[id].man||0)})).sort((a,b)=>b.t-a.t);
@@ -212,8 +212,8 @@ function draw(){
   lastKey=key;clearInterval(tmr);
   $('app').innerHTML=(net&&v!=='conn'?`<div class="net" id="netb">${esc(net)}</div>`:'')+(err?`<div class="msg">${esc(err)}</div>`:'')+V[v]();
   if(v==='answer'){const a=$('ans');a&&a.focus({preventScroll:true});
-    const end=Date.now()+S.cfg.t*1000,tb=$('tb'),tl=$('tl');
-    tmr=setInterval(()=>{const left=Math.max(0,(end-Date.now())/1000);tb.firstChild.style.width=(left/S.cfg.t*100)+'%';tb.classList.toggle('low',left<6);tl.textContent=Math.ceil(left)+' ثانية';if(left<=0){clearInterval(tmr);miss('خلص الوقت')}},100)}
+    if(!L.end)L.end=Date.now()+S.cfg.t*1000;const end=L.end,tb=$('tb'),tl=$('tl');
+    tmr=setInterval(()=>{const left=Math.max(0,(end-Date.now())/1000);tb.firstChild.style.width=(left/S.cfg.t*100)+'%';tb.classList.toggle('low',left<6);tl.textContent=Math.ceil(left)+' ثانية';if(left<=0){clearInterval(tmr);finish(null)}},100)}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;err='';acts[b.dataset.act](b);lastKey='';draw()});
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='jf'){err='';acts.join();lastKey='';draw();return}const v=$('ans').value.trim();if(v)answer(v)});
