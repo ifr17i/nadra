@@ -1,0 +1,145 @@
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function nz(s){
+  s=String(s).toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/گ/g,'ك').replace(/ڤ/g,'ف').replace(/[غق]/g,'ج').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  return s.split(/[\s\-_.،,/]+/).filter(w=>w&&!['منتخب','نادي','فريج'].includes(w)).map(w=>w.length>3&&w.startsWith('ال')?w.slice(2):w).join('');
+}
+function lev(a,b){let p=Array.from({length:b.length+1},(_,j)=>j);for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
+const thr=l=>l<=3?0:l<=6?1:l<=10?2:3;
+const sk=s=>s.length<2?s:s[0]+s.slice(1).replace(/[اويه]/g,'').replace(/(.)\1+/g,'$1');
+// أسماء مختصرة شائعة
+const NICK={'مانشستر يونايتد':['مان يونايتد','اليونايتد','يونايتد'],'مانشستر سيتي':['مان سيتي','السيتي','سيتي'],'باريس سان جيرمان':['باريس','بي اس جي','سان جيرمان'],'ريال مدريد':['الريال','ريال'],'برشلونة':['البارسا','برشا'],'بايرن ميونخ':['بايرن','البايرن'],'إنتر ميلان':['انتر','الانتر'],'يوفنتوس':['اليوفي','يوفي'],'أتلتيكو مدريد':['اتلتيكو'],'بوروسيا دورتموند':['دورتموند'],'كريستيانو رونالدو':['رونالدو','كريستيانو'],'ميسي':['ليونيل ميسي'],'مبابي':['كيليان مبابي'],'فينيسيوس':['فيني','فينيسيوس جونيور'],'هالاند':['ايرلينغ هالاند']};
+const CATS=(window.CATS||[]).map(c=>({...c,lists:c.lists.map(([t,s])=>({t,slots:s.split(';').map(sl=>sl.split('/').map(o=>{const p=o.split('|');return{n:p[0],al:[...p,...(NICK[p[0]]||[])].map(nz)}}))}))}));
+const pts=r=>(r+1)*10;
+
+// يرجّع اسم الجواب لو لقاه، أو "multi" لو فيه أكثر من احتمال
+function find(t,list){
+  const x=nz(t);if(!x)return null;
+  const opts=new Map();list.slots.forEach(sl=>sl.forEach(o=>opts.set(o.n,o)));
+  const ex=new Set(),sub=new Set();let fz=new Set(),best=99;
+  for(const o of opts.values()){let d=99;for(const al of o.al){const dd=lev(x,al);if(dd===0)ex.add(o.n);
+      if(dd<=thr(al.length))d=Math.min(d,dd);else if(al.length>=4&&sk(x)===sk(al))d=Math.min(d,thr(al.length));
+      if(x.length>=3&&(al.includes(x)||(al===o.al[0]&&al.length>=4&&x.includes(al))))sub.add(o.n)}
+    if(d<best){best=d;fz=new Set([o.n])}else if(d===best&&d<99)fz.add(o.n)}
+  for(const s of[ex,best<99?fz:new Set(),sub]){if(s.size===1)return[...s][0];if(s.size>1)return'multi'}
+  return null;
+}
+
+const KEY='top10-used-v2';
+const ld=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}};
+const sv=u=>{try{localStorage.setItem(KEY,JSON.stringify(u))}catch(e){}};
+const COL=['var(--t0)','var(--t1)','var(--t2)','var(--t3)'];
+
+const def=()=>({v:'home',teams:[{n:'الفريق الأحمر',s:0},{n:'الفريق الأزرق',s:0}],cfg:{mode:'turn',rounds:6,t:0,sp:60},ri:0,cat:null,li:null,got:{},used:[],cur:0,x:[],out:[],msg:null,note:'',end:0,done:[]});
+let S=def(),hist=[],tmr;
+const CAT=()=>CATS.find(c=>c.id===S.cat)||CATS[0];
+const L=()=>CAT().lists[S.li]||CAT().lists[0];
+const N=()=>L().slots.length;
+const push=()=>{hist.push(JSON.stringify(S));if(hist.length>40)hist.shift()};
+const freshIn=c=>{const u=ld();return c.lists.filter(l=>!u.includes(l.t)).length};
+
+function startGame(){S.teams.forEach((t,i)=>{t.s=0;t.n=t.n.trim()||'فريق '+(i+1)});S.ri=0;S.done=[];hist=[];S.v='cat'}
+function pickCat(id){
+  const c=CATS.find(x=>x.id===id);if(!c)return;
+  let used=ld();let free=c.lists.map((l,i)=>i).filter(i=>!used.includes(c.lists[i].t));S.note='';
+  if(!free.length){used=used.filter(t=>!c.lists.some(l=>l.t===t));free=c.lists.map((l,i)=>i);S.note='خلصت قوائم '+c.name+'، فرجعنا نعيدها من أول'}
+  const li=free[Math.floor(Math.random()*free.length)];
+  sv(used.concat(c.lists[li].t));
+  S.cat=id;S.li=li;S.got={};S.used=[];S.x=S.teams.map(()=>0);S.out=S.teams.map(()=>false);
+  S.cur=S.ri%S.teams.length;S.msg=null;S.end=0;hist=[];S.v='play';
+}
+function nextTurn(){const n=S.teams.length;for(let k=1;k<=n;k++){const c=(S.cur+k)%n;if(!S.out[c]){S.cur=c;S.end=0;return true}}return false}
+function roundOver(){return Object.keys(S.got).length>=N()||(S.cfg.mode==='turn'&&S.out.every(Boolean))}
+function endRound(){S.v='round';S.end=0}
+function fill(name){const l=L();for(let r=0;r<l.slots.length;r++){if(S.got[r])continue;if(l.slots[r].some(o=>o.n===name)){S.got[r]={n:name,t:S.cur};S.used.push(name);S.teams[S.cur].s+=pts(r);return r}}return -1}
+function answer(v){
+  const name=find(v,L());
+  if(name==='multi'){S.msg={k:'info',t:'فيه أكثر من جواب قريب، اكتب الاسم كامل'};draw();return}
+  push();
+  if(name&&!S.used.includes(name)){const r=fill(name);S.msg={k:'ok',t:`${name}: المركز ${r+1}، +${pts(r)}`};
+    if(roundOver())endRound();else if(S.cfg.mode==='turn')nextTurn();
+    draw();return}
+  wrong(name?`${name} انقال قبل`:`«${v}» مو بالقائمة`);
+}
+function wrong(t){
+  if(S.cfg.mode==='speed'){S.msg={k:'no',t};draw();return}
+  S.x[S.cur]++;const out=S.x[S.cur]>=3;if(out)S.out[S.cur]=true;
+  S.msg={k:'no',t:t+(out?` · ${S.teams[S.cur].n} طلع من الجولة`:'')};
+  if(roundOver()||!nextTurn())endRound();draw();
+}
+const acts={
+  home(){S.v='home'},
+  newgame(){const t=S.teams.map(x=>({...x,s:0}));S=def();S.teams=t;S.v='setup'},
+  resume(){},
+  add(){if(S.teams.length<4)S.teams.push({n:'فريق '+(S.teams.length+1),s:0})},
+  rm(e){if(S.teams.length>2)S.teams.splice(+e.dataset.i,1)},
+  cfg(e){S.cfg[e.dataset.k]=e.dataset.k==='mode'?e.dataset.val:+e.dataset.val},
+  start(){startGame()},
+  cat(e){pickCat(e.dataset.id)},
+  pass(){push();wrong('عدّى دوره')},
+  undo(){if(hist.length){S=JSON.parse(hist.pop());S.end=0}},
+  stop(){push();endRound()},
+  next(){S.done.push({c:CAT().name,t:L().t});S.ri++;S.v=S.ri>=S.cfg.rounds?'end':'cat'},
+  reset(){sv([])}
+};
+
+const seg=(k,t,vals,f)=>`<h3>${t}</h3><div class="seg">${vals.map(v=>`<button data-act="cfg" data-k="${k}" data-val="${v}" aria-pressed="${S.cfg[k]==v}">${f(v)}</button>`).join('')}</div>`;
+const boardHtml=all=>`<div class="board">${L().slots.map((sl,r)=>{const g=S.got[r];
+  if(g)return `<div class="slot got" style="background:${COL[g.t]}"><span class="r">${r+1}</span><span class="n">${esc(g.n)}</span><span class="p">+${pts(r)}</span></div>`;
+  if(all){const left=[...new Set(sl.map(o=>o.n))].filter(n=>!S.used.includes(n));return `<div class="slot miss"><span class="r">${r+1}</span><span class="n">${esc(left.join(' / '))}</span><span class="p">${pts(r)}</span></div>`}
+  return `<div class="slot"><span class="r">${r+1}</span><span class="n"></span><span class="p">${pts(r)}</span></div>`}).join('')}</div>`;
+const V={
+  home:()=>`<div class="hero"><div class="pod big" aria-hidden="true"><i style="height:60px;background:#f5fbf3">3</i><i style="height:96px;background:#ffd23f">1</i><i style="height:78px;background:#ff9f6e">2</i></div>
+    <h2>خمّنوا القائمة</h2><p>كل جولة فيها قائمة، والفرق تتسابق تكشف خاناتها. كل ما كانت الخانة أصعب، نقاطها أكثر.</p></div>
+    <button class="pri big" data-act="newgame">لعبة جديدة</button>
+    <h3>الكاتيقوريات (${CATS.length})</h3><div class="chips">${CATS.map(c=>`<span>${esc(c.name)} · ${c.lists.length}</span>`).join('')}</div>`,
+  setup:()=>`<h2>جهزوا الفرق</h2>
+    ${S.teams.map((t,i)=>`<div class="row"><span class="sw" style="background:${COL[i]}"></span><input id="t${i}" data-team="${i}" value="${esc(t.n)}" maxlength="20" aria-label="اسم الفريق ${i+1}">${S.teams.length>2?`<button class="x" data-act="rm" data-i="${i}" aria-label="حذف الفريق">×</button>`:''}</div>`).join('')}
+    ${S.teams.length<4?'<button data-act="add">+ إضافة فريق</button>':''}
+    ${seg('rounds','عدد الجولات',[3,5,8,10,15],v=>v)}
+    ${seg('mode','الطور',['turn','speed'],v=>v==='turn'?'بالدور':'سرعة')}
+    <p class="meta" style="margin-top:6px">${S.cfg.mode==='turn'?'الفرق تجاوب بالتناوب على نفس القائمة، وكل فريق له 3 أخطاء.':'كل جولة لفريق واحد، يجاوب أكثر شي يقدر عليه قبل ما يخلص الوقت.'}</p>
+    ${S.cfg.mode==='turn'?seg('t','وقت كل دور',[0,20,30,45],v=>v?v+' ثانية':'بدون وقت'):seg('sp','وقت كل فريق',[45,60,90],v=>v+' ثانية')}
+    <button class="pri big" data-act="start">التالي: اختيار الكاتيقوري</button><div class="acts"><button data-act="home">رجوع</button></div>`,
+  cat:()=>`<div class="meta">الجولة ${S.ri+1} من ${S.cfg.rounds}${S.cfg.mode==='speed'?` · دور ${esc(S.teams[S.ri%S.teams.length].n)}`:''}</div><h2>اختاروا الكاتيقوري</h2>
+    <div class="cats">${CATS.map(c=>{const f=freshIn(c);return `<button class="catb" data-act="cat" data-id="${c.id}"><b>${esc(c.name)}</b><small>${f?`${f} قائمة جديدة`:'انلعبت كلها، بتتعاد'}</small></button>`}).join('')}</div>
+    ${S.ri===0?'':`<div class="acts"><button data-act="home">إنهاء اللعبة</button></div>`}
+    <p class="meta" style="margin-top:14px">القوائم اللي انلعبت ما تتكرر لين تخلص كل قوائم الكاتيقوري. <button data-act="reset">رجّع كل القوائم</button></p>`,
+  play:()=>{const t=S.teams[S.cur],sp=S.cfg.mode==='speed',dur=sp?S.cfg.sp:S.cfg.t;return `${S.note?`<div class="msg info">${esc(S.note)}</div>`:''}
+    <div class="meta">الجولة ${S.ri+1} من ${S.cfg.rounds} · ${esc(CAT().name)} · ${Object.keys(S.got).length} من ${N()}</div><h2>${esc(L().t)}</h2>
+    <div class="turn">الدور على <b style="background:${COL[S.cur]}">${esc(t.n)}</b>${sp?'':`<span class="str" aria-label="الأخطاء">${'✕'.repeat(S.x[S.cur])}</span><span class="meta">باقي له ${3-S.x[S.cur]} من 3</span>`}</div>
+    ${dur?'<div class="timer" id="tb"><i></i></div><div class="meta" id="tl"></div>':''}
+    <form id="f"><input id="ans" autocomplete="off" placeholder="اكتب جوابك" aria-label="الجواب"><button class="pri">تأكيد</button></form>
+    ${S.msg?`<div class="msg ${S.msg.k}">${esc(S.msg.t)}</div>`:''}
+    <div class="acts">${sp?'<button data-act="stop">خلّصنا</button>':'<button data-act="pass">عدّي الدور</button>'}${hist.length?'<button data-act="undo">تراجع</button>':''}</div>
+    ${boardHtml(false)}`},
+  round:()=>{const won=S.teams.map((t,i)=>({n:t.n,i,p:Object.entries(S.got).filter(([,g])=>g.t===i).reduce((a,[r])=>a+pts(+r),0)}));
+    return `<div class="meta">نهاية الجولة ${S.ri+1} من ${S.cfg.rounds} · ${esc(CAT().name)}</div><h2>${esc(L().t)}</h2>
+    <div class="acts">${won.map(w=>`<span class="chip" style="background:${COL[w.i]}">${esc(w.n)} <b>+${w.p}</b></span>`).join('')}</div>
+    ${boardHtml(true)}
+    <button class="pri big" data-act="next">${S.ri+1>=S.cfg.rounds?'النتيجة النهائية':'الجولة الجاية: اختاروا الكاتيقوري'}</button>${hist.length?'<div class="acts"><button data-act="undo">تراجع</button></div>':''}`},
+  end:()=>{const r=S.teams.map((t,i)=>({...t,i})).sort((a,b)=>b.s-a.s),tie=r[1]&&r[1].s===r[0].s;
+    return `<div class="win"><div class="meta">${tie?'تعادل!':'الفايز'}</div><div class="w" style="color:${tie?'inherit':COL[r[0].i]}">${tie?r.filter(t=>t.s===r[0].s).map(t=>esc(t.n)).join(' و '):esc(r[0].n)}</div></div>
+    <div class="acts" style="justify-content:center">${r.map(t=>`<span class="chip" style="background:${COL[t.i]}">${esc(t.n)} <b>${t.s}</b></span>`).join('')}</div>
+    <button class="pri big" data-act="newgame">لعبة جديدة</button><div class="acts"><button data-act="home">الشاشة الرئيسية</button></div>`}
+};
+function scores(){$('sc').innerHTML=['home','setup'].includes(S.v)?'':S.teams.map((t,i)=>`<div class="chip${S.v==='play'&&i===S.cur?' on':''}${S.v==='play'&&S.out[i]?' out':''}" style="background:${COL[i]}"><span>${esc(t.n)}</span><b>${t.s}</b></div>`).join('')}
+function draw(){
+  clearInterval(tmr);$('app').innerHTML=V[S.v]();scores();
+  if(S.v!=='play')return;
+  const a=$('ans');a&&a.focus({preventScroll:true});
+  const sp=S.cfg.mode==='speed',dur=(sp?S.cfg.sp:S.cfg.t)*1000;if(!dur)return;
+  if(!S.end)S.end=Date.now()+dur;
+  const tb=$('tb'),tl=$('tl');
+  const tick=()=>{const left=Math.max(0,S.end-Date.now());tb.firstChild.style.width=(left/dur*100)+'%';tb.classList.toggle('low',left<6000);tl.textContent=Math.ceil(left/1000)+' ثانية';
+    if(left<=0){clearInterval(tmr);push();if(sp){endRound();draw()}else wrong('خلص الوقت')}};
+  tick();tmr=setInterval(tick,100);
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;acts[b.dataset.act](b);draw()});
+document.addEventListener('submit',e=>{e.preventDefault();const v=$('ans').value.trim();if(v)answer(v)});
+document.addEventListener('input',e=>{const i=e.target.dataset.team;if(i!=null)S.teams[+i].n=e.target.value});
+window.claude?.hot?.snapshot(()=>S);
+const boot=d=>{if(d&&d.v&&d.teams&&V[d.v])S=d;draw()};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+}

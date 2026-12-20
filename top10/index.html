@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>توب 10</title>
-<meta name="claude:search" content="لعبة جماعية بالعربي على جوال واحد: الفرق تخمّن قوائم كرة قدم من عشرة، مثل ترتيب الدوري أو الكرة الذهبية، وكل ما كانت الخانة أبعد بالترتيب كانت نقاطها أكثر. فيها طور بالدور مع ثلاث أخطاء لكل فريق، وطور سرعة بوقت محدد. لوحة عشر خانات على أرضية ملعب.">
+<meta name="claude:search" content="لعبة جماعية بالعربي على جوال واحد: الفرق تختار كاتيقوري كل جولة (دوري إنجليزي، دوري الأبطال، دول، ألعاب، أنمي، مصارعة، باب الحارة وغيرها) وتخمّن خانات القائمة، وكل ما كانت الخانة أصعب كانت نقاطها أكثر، والنقاط تتجمع طول اللعبة. فيها طور بالدور مع ثلاث أخطاء لكل فريق، وطور سرعة بوقت محدد. لوحة عشر خانات على أرضية ملعب.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lalezar&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -59,6 +59,13 @@ form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:1
 .timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--acc),#7bd88f)}
 .timer.low i{background:var(--red)}
 .win{text-align:center}.win .w{font:400 44px/1.1 Lalezar,sans-serif}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+.catb{display:grid;gap:4px;text-align:start;min-height:84px;padding:14px;border-radius:16px;background:light-dark(#eef5ea,#0d2d1c);border:2px solid var(--line)}
+.catb b{font:400 22px/1.15 Lalezar,sans-serif;color:var(--ink)}.catb small{color:var(--mut);font-weight:600}
+.catb:hover{border-color:var(--deep)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{background:light-dark(#eef5ea,#0d2d1c);padding:4px 12px;border-radius:99px;font-size:15px}
+.hero{text-align:center}.hero p{max-width:46ch;margin:0 auto 6px}
+.pod.big{justify-content:center;margin:4px 0 12px}.pod.big i{width:48px;font-size:26px;border-radius:9px}
 footer{text-align:center;color:var(--chalk);opacity:.8;font-size:14px;padding:10px 16px 30px}
 @media(max-width:520px){form{grid-template-columns:1fr}}
 </style>
@@ -70,162 +77,8 @@ footer{text-align:center;color:var(--chalk);opacity:.8;font-size:14px;padding:10
   <div class="scores" id="sc"></div>
 </header>
 <main class="band"><section id="app" aria-live="polite"></section></main>
-<footer>القوائم مكتوبة لين نهاية موسم 2024-25</footer>
-<script>
-{
-const $=i=>document.getElementById(i);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-// كل قائمة: [العنوان, "خانة;خانة;..."] بالترتيب من 1 لين 10. الخانة فيها خيارات مفصولة بـ / والكتابات البديلة بـ |
-const RAW=[
-["أكثر الأندية فوزًا بدوري أبطال أوروبا (لين 2025)","ريال مدريد|الريال;ميلان;بايرن ميونخ|بايرن|البايرن;ليفربول;برشلونة|البارسا;أياكس|اياكس;إنتر ميلان|انتر;مانشستر يونايتد|اليونايتد|يونايتد;يوفنتوس|اليوفي/بنفيكا/تشيلسي|تشلسي/بورتو/نوتنغهام فورست|نوتنغهام|نوتنجهام;يوفنتوس|اليوفي/بنفيكا/تشيلسي|تشلسي/بورتو/نوتنغهام فورست|نوتنغهام|نوتنجهام"],
-["أكثر الأندية فوزًا بالدوري الإنجليزي بكل تاريخه (لين 2025)","مانشستر يونايتد|اليونايتد|يونايتد;ليفربول;أرسنال|ارسنال;مانشستر سيتي|السيتي|سيتي;إيفرتون|ايفرتون;أستون فيلا|استون فيلا;سندرلاند/تشيلسي|تشلسي;سندرلاند/تشيلسي|تشلسي;نيوكاسل/شيفيلد وينزداي|شيفيلد;نيوكاسل/شيفيلد وينزداي|شيفيلد"],
-["أكثر الأندية فوزًا بالدوري الإيطالي (لين 2025)","يوفنتوس|اليوفي;إنتر ميلان|انتر;ميلان;جنوى|جنوا;تورينو/بولونيا/برو فيرتشيلي|فيرتشيلي;تورينو/بولونيا/برو فيرتشيلي|فيرتشيلي;تورينو/بولونيا/برو فيرتشيلي|فيرتشيلي;نابولي;روما;لاتسيو/فيورنتينا"],
-["ترتيب الدوري الإنجليزي 2024-25 (أول 10)","ليفربول;أرسنال|ارسنال;مانشستر سيتي|السيتي|سيتي;تشيلسي|تشلسي;نيوكاسل;أستون فيلا|استون فيلا;نوتنغهام فورست|نوتنغهام|نوتنجهام;برايتون;بورنموث;برينتفورد"],
-["ترتيب الدوري الإنجليزي 2023-24 (أول 10)","مانشستر سيتي|السيتي|سيتي;أرسنال|ارسنال;ليفربول;أستون فيلا|استون فيلا;توتنهام;تشيلسي|تشلسي;نيوكاسل;مانشستر يونايتد|اليونايتد|يونايتد;وست هام;كريستال بالاس|كريستال"],
-["ترتيب الدوري الإنجليزي 2022-23 (أول 10)","مانشستر سيتي|السيتي|سيتي;أرسنال|ارسنال;مانشستر يونايتد|اليونايتد|يونايتد;نيوكاسل;ليفربول;برايتون;أستون فيلا|استون فيلا;توتنهام;برينتفورد;فولهام"],
-["ترتيب الدوري الإنجليزي 2021-22 (أول 10)","مانشستر سيتي|السيتي|سيتي;ليفربول;تشيلسي|تشلسي;توتنهام;أرسنال|ارسنال;مانشستر يونايتد|اليونايتد|يونايتد;وست هام;ليستر سيتي|ليستر;برايتون;وولفرهامبتون|وولفز|ولفرهامبتون"],
-["ترتيب الدوري الإنجليزي 2019-20 (أول 10)","ليفربول;مانشستر سيتي|السيتي|سيتي;مانشستر يونايتد|اليونايتد|يونايتد;تشيلسي|تشلسي;ليستر سيتي|ليستر;توتنهام;وولفرهامبتون|وولفز|ولفرهامبتون;أرسنال|ارسنال;شيفيلد يونايتد|شيفيلد;بيرنلي"],
-["ترتيب الدوري الإنجليزي 2015-16، موسم ليستر (أول 10)","ليستر سيتي|ليستر;أرسنال|ارسنال;توتنهام;مانشستر سيتي|السيتي|سيتي;مانشستر يونايتد|اليونايتد|يونايتد;ساوثهامبتون;وست هام;ليفربول;ستوك سيتي|ستوك;تشيلسي|تشلسي"],
-["ترتيب الدوري الإسباني 2024-25 (أول 10)","برشلونة|البارسا;ريال مدريد|الريال;أتلتيكو مدريد|اتلتيكو;أتلتيك بلباو|بلباو|اتلتيك;فياريال;ريال بيتيس|بيتيس;سيلتا فيغو|سيلتا;رايو فاليكانو|رايو;أوساسونا|اوساسونا;مايوركا"],
-["ترتيب الدوري الإسباني 2023-24 (أول 10)","ريال مدريد|الريال;برشلونة|البارسا;جيرونا;أتلتيكو مدريد|اتلتيكو;أتلتيك بلباو|بلباو|اتلتيك;ريال سوسيداد|سوسيداد;ريال بيتيس|بيتيس;فياريال;فالنسيا;ألافيس|الافيس"],
-["ترتيب الدوري الإسباني 2022-23 (أول 10)","برشلونة|البارسا;ريال مدريد|الريال;أتلتيكو مدريد|اتلتيكو;ريال سوسيداد|سوسيداد;فياريال;ريال بيتيس|بيتيس;أوساسونا|اوساسونا;أتلتيك بلباو|بلباو|اتلتيك;مايوركا;جيرونا"],
-["ترتيب الدوري الإيطالي 2024-25 (أول 10)","نابولي;إنتر ميلان|انتر;أتالانتا|اتالانتا;يوفنتوس|اليوفي;روما;فيورنتينا;لاتسيو;ميلان;بولونيا;كومو"],
-["ترتيب الكرة الذهبية 2025 (أول 10)","عثمان ديمبيلي|ديمبيلي|ديمبلي;لامين يامال|يامال;فيتينيا;محمد صلاح|صلاح;رافينيا;أشرف حكيمي|حكيمي;كيليان مبابي|مبابي;كول بالمر|بالمر;دوناروما;نونو مينديز|مينديز"],
-["ترتيب الكرة الذهبية 2023 (أول 10)","ميسي|ليونيل ميسي;هالاند;مبابي;دي بروين;رودري;فينيسيوس;جوليان ألفاريز|ألفاريز|خوليان ألفاريز;أوسيمين|اوسيمين;برناردو سيلفا|برناردو;مودريتش"],
-["ترتيب الكرة الذهبية 2022 (أول 10)","بنزيما;ساديو ماني|ماني;دي بروين;ليفاندوفسكي;محمد صلاح|صلاح;مبابي;كورتوا;فينيسيوس;مودريتش;هالاند"],
-["ترتيب الكرة الذهبية 2021 (أول 10)","ميسي|ليونيل ميسي;ليفاندوفسكي;جورجينيو;بنزيما;كانتي;كريستيانو رونالدو|رونالدو|كريستيانو;محمد صلاح|صلاح;دي بروين;مبابي;دوناروما"],
-["ترتيب الكرة الذهبية 2019 (أول 10)","ميسي|ليونيل ميسي;فان دايك;كريستيانو رونالدو|رونالدو|كريستيانو;ساديو ماني|ماني;محمد صلاح|صلاح;مبابي;أليسون|اليسون;ليفاندوفسكي;برناردو سيلفا|برناردو;رياض محرز|محرز"],
-["ترتيب الكرة الذهبية 2018 (أول 10)","مودريتش;كريستيانو رونالدو|رونالدو|كريستيانو;غريزمان|جريزمان;مبابي;ميسي|ليونيل ميسي;محمد صلاح|صلاح;فاران;هازارد;دي بروين;هاري كين|كين"]
-];
-function nz(s){
-  s=String(s).toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/گ/g,'ك').replace(/ڤ/g,'ف').replace(/[غق]/g,'ج');
-  return s.split(/[\s\-_.،,/]+/).filter(w=>w&&!['منتخب','نادي','فريج'].includes(w)).map(w=>w.length>3&&w.startsWith('ال')?w.slice(2):w).join('');
-}
-function lev(a,b){let p=Array.from({length:b.length+1},(_,j)=>j);for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
-const thr=l=>l<=3?0:l<=6?1:l<=10?2:3;
-const LISTS=RAW.map(([t,s])=>({t,slots:s.split(';').map(sl=>sl.split('/').map(o=>{const p=o.split('|');return{n:p[0],al:p.map(nz)}}))}));
-const pts=r=>(r+1)*10;
-
-// يرجّع اسم الجواب لو لقاه، أو "multi" لو فيه أكثر من احتمال
-function find(t,list){
-  const x=nz(t);if(!x)return null;
-  const opts=new Map();list.slots.forEach(sl=>sl.forEach(o=>opts.set(o.n,o)));
-  const ex=new Set(),sub=new Set();let fz=new Set(),best=99;
-  for(const o of opts.values()){let d=99;for(const al of o.al){const dd=lev(x,al);if(dd===0)ex.add(o.n);if(dd<=thr(al.length))d=Math.min(d,dd);
-    if(x.length>=3&&(al.includes(x)||(al===o.al[0]&&al.length>=4&&x.includes(al))))sub.add(o.n)}
-    if(d<best){best=d;fz=new Set([o.n])}else if(d===best&&d<99)fz.add(o.n)}
-  for(const s of[ex,best<99?fz:new Set(),sub]){if(s.size===1)return[...s][0];if(s.size>1)return'multi'}
-  return null;
-}
-
-const KEY='top10-used-v1';
-const ld=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}};
-const sv=u=>{try{localStorage.setItem(KEY,JSON.stringify(u))}catch(e){}};
-const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const COL=['var(--t0)','var(--t1)','var(--t2)','var(--t3)'];
-
-const def=()=>({v:'setup',teams:[{n:'الفريق الأحمر',s:0},{n:'الفريق الأزرق',s:0}],cfg:{mode:'turn',rounds:6,t:0,sp:60},ord:[],ri:0,got:{},used:[],cur:0,x:[],out:[],tn:0,msg:null,note:'',end:0});
-let S=def(),hist=[],tmr;
-const L=()=>LISTS[S.ord[S.ri]];
-const push=()=>{hist.push(JSON.stringify(S));if(hist.length>40)hist.shift()};
-const speedTeam=()=>S.ri%S.teams.length;
-
-function startGame(){
-  S.teams.forEach((t,i)=>{t.s=0;t.n=t.n.trim()||'فريق '+(i+1)});
-  let used=ld();const U=new Set(used),n=S.cfg.rounds;
-  let ord=shuffle(LISTS.map((_,i)=>i).filter(i=>!U.has(LISTS[i].t))).slice(0,n);S.note='';
-  if(ord.length<n){S.note='خلصت القوائم الجديدة، فرجعنا نخلطها من أول';used=[];ord=ord.concat(shuffle(LISTS.map((_,i)=>i).filter(i=>!ord.includes(i))).slice(0,n-ord.length))}
-  sv(used.concat(ord.map(i=>LISTS[i].t)));
-  S.ord=ord;S.ri=0;hist=[];newRound();
-}
-function newRound(){S.got={};S.used=[];S.x=S.teams.map(()=>0);S.out=S.teams.map(()=>false);S.cur=S.cfg.mode==='turn'?S.ri%S.teams.length:speedTeam();S.tn++;S.msg=null;S.end=0;S.v='play'}
-function nextTurn(){const n=S.teams.length;for(let k=1;k<=n;k++){const c=(S.cur+k)%n;if(!S.out[c]){S.cur=c;S.tn++;S.end=0;return true}}return false}
-function roundOver(){return Object.keys(S.got).length>=10||(S.cfg.mode==='turn'&&S.out.every(Boolean))}
-function endRound(){S.v='round';S.end=0}
-function fill(name){const l=L();for(let r=0;r<10;r++){if(S.got[r])continue;if(l.slots[r].some(o=>o.n===name)){S.got[r]={n:name,t:S.cur};S.used.push(name);S.teams[S.cur].s+=pts(r);return r}}return -1}
-function answer(v){
-  push();const name=find(v,L());
-  if(name==='multi'){hist.pop();S.msg={k:'info',t:'فيه أكثر من جواب قريب، اكتب الاسم كامل'};draw();return}
-  if(name&&!S.used.includes(name)){const r=fill(name);S.msg={k:'ok',t:`${name}: المركز ${r+1}، +${pts(r)}`};
-    if(roundOver())return endRound(),draw();
-    if(S.cfg.mode==='turn')nextTurn();
-    draw();return}
-  wrong(name?`${name} انقال قبل`:`«${v}» مو بالقائمة`);
-}
-function wrong(t){
-  if(S.cfg.mode==='speed'){S.msg={k:'no',t};draw();return}
-  S.x[S.cur]++;const out=S.x[S.cur]>=3;if(out)S.out[S.cur]=true;
-  S.msg={k:'no',t:t+(out?` · ${S.teams[S.cur].n} طلع من الجولة`:'')};
-  if(roundOver()||!nextTurn())endRound();draw();
-}
-const acts={
-  add(){if(S.teams.length<4)S.teams.push({n:'فريق '+(S.teams.length+1),s:0})},
-  rm(e){if(S.teams.length>2)S.teams.splice(+e.dataset.i,1)},
-  cfg(e){S.cfg[e.dataset.k]=e.dataset.k==='mode'?e.dataset.val:+e.dataset.val},
-  start(){startGame()},
-  pass(){push();wrong('عدّى دوره')},
-  undo(){if(hist.length){S=JSON.parse(hist.pop());S.end=0}},
-  stop(){push();endRound()},
-  next(){S.ri++;if(S.ri>=S.ord.length)S.v='end';else newRound()},
-  again(){startGame()},
-  setup(){S.v='setup'},
-  reset(){sv([])}
-};
-
-const seg=(k,t,vals,f)=>`<h3>${t}</h3><div class="seg">${vals.map(v=>`<button data-act="cfg" data-k="${k}" data-val="${v}" aria-pressed="${S.cfg[k]==v}">${f(v)}</button>`).join('')}</div>`;
-const boardHtml=all=>`<div class="board">${L().slots.map((sl,r)=>{const g=S.got[r];
-  if(g)return `<div class="slot got" style="background:${COL[g.t]}"><span class="r">${r+1}</span><span class="n">${esc(g.n)}</span><span class="p">+${pts(r)}</span></div>`;
-  if(all){const left=sl.map(o=>o.n).filter(n=>!S.used.includes(n));return `<div class="slot miss"><span class="r">${r+1}</span><span class="n">${esc(left.join(' / '))}</span><span class="p">${pts(r)}</span></div>`}
-  return `<div class="slot"><span class="r">${r+1}</span><span class="n"></span><span class="p">${pts(r)}</span></div>`}).join('')}</div>`;
-const V={
-  setup:()=>{const fresh=LISTS.filter(l=>!ld().includes(l.t)).length;return `<h2>جهزوا الفرق</h2>
-    ${S.teams.map((t,i)=>`<div class="row"><span class="sw" style="background:${COL[i]}"></span><input id="t${i}" data-team="${i}" value="${esc(t.n)}" maxlength="20" aria-label="اسم الفريق ${i+1}">${S.teams.length>2?`<button class="x" data-act="rm" data-i="${i}" aria-label="حذف الفريق">×</button>`:''}</div>`).join('')}
-    ${S.teams.length<4?'<button data-act="add">+ إضافة فريق</button>':''}
-    ${seg('mode','الطور',['turn','speed'],v=>v==='turn'?'بالدور':'سرعة')}
-    <p class="meta" style="margin-top:6px">${S.cfg.mode==='turn'?'الفرق تجاوب بالتناوب على نفس القائمة، وكل فريق له 3 أخطاء.':'كل فريق ياخذ قائمته لحاله، ويجاوب أكثر شي يقدر عليه قبل ما يخلص الوقت.'}</p>
-    ${seg('rounds','عدد الجولات',[4,6,8,10],v=>v)}
-    ${S.cfg.mode==='turn'?seg('t','وقت كل دور',[0,20,30,45],v=>v?v+' ثانية':'بدون وقت'):seg('sp','وقت كل فريق',[45,60,90],v=>v+' ثانية')}
-    <div class="how">كل جولة فيها قائمة من عشرة، مثل ترتيب الدوري أو الكرة الذهبية. المركز الأول ياخذ 10 نقاط والعاشر 100، لأن آخر القائمة أصعب.</div>
-    <p class="meta" style="margin-top:12px">باقي ${fresh} قائمة ما انلعبت من أصل ${LISTS.length}. ${fresh<LISTS.length?'<button data-act="reset">رجّع كل القوائم</button>':''}</p>
-    <button class="pri big" data-act="start">ابدأ</button>`},
-  play:()=>{const t=S.teams[S.cur],sp=S.cfg.mode==='speed';return `${S.note?`<div class="msg info">${esc(S.note)}</div>`:''}
-    <div class="meta">الجولة ${S.ri+1} من ${S.ord.length} · ${Object.keys(S.got).length} من 10</div><h2>${esc(L().t)}</h2>
-    <div class="turn">الدور على <b style="background:${COL[S.cur]}">${esc(t.n)}</b>${sp?'':`<span class="str" aria-label="الأخطاء">${'✕'.repeat(S.x[S.cur])}</span><span class="meta">باقي له ${3-S.x[S.cur]} من 3</span>`}</div>
-    ${(sp?S.cfg.sp:S.cfg.t)?'<div class="timer" id="tb"><i></i></div><div class="meta" id="tl"></div>':''}
-    <form id="f"><input id="ans" autocomplete="off" placeholder="اكتب جوابك" aria-label="الجواب"><button class="pri">تأكيد</button></form>
-    ${S.msg?`<div class="msg ${S.msg.k}">${esc(S.msg.t)}</div>`:''}
-    <div class="acts">${sp?'<button data-act="stop">خلّصنا</button>':'<button data-act="pass">عدّي الدور</button>'}${hist.length?'<button data-act="undo">تراجع</button>':''}</div>
-    ${boardHtml(false)}`},
-  round:()=>{const won=S.teams.map((t,i)=>({n:t.n,i,p:Object.entries(S.got).filter(([,g])=>g.t===i).reduce((a,[r])=>a+pts(+r),0)}));
-    return `<div class="meta">نهاية الجولة ${S.ri+1}</div><h2>${esc(L().t)}</h2>
-    <div class="acts">${won.map(w=>`<span class="chip" style="background:${COL[w.i]}">${esc(w.n)} <b>+${w.p}</b></span>`).join('')}</div>
-    ${boardHtml(true)}
-    <button class="pri big" data-act="next">${S.ri+1>=S.ord.length?'النتيجة النهائية':'الجولة الجاية'}</button>${hist.length?'<div class="acts"><button data-act="undo">تراجع</button></div>':''}`},
-  end:()=>{const r=S.teams.map((t,i)=>({...t,i})).sort((a,b)=>b.s-a.s),tie=r[1]&&r[1].s===r[0].s;
-    return `<div class="win"><div class="meta">${tie?'تعادل!':'الفايز'}</div><div class="w" style="color:${tie?'inherit':COL[r[0].i]}">${tie?r.filter(t=>t.s===r[0].s).map(t=>esc(t.n)).join(' و '):esc(r[0].n)}</div></div>
-    <div class="acts" style="justify-content:center">${r.map(t=>`<span class="chip" style="background:${COL[t.i]}">${esc(t.n)} <b>${t.s}</b></span>`).join('')}</div>
-    <button class="pri big" data-act="again">لعبة جديدة بنفس الفرق</button><div class="acts"><button data-act="setup">تغيير الإعدادات</button></div>`}
-};
-function scores(){$('sc').innerHTML=S.v==='setup'?'':S.teams.map((t,i)=>`<div class="chip${S.v==='play'&&i===S.cur?' on':''}${S.v==='play'&&S.out[i]?' out':''}" style="background:${COL[i]}"><span>${esc(t.n)}</span><b>${t.s}</b></div>`).join('')}
-let lastTn=-1;
-function draw(){
-  clearInterval(tmr);$('app').innerHTML=V[S.v]();scores();
-  if(S.v!=='play')return;
-  const a=$('ans');a&&a.focus({preventScroll:true});
-  const sp=S.cfg.mode==='speed',dur=(sp?S.cfg.sp:S.cfg.t)*1000;if(!dur)return;
-  if(!S.end)S.end=Date.now()+dur;
-  const tb=$('tb'),tl=$('tl');
-  const tick=()=>{const left=Math.max(0,S.end-Date.now());tb.firstChild.style.width=(left/dur*100)+'%';tb.classList.toggle('low',left<6000);tl.textContent=Math.ceil(left/1000)+' ثانية';
-    if(left<=0){clearInterval(tmr);push();if(sp)endRound(),draw();else wrong('خلص الوقت')}};
-  tick();tmr=setInterval(tick,100);
-}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;acts[b.dataset.act](b);draw()});
-document.addEventListener('submit',e=>{e.preventDefault();const v=$('ans').value.trim();if(v)answer(v)});
-document.addEventListener('input',e=>{const i=e.target.dataset.team;if(i!=null)S.teams[+i].n=e.target.value});
-window.claude?.hot?.snapshot(()=>S);
-const boot=d=>{if(d&&d.v&&d.teams)S=d;draw()};
-window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
-}
-</script>
+<footer>النقاط تتجمع طول اللعبة حتى لو غيرتوا الكاتيقوري</footer>
+<script src="data.js"></script>
+<script src="game.js"></script>
 </body>
 </html>
