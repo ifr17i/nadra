@@ -127,7 +127,7 @@ const V={
     ${dur?'<div class="timer" id="tb"><i></i></div><div class="meta" id="tl"></div>':''}
     <form id="f"><input id="ans" autocomplete="off" placeholder="اكتب جوابك" aria-label="الجواب"><button class="pri">تأكيد</button></form>
     ${S.msg?`<div class="msg ${S.msg.k}">${esc(S.msg.t)}</div>`:''}
-    <div class="acts">${sp?'<button data-act="stop">خلّصنا</button>':'<button data-act="pass">عدّي الدور</button>'}${hist.length?'<button data-act="undo">تراجع</button>':''}</div>
+    <div class="acts">${sp?'':'<button data-act="pass">عدّي الدور</button>'}<button data-act="stop">إنهاء الجولة وكشف القائمة</button>${hist.length?'<button data-act="undo">تراجع</button>':''}</div>
     ${boardHtml(false)}`},
   round:()=>{const won=S.teams.map((t,i)=>({n:t.n,i,p:Object.entries(S.got).filter(([,g])=>g.t===i).reduce((a,[r])=>a+pts(+r),0)}));
     return `<div class="meta">نهاية الجولة ${S.ri+1} من ${S.cfg.rounds} · ${esc(CAT().name)}</div><h2>${esc(L().t)}</h2>
