@@ -32,7 +32,7 @@ const ld=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){retu
 const sv=u=>{try{localStorage.setItem(KEY,JSON.stringify(u))}catch(e){}};
 const COL=['var(--t0)','var(--t1)','var(--t2)','var(--t3)'];
 
-const def=()=>({v:'home',teams:[{n:'الفريق الأحمر',s:0},{n:'الفريق الأزرق',s:0}],cfg:{mode:'turn',rounds:6,t:0,sp:60},ri:0,cat:null,li:null,got:{},used:[],cur:0,x:[],out:[],msg:null,note:'',end:0,done:[]});
+const def=()=>({v:'home',teams:[{n:'الفريق الأحمر',s:0},{n:'الفريق الأزرق',s:0}],cfg:{mode:'turn',rounds:6,t:0,sp:60,mx:3},ri:0,cat:null,li:null,got:{},used:[],cur:0,x:[],out:[],msg:null,note:'',end:0,done:[]});
 let S=def(),hist=[],tmr;
 const CAT=()=>CATS.find(c=>c.id===S.cat)||CATS[0];
 const L=()=>CAT().lists[S.li]||CAT().lists[0];
@@ -47,10 +47,12 @@ function pickCat(id){
   let used=ld();let free=c.lists.map((l,i)=>i).filter(i=>!used.includes(c.lists[i].t));S.note='';
   if(!free.length){used=used.filter(t=>!c.lists.some(l=>l.t===t));free=c.lists.map((l,i)=>i);S.note='خلصت قوائم '+c.name+'، فرجعنا نعيدها من أول'}
   const li=free[Math.floor(Math.random()*free.length)];
+  const {pre,...snap}=S;S.pre=JSON.stringify(snap);
   sv(used.concat(c.lists[li].t));
   S.cat=id;S.li=li;S.got={};S.used=[];S.x=S.teams.map(()=>0);S.out=S.teams.map(()=>false);
   S.cur=S.ri%S.teams.length;S.msg=null;S.end=0;hist=[];S.v='play';
 }
+const MX=()=>S.cfg.mx||3;
 function nextTurn(){const n=S.teams.length;for(let k=1;k<=n;k++){const c=(S.cur+k)%n;if(!S.out[c]){S.cur=c;S.end=0;return true}}return false}
 function roundOver(){return Object.keys(S.got).length>=N()||(S.cfg.mode==='turn'&&S.out.every(Boolean))}
 function endRound(){S.v='round';S.end=0}
@@ -66,7 +68,7 @@ function answer(v){
 }
 function wrong(t){
   if(S.cfg.mode==='speed'){S.msg={k:'no',t};draw();return}
-  S.x[S.cur]++;const out=S.x[S.cur]>=3;if(out)S.out[S.cur]=true;
+  S.x[S.cur]++;const out=S.x[S.cur]>=MX();if(out)S.out[S.cur]=true;
   S.msg={k:'no',t:t+(out?` · ${S.teams[S.cur].n} طلع من الجولة`:'')};
   if(roundOver()||!nextTurn())endRound();draw();
 }
@@ -80,6 +82,7 @@ const acts={
   start(){startGame()},
   cat(e){pickCat(e.dataset.id)},
   pass(){push();wrong('عدّى دوره')},
+  back(){if(!S.pre)return;const t=L().t;const p=JSON.parse(S.pre);S=p;S.v='cat';S.pre=null;hist=[];sv(ld().filter(x=>x!==t))},
   undo(){if(hist.length){S=JSON.parse(hist.pop());S.end=0}},
   stop(){push();endRound()},
   next(){S.done.push({c:CAT().name,t:L().t});S.ri++;S.v=S.ri>=S.cfg.rounds?'end':'cat'},
@@ -101,16 +104,17 @@ const V={
     ${S.teams.length<4?'<button data-act="add">+ إضافة فريق</button>':''}
     ${seg('rounds','عدد الجولات',[3,5,8,10,15],v=>v)}
     ${seg('mode','الطور',['turn','speed'],v=>v==='turn'?'بالدور':'سرعة')}
-    <p class="meta" style="margin-top:6px">${S.cfg.mode==='turn'?'الفرق تجاوب بالتناوب على نفس القائمة، وكل فريق له 3 أخطاء.':'كل جولة لفريق واحد، يجاوب أكثر شي يقدر عليه قبل ما يخلص الوقت.'}</p>
+    <p class="meta" style="margin-top:6px">${S.cfg.mode==='turn'?`الفرق تجاوب بالتناوب على نفس القائمة، وكل فريق له ${MX()} أخطاء بكل جولة.`:'كل جولة لفريق واحد، يجاوب أكثر شي يقدر عليه قبل ما يخلص الوقت.'}</p>
+    ${S.cfg.mode==='turn'?seg('mx','عدد الأخطاء لكل فريق بالجولة',[1,2,3,5],v=>v):''}
     ${S.cfg.mode==='turn'?seg('t','وقت كل دور',[0,20,30,45],v=>v?v+' ثانية':'بدون وقت'):seg('sp','وقت كل فريق',[45,60,90],v=>v+' ثانية')}
     <button class="pri big" data-act="start">التالي: اختيار الكاتيقوري</button><div class="acts"><button data-act="home">رجوع</button></div>`,
   cat:()=>`<div class="meta">الجولة ${S.ri+1} من ${S.cfg.rounds}${S.cfg.mode==='speed'?` · دور ${esc(S.teams[S.ri%S.teams.length].n)}`:''}</div><h2>اختاروا الكاتيقوري</h2>
     <div class="cats">${CATS.map(c=>{const f=freshIn(c);return `<button class="catb" data-act="cat" data-id="${c.id}"><b>${esc(c.name)}</b><small>${f?`${f} قائمة جديدة`:'انلعبت كلها، بتتعاد'}</small></button>`}).join('')}</div>
     ${S.ri===0?'':`<div class="acts"><button data-act="home">إنهاء اللعبة</button></div>`}
     <p class="meta" style="margin-top:14px">القوائم اللي انلعبت ما تتكرر لين تخلص كل قوائم الكاتيقوري. <button data-act="reset">رجّع كل القوائم</button></p>`,
-  play:()=>{const t=S.teams[S.cur],sp=S.cfg.mode==='speed',dur=sp?S.cfg.sp:S.cfg.t;return `${S.note?`<div class="msg info">${esc(S.note)}</div>`:''}
+  play:()=>{const t=S.teams[S.cur],sp=S.cfg.mode==='speed',dur=sp?S.cfg.sp:S.cfg.t;return `<div class="acts" style="margin:0 0 8px"><button data-act="back">→ رجوع وتغيير الكاتيقوري${Object.keys(S.got).length?' (تنلغى نقاط هالجولة)':''}</button></div>${S.note?`<div class="msg info">${esc(S.note)}</div>`:''}
     <div class="meta">الجولة ${S.ri+1} من ${S.cfg.rounds} · ${esc(CAT().name)} · ${Object.keys(S.got).length} من ${N()}</div><h2>${esc(L().t)}</h2>
-    <div class="turn">الدور على <b style="background:${COL[S.cur]}">${esc(t.n)}</b>${sp?'':`<span class="str" aria-label="الأخطاء">${'✕'.repeat(S.x[S.cur])}</span><span class="meta">باقي له ${3-S.x[S.cur]} من 3</span>`}</div>
+    <div class="turn">الدور على <b style="background:${COL[S.cur]}">${esc(t.n)}</b>${sp?'':`<span class="str" aria-label="الأخطاء">${'✕'.repeat(S.x[S.cur])}</span><span class="meta">باقي له ${MX()-S.x[S.cur]} من ${MX()}</span>`}</div>
     ${dur?'<div class="timer" id="tb"><i></i></div><div class="meta" id="tl"></div>':''}
     <form id="f"><input id="ans" autocomplete="off" placeholder="اكتب جوابك" aria-label="الجواب"><button class="pri">تأكيد</button></form>
     ${S.msg?`<div class="msg ${S.msg.k}">${esc(S.msg.t)}</div>`:''}
