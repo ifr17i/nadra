@@ -10,7 +10,7 @@ const thr=l=>l<=3?0:l<=6?1:l<=10?2:3;
 const sk=s=>s.length<2?s:s[0]+s.slice(1).replace(/[اويه]/g,'').replace(/(.)\1+/g,'$1');
 // أسماء مختصرة شائعة
 const NICK={'مانشستر يونايتد':['مان يونايتد','اليونايتد','يونايتد'],'مانشستر سيتي':['مان سيتي','السيتي','سيتي'],'باريس سان جيرمان':['باريس','بي اس جي','سان جيرمان'],'ريال مدريد':['الريال','ريال'],'برشلونة':['البارسا','برشا'],'بايرن ميونخ':['بايرن','البايرن'],'إنتر ميلان':['انتر','الانتر'],'يوفنتوس':['اليوفي','يوفي'],'أتلتيكو مدريد':['اتلتيكو'],'بوروسيا دورتموند':['دورتموند'],'كريستيانو رونالدو':['رونالدو','كريستيانو'],'ميسي':['ليونيل ميسي'],'مبابي':['كيليان مبابي'],'فينيسيوس':['فيني','فينيسيوس جونيور'],'هالاند':['ايرلينغ هالاند']};
-const CATS=(window.CATS||[]).map(c=>({...c,lists:c.lists.map(([t,s])=>({t,slots:s.split(';').map(sl=>sl.split('/').map(o=>{const p=o.split('|');return{n:p[0],al:[...p,...(NICK[p[0]]||[])].map(nz)}}))}))}));
+const CATS=(window.CATS||[]).map(c=>({...c,lists:c.lists.map(([t,s],i)=>({t,lv:(c.lv&&c.lv[i])||2,slots:s.split(';').map(sl=>sl.split('/').map(o=>{const p=o.split('|');return{n:p[0],al:[...p,...(NICK[p[0]]||[])].map(nz)}}))}))}));
 // النقاط من 10 لين 100؛ القوائم الأطول من 10 تتوزع نقاطها على نفس المدى
 const ptsN=(r,n)=>n<=10?(r+1)*10:Math.round((10+90*r/(n-1))/10)*10;
 
@@ -32,7 +32,7 @@ const ld=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){retu
 const sv=u=>{try{localStorage.setItem(KEY,JSON.stringify(u))}catch(e){}};
 const COL=['var(--t0)','var(--t1)','var(--t2)','var(--t3)'];
 
-const def=()=>({v:'home',teams:[{n:'الفريق الأحمر',s:0},{n:'الفريق الأزرق',s:0}],cfg:{mode:'turn',rounds:6,t:0,sp:60,mx:3},ri:0,cat:null,li:null,got:{},used:[],cur:0,x:[],out:[],msg:null,note:'',end:0,done:[]});
+const def=()=>({v:'home',teams:[{n:'الفريق الأحمر',s:0},{n:'الفريق الأزرق',s:0}],cfg:{mode:'turn',rounds:6,t:0,sp:60,mx:3},ri:0,cat:null,li:null,got:{},used:[],cur:0,x:[],out:[],msg:null,note:'',end:0,done:[],cc:{},played:[]});
 let S=def(),hist=[],tmr;
 const CAT=()=>CATS.find(c=>c.id===S.cat)||CATS[0];
 const L=()=>CAT().lists[S.li]||CAT().lists[0];
@@ -41,14 +41,23 @@ const pts=r=>ptsN(r,N());
 const push=()=>{hist.push(JSON.stringify(S));if(hist.length>40)hist.shift()};
 const freshIn=c=>{const u=ld();return c.lists.filter(l=>!u.includes(l.t)).length};
 
-function startGame(){S.teams.forEach((t,i)=>{t.s=0;t.n=t.n.trim()||'فريق '+(i+1)});S.ri=0;S.done=[];hist=[];S.v='cat'}
+function startGame(){S.teams.forEach((t,i)=>{t.s=0;t.n=t.n.trim()||'فريق '+(i+1)});S.ri=0;S.done=[];S.cc={};S.played=[];hist=[];S.v='cat'}
+const LVN=['','سهلة','متوسطة','صعبة'];
+const target=id=>Math.min(3,((S.cc||{})[id]||0)+1);
 function pickCat(id){
   const c=CATS.find(x=>x.id===id);if(!c)return;
-  let used=ld();let free=c.lists.map((l,i)=>i).filter(i=>!used.includes(c.lists[i].t));S.note='';
-  if(!free.length){used=used.filter(t=>!c.lists.some(l=>l.t===t));free=c.lists.map((l,i)=>i);S.note='خلصت قوائم '+c.name+'، فرجعنا نعيدها من أول'}
-  const li=free[Math.floor(Math.random()*free.length)];
+  const played=S.played||[];let used=ld();S.note='';
+  const idx=c.lists.map((l,i)=>i);
+  let pool=idx.filter(i=>!played.includes(c.lists[i].t)&&!used.includes(c.lists[i].t));
+  if(!pool.length){used=used.filter(t=>!c.lists.some(l=>l.t===t));pool=idx.filter(i=>!played.includes(c.lists[i].t));S.note='خلصت قوائم '+c.name+' الجديدة، فرجعنا نعيدها من أول';}
+  if(!pool.length)pool=idx;
+  // أول مرة بالقيم سهلة، وكل ما رجعتوا لنفس الكاتيقوري تصعب
+  const tg=target(id),dist=i=>{const d=c.lists[i].lv-tg;return d>=0?d:10-d};
+  const best=Math.min(...pool.map(dist));const cand=pool.filter(i=>dist(i)===best);
+  const li=cand[Math.floor(Math.random()*cand.length)];
   const {pre,...snap}=S;S.pre=JSON.stringify(snap);
   sv(used.concat(c.lists[li].t));
+  S.cc={...(S.cc||{}),[id]:((S.cc||{})[id]||0)+1};S.played=played.concat(c.lists[li].t);
   S.cat=id;S.li=li;S.got={};S.used=[];S.x=S.teams.map(()=>0);S.out=S.teams.map(()=>false);
   S.cur=S.ri%S.teams.length;S.msg=null;S.end=0;hist=[];S.v='play';
 }
@@ -109,11 +118,11 @@ const V={
     ${S.cfg.mode==='turn'?seg('t','وقت كل دور',[0,20,30,45],v=>v?v+' ثانية':'بدون وقت'):seg('sp','وقت كل فريق',[45,60,90],v=>v+' ثانية')}
     <button class="pri big" data-act="start">التالي: اختيار الكاتيقوري</button><div class="acts"><button data-act="home">رجوع</button></div>`,
   cat:()=>`<div class="meta">الجولة ${S.ri+1} من ${S.cfg.rounds}${S.cfg.mode==='speed'?` · دور ${esc(S.teams[S.ri%S.teams.length].n)}`:''}</div><h2>اختاروا الكاتيقوري</h2>
-    <div class="cats">${CATS.map(c=>{const f=freshIn(c);return `<button class="catb" data-act="cat" data-id="${c.id}"><b>${esc(c.name)}</b><small>${f?`${f} قائمة جديدة`:'انلعبت كلها، بتتعاد'}</small></button>`}).join('')}</div>
+    <div class="cats">${CATS.map(c=>{const f=freshIn(c);return `<button class="catb" data-act="cat" data-id="${c.id}"><b>${esc(c.name)}</b><small>الجاية: ${LVN[target(c.id)]} · ${f?`${f} قائمة جديدة`:'بتتعاد'}</small></button>`}).join('')}</div>
     ${S.ri===0?'':`<div class="acts"><button data-act="home">إنهاء اللعبة</button></div>`}
     <p class="meta" style="margin-top:14px">القوائم اللي انلعبت ما تتكرر لين تخلص كل قوائم الكاتيقوري. <button data-act="reset">رجّع كل القوائم</button></p>`,
   play:()=>{const t=S.teams[S.cur],sp=S.cfg.mode==='speed',dur=sp?S.cfg.sp:S.cfg.t;return `<div class="acts" style="margin:0 0 8px"><button data-act="back">→ رجوع وتغيير الكاتيقوري${Object.keys(S.got).length?' (تنلغى نقاط هالجولة)':''}</button></div>${S.note?`<div class="msg info">${esc(S.note)}</div>`:''}
-    <div class="meta">الجولة ${S.ri+1} من ${S.cfg.rounds} · ${esc(CAT().name)} · ${Object.keys(S.got).length} من ${N()}</div><h2>${esc(L().t)}</h2>
+    <div class="meta">الجولة ${S.ri+1} من ${S.cfg.rounds} · ${esc(CAT().name)} · قائمة ${LVN[L().lv]} · ${Object.keys(S.got).length} من ${N()}</div><h2>${esc(L().t)}</h2>
     <div class="turn">الدور على <b style="background:${COL[S.cur]}">${esc(t.n)}</b>${sp?'':`<span class="str" aria-label="الأخطاء">${'✕'.repeat(S.x[S.cur])}</span><span class="meta">باقي له ${MX()-S.x[S.cur]} من ${MX()}</span>`}</div>
     ${dur?'<div class="timer" id="tb"><i></i></div><div class="meta" id="tl"></div>':''}
     <form id="f"><input id="ans" autocomplete="off" placeholder="اكتب جوابك" aria-label="الجواب"><button class="pri">تأكيد</button></form>
