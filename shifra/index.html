@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" style="--c:#7f9fae">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1a1816">
+<title>الشفرة</title>
+<link rel="stylesheet" href="../ui/ui.css">
+<style>
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:14px -12px 0}.grid5 button,.grid5 span{min-height:62px;padding:3px 2px;border-radius:11px;font-size:clamp(12.5px,3.5vw,17px);font-weight:600;line-height:1.35;display:grid;place-items:center;text-align:center;overflow-wrap:anywhere;border:2px solid transparent}
+.grid5 button{background:#e9dfce;color:#1a1816}.grid5 button:disabled{opacity:1}.grid5 .r{background:var(--t0);color:#1a1816}.grid5 .b{background:var(--t1);color:#1a1816}.grid5 .n{background:#5a524b;color:#d9d0c3}.grid5 .k{background:#000;color:#fff;border-color:#8a817a}.grid5 .pick{border-color:var(--c);outline:3px solid var(--c)}
+.step{display:flex;align-items:center;justify-content:center;gap:18px;margin:12px 0}.step b{font-size:44px;font-weight:800;min-width:60px;text-align:center}.step button{width:64px;min-height:60px;font-size:26px;padding:0}
+
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="head"><span class="art" id="art"></span><h1>الشفرة</h1><a href="../jawal/">كل الألعاب</a></header>
+<div class="scores" id="sc"></div>
+<main id="app" aria-live="polite"></main>
+</div>
+<script src="../ui/ui.js"></script>
+<script src="../ui/art.js"></script>
+<script>document.getElementById('art').innerHTML=ART.shifra[1]</script>
+<script src="../ui/kit.js"></script>
+<script src="../jawal/words.js"></script>
+<script>
+{
+const {esc,shuffle,take}=Kit;let S;
+const POOL=[...new Set(['أماكن','أكل','حيوانات','مهن','أغراض البيت','دول','أشياء بالبر والكشتة','رياضات','ملابس وأغراض شخصية'].flatMap(c=>WORDS[c]))].filter(w=>w.length<=13&&w.split(' ').every(x=>x.length<=7));
+const rest=t=>S.keys.filter((k,i)=>k==='rb'[t]&&!S.open[i]).length;
+function deal(){S.round++;S.first=S.first===0?1:0;S.turn=S.first;S.words=take('shifra',POOL,25);const a='rb'[S.first],b='rb'[1-S.first];
+  S.keys=shuffle([...a.repeat(9),...b.repeat(8),...'n'.repeat(7),'k']);S.open=Array(25).fill(0);S.num=1;S.sel=-1;S.note='';S.show=0;S.back=null;S.v='key'}
+function pass(n){S.note=n;S.turn=1-S.turn;S.num=1;S.sel=-1;S.v='clue'}
+function win(t,why){S.pl[t].s++;S.won=t;S.why=S.pl[why[0]==='ف'?1-t:t].n+' '+why;S.v='over'}
+const head=()=>`<div class="meta">الجولة ${S.round} من ${S.cfg.rounds} · باقي ${esc(S.pl[0].n)}: ${rest(0)}، ${esc(S.pl[1].n)}: ${rest(1)}</div><div class="turn"><h2>دور</h2><b style="background:${Kit.col(S.turn)}">${esc(S.pl[S.turn].n)}</b></div>`;
+const grid=m=>`<div class="grid5">${S.words.map((w,i)=>{const o=S.open[i]||m===2;return `<button data-act="sel" data-i="${i}" class="${o?S.keys[i]:''}${S.sel===i&&m===1?' pick':''}"${o||m!==1?' disabled':''}>${esc(w)}</button>`}).join('')}</div>`;
+const tools=()=>Kit.host('<button data-act="key">خريطة القادة مرة ثانية</button><button data-act="redo" data-sure>جولة جديدة بكلمات ثانية</button>');
+Kit.run({id:'shifra',teams:true,min:2,max:2,cfg:{rounds:3},
+set:s=>{S=s;S.show=0},on:s=>['clue','guess'].includes(s.v)?s.turn:-1,
+begin(){deal()},timeup(){},
+acts:{
+  reveal(){S.show=1},hide(){S.show=0;S.v=S.back||'clue';S.back=null},
+  key(){S.back=S.v;S.show=0;S.v='key'},
+  n(e){S.num=Math.min(9,Math.max(1,S.num+ +e.dataset.d))},
+  go(){S.left=0;S.tries=S.num+1;S.got=0;S.sel=-1;S.v='guess';S.note=''},
+  sel(e){const i=+e.dataset.i;S.sel=S.sel===i?-1:i},
+  ok(){const i=S.sel;if(i<0||S.open[i])return false;S.open[i]=1;S.sel=-1;const k=S.keys[i],me='rb'[S.turn];
+    if(k==='k')return win(1-S.turn,'فتحوا الكلمة السودا');
+    for(const t of[0,1])if(!rest(t))return win(t,'كشفوا كل كلماتهم');
+    if(k===me){S.got++;S.tries--;S.note='صح! '+S.words[i]+' لكم';if(S.tries<=0)pass('خلصت محاولات '+S.pl[S.turn].n)}
+    else pass(k==='n'?S.words[i]+' كلمة عادية، انتقل الدور':S.words[i]+' للفريق الثاني، انتقل الدور')},
+  done(){pass('')},
+  redo(){S.round--;S.first=1-S.first;deal()},
+  next(){S.round>=S.cfg.rounds?S.v='end':deal()}
+},
+V:{
+setup:()=>`<h2>الشفرة</h2>${Kit.names('الفريقين')}${Kit.seg('rounds','كم جولة؟',Kit.ROUNDS)}
+  <div class="how">25 كلمة على الشاشة، وكل فريق له كلمات سرية ما يعرفها إلا قائده. القائد يقول <b>كلمة وحدة ورقم</b>، مثل "بحر، 2"، يعني كلمتين لهم علاقة بالبحر. فريقه يضغط الكلمات اللي يتوقعها. كلمة الفريق الثاني أو كلمة عادية تنقل الدور، والكلمة السودا تخسّركم الجولة على طول.<br>أول الجولة القائدين بس يشوفون خريطة الألوان، ويقدرون يصورونها بجوالهم.</div>
+  <button class="pri big" data-act="begin">وزّع الكلمات</button>`,
+key:()=>`<div class="meta">الجولة ${S.round} من ${S.cfg.rounds}</div><h2>خريطة القادة</h2><p>الجوال عند القائدين بس، والباقين يلفون وجيههم.</p>
+  ${S.show?`<div class="grid5">${S.words.map((w,i)=>`<span class="${S.keys[i]}">${esc(w)}</span>`).join('')}</div><p class="meta" style="margin-top:12px">الأحمر لـ ${esc(S.pl[0].n)}، الأزرق لـ ${esc(S.pl[1].n)}، والسودا ممنوعة. صوروها بجوالكم إذا تبون.</p><button class="pri big" data-act="hide">حفظناها، خبّها</button>`
+  :`<button class="pri big" data-act="reveal">حنا القادة، ورّنا</button>`}${S.show?'':Kit.host('<button data-act="redo">كلمات غيرها</button>')}`,
+clue:()=>`${head()}<p>${S.note?`<b>${esc(S.note)}.</b> `:''}قائد <b>${esc(S.pl[S.turn].n)}</b> يقول كلمة وحدة، وكم كلمة تقصد:</p>
+  <div class="step"><button data-act="n" data-d="1" aria-label="زود">+</button><b>${S.num}</b><button data-act="n" data-d="-1" aria-label="نقص">−</button></div><button class="pri big" style="margin-top:0" data-act="go">قالها، نبدأ نخمّن</button>${grid(0)}${tools()}`,
+guess:()=>`${head()}<p>${S.note?`<b>${esc(S.note)}.</b> `:''}الرقم ${S.num}، وباقي لكم ${S.tries>2?S.tries+' محاولات':S.tries===2?'محاولتين':'محاولة وحدة'}.</p>${grid(1)}
+  <button class="pri big" data-act="ok"${S.sel<0?' disabled':''}>${S.sel<0?'اختاروا كلمة':'اكشف: '+esc(S.words[S.sel])}</button><div class="acts"><button data-act="done"${S.got?'':' disabled'}>نكتفي، الدور عليهم</button></div>${tools()}`,
+over:()=>`<div class="res"><div class="meta">الجولة ${S.round} من ${S.cfg.rounds} · ${esc(S.why)}</div><div class="w" style="color:${Kit.col(S.won)}">الجولة لـ ${esc(S.pl[S.won].n)}</div></div>${grid(2)}<button class="pri big" data-act="next">${S.round>=S.cfg.rounds?'النتيجة النهائية':'الجولة الجاية'}</button>${S.round>=S.cfg.rounds?'':Kit.host('')}`
+}});
+}
+</script>
+</body>
+</html>

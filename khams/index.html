@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" style="--c:#d0ac66">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1a1816">
+<title>خمس ثواني</title>
+<link rel="stylesheet" href="../ui/ui.css">
+<style>
+.ask .n{font-weight:800;color:var(--c)}
+
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="head"><span class="art" id="art"></span><h1>خمس ثواني</h1><a href="../jawal/">كل الألعاب</a></header>
+<div class="scores" id="sc"></div>
+<main id="app" aria-live="polite"></main>
+</div>
+<script src="../ui/ui.js"></script>
+<script src="../ui/art.js"></script>
+<script>document.getElementById('art').innerHTML=ART.khams[1]</script>
+<script src="../ui/kit.js"></script>
+<script src="data.js"></script>
+<script>
+{
+const {esc,take}=Kit;let S;const LIST=KHAMS.split('|');
+const who=()=>S.pl[S.k%S.pl.length],stealer=()=>S.pl[(S.k+1)%S.pl.length];
+const nx=()=>{Kit.stop();S.k++;S.steal=0;S.v=S.k>=S.cfg.rounds*S.pl.length?'end':'ready'};
+const ask=()=>`<div class="ask">اذكر <span class="n">3</span><br>${esc(S.q)}</div>`;
+Kit.run({id:'khams',min:2,max:12,start:3,cfg:{sec:5,rounds:5},set:s=>S=s,
+begin(){S.k=0;S.steal=0;S.v='ready'},timeup(){S.v='judge'},
+acts:{go(){if(!S.steal)S.q=take('khams',LIST)[0];S.v='play';Kit.timer(S.cfg.sec);Kit.beep(700,.1)},
+  yes(){Kit.stop();(S.steal?stealer():who()).s++;nx()},
+  no(){Kit.stop();if(S.steal)return nx();S.steal=1;S.v='ready'},
+  swap(){S.q=take('khams',LIST)[0];Kit.timer(S.cfg.sec);S.v='play'},skip(){nx()}},
+V:{
+setup:()=>`<h2>خمس ثواني</h2>${Kit.names('اللاعبين بالترتيب')}${Kit.seg('sec','الوقت',[5,7,10],v=>v+' ثواني')}${Kit.seg('rounds','كم جولة؟ (كل واحد يلعب مرة بالجولة)',Kit.ROUNDS)}
+  <div class="how">يطلع سؤال مثل "اذكر 3 دول خليجية"، ولازم تقولها كلها قبل ما يخلص الوقت. إذا جبتها لك نقطة. إذا ما جبتها، اللي بعدك عنده فرصة وحدة بنفس السؤال وبنفس الوقت، بس ما يعيد اللي قلته.</div><button class="pri big" data-act="begin">ابدأ</button>`,
+ready:()=>`<div class="meta">الجولة ${Math.floor(S.k/S.pl.length)+1} من ${S.cfg.rounds}</div>${S.steal?`<h2>فرصة لـ ${esc(stealer().n)}</h2>${ask()}<p style="margin-top:12px">نفس السؤال، وبدون ما تعيد اللي قاله ${esc(who().n)}.</p>`:`<h2>الدور على ${esc(who().n)}</h2><p>السؤال والوقت يبدون مع بعض أول ما تضغط.</p>`}
+  <button class="pri big" data-act="go">${S.steal?'ابدأ الوقت':'جاهز، عطني السؤال'}</button>${S.steal?'<div class="acts"><button data-act="skip">ما يبي، اللي بعده</button></div>':''}${Kit.host('<button data-act="skip">تعدية هالدور</button>')}`,
+play:()=>`<h2>${esc((S.steal?stealer():who()).n)}</h2>${Kit.clock()}${ask()}<button class="good big" data-act="yes">جابها</button>${Kit.host(`${Kit.pauseBtn()}<button data-act="swap">سؤال ثاني</button>`)}`,
+judge:()=>`<h2>خلص الوقت</h2>${ask()}<h3>${esc((S.steal?stealer():who()).n)} قال ثلاث قبل الوقت؟</h3><div class="duo"><button class="good" data-act="yes">جابها</button><button data-act="no">ما جابها</button></div>${Kit.host('<button data-act="swap">سؤال ثاني لنفس اللاعب</button>')}`
+}});
+}
+</script>
+</body>
+</html>

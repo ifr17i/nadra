@@ -22,9 +22,10 @@
 </div>
 <div id="play" aria-live="polite"><div class="top"><span id="pt"></span><span class="t" id="ptime"></span><button data-act="endturn" data-sure="أنهي الدور؟">إنهاء الدور</button></div><div class="word"><div><span id="pw"></span><small id="pc"></small></div></div><div class="btns"><button class="no" data-act="skipw">تعدية</button><button class="ok" data-act="okw">صح</button></div></div>
 <script src="../ui/ui.js"></script>
+<script src="../ui/kit.js"></script>
 <script src="../ui/art.js"></script>
 <script>document.getElementById('art').innerHTML=ART.jabha[1]</script>
-<script src="words.js"></script>
+<script src="../jawal/words.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -35,18 +36,12 @@ let S=def(),tmr;
 const totalTurns=()=>S.cfg.rounds*S.teams.length;
 const team=()=>S.turn%S.teams.length;
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
-function newDeck(){
-  const cats=S.cfg.cat==='خلطة'?CATS:[S.cfg.cat];
-  let all=[];cats.forEach(c=>W[c].forEach(w=>all.push({w,c})));
-  let fresh=all.filter(x=>!S.usedW.includes(x.w));if(fresh.length<15){S.usedW=[];fresh=all}
-  S.deck=fresh.sort(()=>Math.random()-.5);
-}
-function nextWord(){if(!S.deck.length)newDeck();S.cur=S.deck.pop();S.usedW.push(S.cur.w)}
+function nextWord(){const c=S.cfg.cat==='خلطة'?rnd(CATS):S.cfg.cat;S.cur={w:Kit.take('w-'+c,W[c])[0],c}}
 function beep(f,d){try{const a=beep.ctx||(beep.ctx=new (window.AudioContext||window.webkitAudioContext)());const o=a.createOscillator(),g=a.createGain();o.frequency.value=f;g.gain.value=.15;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+d)}catch(e){}}
 const acts={
   cfg(e){const k=e.dataset.k;S.cfg[k]=k==='cat'?e.dataset.val:+e.dataset.val},
   start(){S.teams.forEach((t,i)=>{t.s=0;t.n=t.n.trim()||'فريق '+(i+1)});S.turn=0;S.v='ready'},
-  go(){S.log=[];newDeck();nextWord();S.end=Date.now()+S.cfg.sec*1000;S.v='play';beep(660,.15);try{document.documentElement.requestFullscreen?.()}catch(e){}},
+  go(){S.log=[];nextWord();S.end=Date.now()+S.cfg.sec*1000;S.v='play';beep(660,.15);try{document.documentElement.requestFullscreen?.()}catch(e){}},
   okw(){if(S.v!=='play')return;S.log.push({w:S.cur.w,ok:1});S.teams[team()].s++;flash('ok');beep(880,.12);nextWord()},
   skipw(){if(S.v!=='play')return;S.log.push({w:S.cur.w,ok:0});flash('no');beep(220,.15);nextWord()},
   next(){S.turn++;S.v=S.turn>=totalTurns()?'end':'ready'},
@@ -92,9 +87,8 @@ function draw(){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;acts[b.dataset.act](b);if(!['okw','skipw'].includes(b.dataset.act))draw();else{$('pw').textContent=S.cur.w;$('pc').textContent=S.cur.c;scores()}});
 document.addEventListener('input',e=>{const i=e.target.dataset.team;if(i!=null)S.teams[+i].n=e.target.value});
-window.claude?.hot?.snapshot(()=>S);
 const boot=d=>{if(d&&d.v&&d.teams&&V[d.v]){S=d;if(S.v==='play')S.v='sum'}draw()};
-window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+Kit.resume('jabha',()=>S,boot);
 }
 </script>
 </body>

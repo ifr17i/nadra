@@ -16,9 +16,10 @@
 <main id="app" aria-live="polite"></main>
 </div>
 <script src="../ui/ui.js"></script>
+<script src="../ui/kit.js"></script>
 <script src="../ui/art.js"></script>
 <script>document.getElementById('art').innerHTML=ART.dakheel[1]</script>
-<script src="words.js"></script>
+<script src="../jawal/words.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -31,9 +32,8 @@ try{const n=JSON.parse(localStorage.getItem('dakheel-names'));if(Array.isArray(n
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 function deal(){
   const cat=S.cfg.cat==='عشوائي'?rnd(CATS):S.cfg.cat;
-  const pool=W[cat].filter(w=>!S.usedW.includes(w));const word=rnd(pool.length?pool:W[cat]);
-  S.usedW.push(word);S.cat=cat;S.word=word;
-  const ids=S.pl.map((_,i)=>i).sort(()=>Math.random()-.5);S.spy=ids.slice(0,Math.min(S.cfg.spies,S.pl.length-2));
+  const word=Kit.take('w-'+cat,W[cat])[0];S.cat=cat;S.word=word;
+  const ids=Kit.shuffle(S.pl.map((_,i)=>i));S.spy=ids.slice(0,Math.min(S.cfg.spies,S.pl.length-2));
   S.k=0;S.shown=false;S.vote=null;S.first=Math.floor(Math.random()*S.pl.length);S.round++;S.off=0;S.v='deal';
 }
 const isSpy=i=>S.spy.includes(i);
@@ -96,9 +96,8 @@ function draw(){clearInterval(tmr);$('app').innerHTML=V[S.v]();
   if(S.v==='talk'){const t=$('tm');const tick=()=>{const l=Math.max(0,S.end-Date.now());const m=Math.floor(l/60000),s=Math.floor(l/1000)%60;t.textContent=m+':'+String(s).padStart(2,'0');if(l<=0){clearInterval(tmr);t.textContent='خلص الوقت'}};tick();tmr=setInterval(tick,500)}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;acts[b.dataset.act](b);draw()});
 document.addEventListener('input',e=>{const i=e.target.dataset.pl;if(i!=null)S.pl[+i].n=e.target.value});
-window.claude?.hot?.snapshot(()=>S);
-const boot=d=>{if(d&&d.v&&d.pl&&V[d.v])S=d;draw()};
-window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+const boot=d=>{if(d&&d.v&&d.pl&&V[d.v]){S=d;S.shown=false}draw()};
+Kit.resume('dakheel',()=>S,boot);
 }
 </script>
 </body>

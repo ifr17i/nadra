@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" style="--c:#c98a7c">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1a1816">
+<title>ممنوع تقولها</title>
+<link rel="stylesheet" href="../ui/ui.css">
+<style>
+.word{background:var(--bg);border-radius:22px;padding:22px 14px;text-align:center}.word b{display:block;font-size:clamp(34px,10vw,52px);font-weight:800;line-height:1.4;color:var(--c)}.word ul{list-style:none;margin:12px 0 0;padding:12px 0 0;border-top:1px solid var(--s3);display:grid;gap:4px;font-size:20px;font-weight:600}
+.tri{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-top:14px}.tri button{min-height:76px;font-size:18px;padding:6px}.tri .no{background:var(--no);border-color:var(--no);color:var(--dk);font-weight:800}
+
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="head"><span class="art" id="art"></span><h1>ممنوع تقولها</h1><a href="../jawal/">كل الألعاب</a></header>
+<div class="scores" id="sc"></div>
+<main id="app" aria-live="polite"></main>
+</div>
+<script src="../ui/ui.js"></script>
+<script src="../ui/art.js"></script>
+<script>document.getElementById('art').innerHTML=ART.mamnoo[1]</script>
+<script src="../ui/kit.js"></script>
+<script src="data.js"></script>
+<script>
+{
+const {esc,take}=Kit;let S;const CARDS=MAMNOO.split('|');
+const L={ok:'صح +1',no:'ممنوع -1',sk:'تعدية'};
+const sum=()=>S.log.reduce((a,l)=>a+(l.r==='ok'?1:l.r==='no'?-1:0),0),apply=()=>S.pl[S.turn].s=S.base+sum();
+const mark=r=>{S.log.push({w:S.card,r});apply();Kit.beep(r==='ok'?880:r==='no'?200:420,.09);S.card=take('mamnoo',CARDS)[0]};
+const nx=()=>{S.k++;if(S.k>=S.cfg.rounds*S.pl.length){S.v='end';return}S.turn=S.k%S.pl.length;S.v='ready'};
+Kit.run({id:'mamnoo',teams:true,min:2,max:4,cfg:{sec:60,rounds:3},set:s=>S=s,on:s=>s.turn,
+begin(){S.k=0;S.turn=0;S.v='ready'},timeup(){S.log.push({w:S.card,r:'sk'});S.v='sum'},
+acts:{go(){S.base=S.pl[S.turn].s;S.log=[];S.card=take('mamnoo',CARDS)[0];S.v='play';Kit.timer(S.cfg.sec)},
+  r(e){if(!S.end)return false;mark(e.dataset.r)},
+  fix(e){const l=S.log[+e.dataset.i];l.r={ok:'no',no:'sk',sk:'ok'}[l.r];apply()},
+  stopturn(){Kit.stop();S.v='sum'},next(){nx()}},
+V:{
+setup:()=>`<h2>ممنوع تقولها</h2>${Kit.names('الفرق')}${Kit.seg('sec','وقت الدور',[45,60,90],v=>v+' ثانية')}${Kit.seg('rounds','كم جولة لكل فريق؟',Kit.ROUNDS)}
+  <div class="how">واحد من الفريق ياخذ الجوال ويوصف الكلمة الكبيرة لفريقه، بس ما يقول الكلمة نفسها ولا ولا وحدة من الأربع اللي تحتها. واحد من الفريق الثاني يراقب الشاشة معه. كل صح بنقطة، واللي يقول كلمة ممنوعة ينقص نقطة.</div><button class="pri big" data-act="begin">ابدأ</button>`,
+ready:()=>`<div class="meta">الجولة ${Math.floor(S.k/S.pl.length)+1} من ${S.cfg.rounds}</div><h2>دور <span style="color:${Kit.col(S.turn)}">${esc(S.pl[S.turn].n)}</span></h2><p>عطوا الجوال للي بيوصف، وواحد من ${S.pl.length>2?'فريق ثاني':esc(S.pl[1-S.turn].n)} يوقف وراه يراقب.</p><button class="pri big" data-act="go">ابدأ الوقت</button>${Kit.host('<button data-act="next">تعدية دور هالفريق</button>')}`,
+play:()=>{const[w,f]=S.card.split(':');return `${Kit.clock()}<div class="word"><b>${esc(w)}</b><ul>${f.split(',').map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+  <div class="tri"><button class="good" data-act="r" data-r="ok">صح</button><button class="no" data-act="r" data-r="no">ممنوع</button><button data-act="r" data-r="sk">تعدية</button></div>${Kit.host(`${Kit.pauseBtn()}<button data-act="stopturn">إنهاء الدور الحين</button>`)}`},
+sum:()=>`<h2>${esc(S.pl[S.turn].n)}: ${sum()>0?'+':''}${sum()}</h2><p class="meta">لو فيه شي انحسب غلط، اضغط عليه يتعدل.</p>${S.log.map((l,i)=>`<button class="li" data-act="fix" data-i="${i}"><span>${esc(l.w.split(':')[0])}</span><span style="color:var(--${l.r==='ok'?'ok':l.r==='no'?'no':'mut'})">${L[l.r]}</span></button>`).join('')||'<p>ما فيه كلمات</p>'}
+  <button class="pri big" data-act="next">${S.k+1>=S.cfg.rounds*S.pl.length?'النتيجة النهائية':'الدور الجاي'}</button>${Kit.host('')}`
+}});
+}
+</script>
+</body>
+</html>

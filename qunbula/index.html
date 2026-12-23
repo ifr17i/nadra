@@ -17,6 +17,7 @@
 <main id="app" aria-live="polite"></main>
 </div>
 <script src="../ui/ui.js"></script>
+<script src="../ui/kit.js"></script>
 <script src="../ui/art.js"></script>
 <script>document.getElementById('art').innerHTML=ART.qunbula[1]</script>
 <script>
@@ -24,17 +25,20 @@
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // الفئات اللي تمشي مع الحروف
-const CATS=['اسم ولد','اسم بنت','حيوان','أكلة','دولة','مدينة','لاعب كورة','فاكهة أو خضار','شي في البيت','مهنة','ماركة','نادي كورة','شي تلقاه في البر','جماد','كلمة إنجليزية'];
+const CATS=['اسم ولد','اسم بنت','حيوان','أكلة','دولة','مدينة','لاعب كورة','فاكهة أو خضار','شي في البيت','مهنة','ماركة','نادي كورة','شي تلقاه في البر','جماد','مسلسل أو فلم','شخصية مشهورة','ملابس','شي بالمدرسة'];
 const LET='ا ب ت ج ح خ د ر ز س ش ص ط ع ف ق ك ل م ن ه و ي'.split(' ');
+// حروف ما يطلع لها شي معقول مع هالفئات
+const HARD={'فاكهة أو خضار':'حسصطعهوظيذضغ','حيوان':'طظ','دولة':'حخدذزشصطظضه','مدينة':'ذظضز','أكلة':'ذظضوي','ملابس':'ذظضهلوي','شي بالمدرسة':'ذظضهيغ','نادي كورة':'ذظضحخصطك','ماركة':'ذظضحخصطعغق','مهنة':'ذظضهي','مسلسل أو فلم':'ذظض','جماد':'ذظض'};
+const PAIRS=CATS.flatMap(c=>LET.filter(l=>!(HARD[c]||'ظض').includes(l)).map(l=>c+'/'+l));
 // فئات بدون حرف
-const FREE=['اذكر نادي سعودي','اذكر لاعب برازيلي','اذكر عاصمة عربية','اذكر شي لونه أحمر','اذكر شي يطير','اذكر ماركة سيارات','اذكر أكلة سعودية','اذكر لاعب في الهلال أو النصر','اذكر مسلسل','اذكر شي في المطبخ','اذكر رياضة','اذكر تطبيق في جوالك','اذكر حيوان يعيش في البحر','اذكر دولة أوروبية','اذكر شي تلبسه','اذكر شي حار','اذكر مطعم','اذكر شخصية كرتون','اذكر فاكهة','اذكر شي تلقاه في المدرسة'];
+const FREE=['اذكر نادي سعودي','اذكر لاعب برازيلي','اذكر عاصمة عربية','اذكر شي لونه أحمر','اذكر شي يطير','اذكر ماركة سيارات','اذكر أكلة سعودية','اذكر لاعب في الهلال أو النصر','اذكر مسلسل','اذكر شي في المطبخ','اذكر رياضة','اذكر تطبيق في جوالك','اذكر حيوان يعيش في البحر','اذكر دولة أوروبية','اذكر شي تلبسه','اذكر شي حار','اذكر مطعم','اذكر شخصية كرتون','اذكر فاكهة','اذكر شي تلقاه في المدرسة','اذكر مدينة سعودية','اذكر نادي إنجليزي','اذكر نادي إيطالي أو إسباني','اذكر حارس مرمى','اذكر مدرب','اذكر دولة آسيوية','اذكر دولة أفريقية','اذكر عاصمة أوروبية','اذكر شي لونه أصفر','اذكر شي لونه أخضر','اذكر شي لونه أبيض','اذكر شي بارد','اذكر شي ناعم','اذكر شي دائري','اذكر حشرة','اذكر طير','اذكر حيوان مفترس','اذكر خضار','اذكر حلا','اذكر مشروب','اذكر نكهة آيسكريم','اذكر ماركة جوال أو كمبيوتر','اذكر ماركة ملابس','اذكر لعبة فيديو','اذكر أنمي','اذكر بطل خارق','اذكر ممثل خليجي','اذكر مطرب','اذكر مهنة','اذكر شي بغرفة النوم','اذكر شي بالحمام الله يكرمك','اذكر شي بالسيارة','اذكر شي بالمستشفى','اذكر شي بالمطار','اذكر شي تاخذه للبر','اذكر شي ينكسر','اذكر شي له عجلات','اذكر شي يشتغل بالكهرب','اذكر سورة من القرآن','اذكر نبي','اذكر جزء من الجسم','اذكر آلة موسيقية','اذكر سبب للتأخير','اذكر شي تشتريه من البقالة','اذكر شي يخوف'];
 const BOMB=`<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="58" cy="112" rx="34" ry="6" fill="#000" opacity=".35"/><circle cx="56" cy="70" r="38" fill="#121216"/><circle cx="56" cy="70" r="38" fill="url(#gl)"/><defs><radialGradient id="gl" cx=".35" cy=".3" r=".7"><stop offset="0" stop-color="#5a5a66"/><stop offset=".6" stop-color="#16161b" stop-opacity="0"/></radialGradient></defs><rect x="62" y="24" width="20" height="16" rx="4" transform="rotate(35 72 32)" fill="#2a2a32"/><path d="M80 22q10-14 22-8" stroke="#c9a46a" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="103" cy="14" r="7" fill="#ffb02e"/><circle cx="103" cy="14" r="3.5" fill="#fff3c4"/><ellipse cx="42" cy="54" rx="9" ry="5" fill="#fff" opacity=".18" transform="rotate(-30 42 54)"/></svg>`;
 const def=()=>({v:'setup',pl:[],mode:'mix',fuse:'mid',rounds:5,r:0,end:0,pr:null,count:0,loser:null});
 let S=def(),tmr;
 try{const n=JSON.parse(localStorage.getItem('qunbula-names'));if(Array.isArray(n))S.pl=n.map(x=>({n:String(x).slice(0,18),s:0}))}catch(e){}
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 function prompt(){const useFree=S.mode==='free'||(S.mode==='mix'&&Math.random()<.35);
-  S.pr=useFree?{c:rnd(FREE),l:''}:{c:rnd(CATS),l:rnd(LET)};S.count++}
+  if(useFree)S.pr={c:Kit.take('bomb-free',FREE)[0],l:''};else{const[c,l]=Kit.take('bomb-letter',PAIRS)[0].split('/');S.pr={c,l}}S.count++}
 let ac=null;function beep(f,d,v=.12){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
 function boomSound(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const n=ac.createBufferSource(),b=ac.createBuffer(1,ac.sampleRate*.8,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);n.buffer=b;const g=ac.createGain();g.gain.value=.6;n.connect(g);g.connect(ac.destination);n.start()}catch(e){}try{navigator.vibrate?.([300,80,300])}catch(e){}}
 const FUSE={short:[12,25],mid:[20,45],long:[35,70]};
@@ -85,9 +89,8 @@ function draw(){clearInterval(tmr);$('app').innerHTML=V[S.v]();
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;acts[b.dataset.act](b);draw()});
 document.addEventListener('input',e=>{const i=e.target.dataset.pl;if(i!=null)S.pl[+i].n=e.target.value});
-window.claude?.hot?.snapshot(()=>S);
-const boot=d=>{if(d&&d.v&&V[d.v]){S=d;if(S.v==='play'||S.v==='boom')S.v='setup'}draw()};
-window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+const boot=d=>{if(d&&d.v&&V[d.v]){S=d;if(S.v==='play'){S.off=1;S.loser=null;S.v='after'}}draw()};
+Kit.resume('qunbula',()=>S,boot);
 }
 </script>
 </body>

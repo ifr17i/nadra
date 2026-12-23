@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" style="--c:#c9a26d">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1a1816">
+<title>لوحة التحدي</title>
+<link rel="stylesheet" href="../ui/ui.css">
+<style>
+
+.cells{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.cells button{padding:0;font-size:17px;font-weight:800;color:var(--c)}.cells button:disabled{opacity:.25}#app h3{margin:16px 0 6px;color:var(--ink)}.cats button{font-size:15px;padding:8px 13px}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="head"><span class="art" id="art"></span><h1>لوحة التحدي</h1><a href="../jawal/">كل الألعاب</a></header>
+<div class="scores" id="sc"></div>
+<main id="app" aria-live="polite"></main>
+</div>
+<script src="../ui/ui.js"></script>
+<script src="../ui/art.js"></script>
+<script>document.getElementById('art').innerHTML=ART.lawha[1]</script>
+<script src="../ui/kit.js"></script>
+<script src="data.js"></script>
+<script>
+{
+const {esc,shuffle,take}=Kit;let S;
+const Q={};for(const c in LAWHA)Q[c]=LAWHA[c].split('\n').map(l=>l.split(';'));const ALL=Object.keys(Q);
+const cur=()=>{const g=S.grid[S.cur[0]];return[g.c,...g.q[S.cur[1]].split('=')]};
+const fresh=()=>{const g=S.grid[S.cur[0]],l=S.cur[1],o=g.q[l];let n=take('lawha-'+g.c+l,Q[g.c][l].filter(x=>x!==o))[0];g.q[l]=n};
+Kit.run({id:'lawha',teams:true,min:2,max:4,start:2,step:100,
+cfg:{cats:[],sec:45},
+set:s=>S=s,on:s=>s.v==='board'||s.v==='q'?s.turn:-1,
+begin(){if(S.cfg.cats.length<2)S.cfg.cats=shuffle([...S.cfg.cats,...shuffle(ALL.filter(c=>!S.cfg.cats.includes(c))).slice(0,6-S.cfg.cats.length)]);
+  S.grid=S.cfg.cats.map(c=>({c,q:Q[c].map((l,i)=>take('lawha-'+c+i,l)[0]),done:[0,0,0,0,0]}));S.turn=0;S.dbl=S.pl.map(()=>1);S.swp=S.pl.map(()=>1);S.x2=0;S.v='board'},
+timeup(){S.v='ans'},
+acts:{
+  cat(e){const c=e.dataset.c,a=S.cfg.cats,i=a.indexOf(c);i>=0?a.splice(i,1):a.length<6&&a.push(c);Kit.set('jawal-cfg-lawha',S.cfg)},
+  luck(){S.cfg.cats=shuffle(ALL).slice(0,6);Kit.set('jawal-cfg-lawha',S.cfg)},
+  x2(){S.x2=S.x2?0:1},
+  open(e){const g=S.grid[+e.dataset.g];if(g.done[+e.dataset.l])return false;S.cur=[+e.dataset.g,+e.dataset.l];S.v='q';Kit.timer(S.cfg.sec)},
+  swap(){if(!S.swp[S.turn])return false;S.swp[S.turn]=0;fresh();Kit.timer(S.cfg.sec)},
+  bad(){fresh();Kit.timer(S.cfg.sec)},
+  back(){Kit.stop();S.v='board'},
+  ans(){Kit.stop();S.v='ans'},
+  give(e){const i=+e.dataset.i,p=(S.cur[1]+1)*100;if(i>=0)S.pl[i].s+=p*(S.x2&&i===S.turn?2:1);if(S.x2)S.dbl[S.turn]=0;S.x2=0;
+    S.grid[S.cur[0]].done[S.cur[1]]=1;S.turn=(S.turn+1)%S.pl.length;S.v=S.grid.every(g=>g.done.every(Boolean))?'end':'board'},
+  skipteam(){S.x2=0;S.turn=(S.turn+1)%S.pl.length}
+},
+V:{
+setup:()=>`<h2>لوحة التحدي</h2>${Kit.names('الفرق')}
+  <h3>اختاروا الكاتيقوريات (${S.cfg.cats.length} من 6)</h3><div class="seg cats">${ALL.map(c=>`<button data-act="cat" data-c="${esc(c)}" aria-pressed="${S.cfg.cats.includes(c)}"${S.cfg.cats.length>=6&&!S.cfg.cats.includes(c)?' disabled':''}>${esc(c)}</button>`).join('')}</div>
+  <div class="acts"><button data-act="luck">اختر لنا ست عشوائي</button></div>
+  ${Kit.seg('sec','وقت السؤال',[30,45,60,0],v=>v?v+' ثانية':'بدون وقت')}
+  <div class="how">كل فريق بدوره يختار كاتيقوري ونقاط من 100 لين 500، والهوست يقرا السؤال. إذا ما عرفوا، الفرصة للفريق اللي بعدهم. كل فريق معه مرة وحدة: <b>دبل</b> (نقاط السؤال مضاعفة، تنضغط قبل ما تختارون) و<b>تغيير السؤال</b>. إذا ما اخترتوا كاتيقوري نختار لكم.</div>
+  <button class="pri big" data-act="begin">افتح اللوحة</button>`,
+board:()=>`<div class="turn"><h2>دور</h2><b style="background:${Kit.col(S.turn)}">${esc(S.pl[S.turn].n)}</b>${S.dbl[S.turn]?`<button data-act="x2" aria-pressed="${!!S.x2}" class="${S.x2?'pri':''}">${S.x2?'دبل شغال على السؤال الجاي':'استخدم دبل'}</button>`:''}</div>
+  ${S.grid.map((g,i)=>`<h3>${esc(g.c)}</h3><div class="cells">${g.done.map((d,l)=>`<button data-act="open" data-g="${i}" data-l="${l}"${d?' disabled':''} aria-label="${esc(g.c)} ${(l+1)*100}">${d?'':(l+1)*100}</button>`).join('')}</div>`).join('')}
+  ${Kit.host('<button data-act="skipteam">تعدية دور هالفريق</button>')}`,
+q:()=>{const[c,q]=cur();return `<div class="meta">${esc(c)} · ${(S.cur[1]+1)*100} نقطة${S.x2?' · دبل':''}</div>${Kit.clock()}<div class="ask">${esc(q)}</div>
+  <button class="pri big" data-act="ans">ورّنا الجواب</button><div class="acts">${S.swp[S.turn]?`<button data-act="swap">تغيير السؤال (مرة وحدة لفريق ${esc(S.pl[S.turn].n.replace('الفريق ',''))})</button>`:''}</div>
+  ${Kit.host(`${S.cfg.sec?Kit.pauseBtn():''}<button data-act="bad">السؤال خربان، غيّره</button><button data-act="back">رجوع للوحة</button>`)}`},
+ans:()=>{const[c,q,a]=cur();return `<div class="meta">${esc(c)} · ${(S.cur[1]+1)*100} نقطة${S.x2?' · دبل لـ '+esc(S.pl[S.turn].n):''}</div><div class="ask"><small>${esc(q)}</small>${esc(a)}</div><h3>مين جاوب صح؟</h3>
+  <div class="duo">${S.pl.map((p,i)=>`<button data-act="give" data-i="${i}" style="background:${Kit.col(i)};color:var(--dk)">${esc(p.n)}</button>`).join('')}<button data-act="give" data-i="-1">محد</button></div>${Kit.host('')}`}
+}});
+}
+</script>
+</body>
+</html>

@@ -195,7 +195,6 @@ function draw(){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;acts[b.dataset.act](b);draw()});
 document.addEventListener('submit',e=>{e.preventDefault();const v=$('ans').value.trim();if(v)answer(v)});
 document.addEventListener('input',e=>{const i=e.target.dataset.team;if(i!=null)S.teams[+i].n=e.target.value});
-window.claude?.hot?.snapshot(()=>S);
 const boot=d=>{if(d&&d.v&&d.teams&&V[d.v])S=d;draw()};
-window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+Kit.resume('top10',()=>S,boot);
 }
