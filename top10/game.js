@@ -12,18 +12,20 @@ const STOP=new Set(['ابو','ام','عبد','شيخ','عجيد','زعيم','س�
 const sk=s=>s.length<2?s:s[0]+s.slice(1).replace(/[اويه]/g,'').replace(/(.)\1+/g,'$1');
 // أسماء مختصرة شائعة
 const NICK={'مانشستر يونايتد':['مان يونايتد','اليونايتد','يونايتد'],'مانشستر سيتي':['مان سيتي','السيتي','سيتي'],'باريس سان جيرمان':['باريس','بي اس جي','سان جيرمان'],'ريال مدريد':['الريال','ريال'],'برشلونة':['البارسا','برشا'],'بايرن ميونخ':['بايرن','البايرن'],'إنتر ميلان':['انتر','الانتر'],'يوفنتوس':['اليوفي','يوفي'],'أتلتيكو مدريد':['اتلتيكو'],'بوروسيا دورتموند':['دورتموند'],'كريستيانو رونالدو':['رونالدو','كريستيانو'],'ميسي':['ليونيل ميسي'],'مبابي':['كيليان مبابي'],'فينيسيوس':['فيني','فينيسيوس جونيور'],'هالاند':['ايرلينغ هالاند']};
-// كل قائمة هنا لازم فيها 10 أجوبة أو أكثر، والجولة دايم 10 خانات
-const GOAL=10;
+// كل الكاتيقوريز من ranked.js: 10 مراكز بالضبط. الدينية لحالها من data.js: كل الأجوبة مفتوحة بأي عدد
 const RAW=(window.CATS||[]).map(c=>({...c,lv:[...(c.lv||[])],lists:[...c.lists]}));
 for(const m of window.CATS_MORE||[]){const c=RAW.find(x=>x.id===m.id);if(c){c.lists.push(...m.lists);c.lv.push(...m.lv)}else RAW.splice(RAW.findIndex(x=>x.id==='geo'),0,{...m})}
-const CATS=RAW.map(c=>({...c,lists:c.lists.map(([t,s],i)=>({t,lv:(c.lv&&c.lv[i])||2,slots:s.split(';').map(sl=>sl.split('/').map(o=>{const p=o.split('|');const raw=[...p,...(NICK[p[0]]||[])];const ws=new Set();raw.forEach(r=>String(r).split(/\s+/).forEach(w=>{const z=nz(w);if(z.length>=4&&!STOP.has(z))ws.add(z)}));return{n:p[0],al:raw.map(nz),ws}}))})).filter(l=>l.slots.length>=GOAL)}));
-// النقاط من 10 لين 100؛ القوائم الأطول من 10 تتوزع نقاطها على نفس المدى
-const ptsN=(r,n)=>n<=10?(r+1)*10:Math.round((10+90*r/(n-1))/10)*10;
+const parse=s=>s?s.split(';').map(sl=>sl.split('/').map(o=>{const p=o.split('|');const raw=[...p,...(NICK[p[0]]||[])];const ws=new Set();raw.forEach(r=>String(r).split(/\s+/).forEach(w=>{const z=nz(w);if(z.length>=4&&!STOP.has(z))ws.add(z)}));return{n:p[0],al:raw.map(nz),ws}})):[];
+const CATS=RAW.map(c=>({id:c.id,name:c.name,lists:c.id==='rel'
+  ?c.lists.map(([t,s],i)=>({t,lv:(c.lv&&c.lv[i])||2,slots:parse(s),out:[],all:1})).filter(l=>l.slots.length<60)
+  :(RANKED[c.id]||[]).map(([t,lv,s,o,f])=>({t,lv,slots:parse(s),out:parse(o),fame:f}))}));
+// العاشر 10 نقاط والأول نقطة وحدة؛ الدينية تتوزع على نفس المدى مهما كان طولها
+const ptsN=(r,n)=>n===10?r+1:n<2?1:Math.round(1+9*r/(n-1));
 
 // يرجّع اسم الجواب لو لقاه، أو "multi" لو فيه أكثر من احتمال
 function find(t,list){
   const x=nz(t);if(!x)return null;
-  const opts=new Map();list.slots.forEach(sl=>sl.forEach(o=>opts.set(o.n,o)));
+  const opts=new Map();[...list.slots,...list.out].forEach(sl=>sl.forEach(o=>opts.set(o.n,o)));
   const ex=new Set(),sub=new Set();let fz=new Set(),best=99;
   for(const o of opts.values()){let d=99;for(const al of o.al){const dd=lev(x,al);if(dd===0)ex.add(o.n);
       if(dd<=thr(al.length))d=Math.min(d,dd);else if(al.length>=6&&sk(x)===sk(al))d=Math.min(d,thr(al.length))}
@@ -58,10 +60,7 @@ const def=()=>({v:'home',teams:[{n:'الفريق الأحمر',s:0},{n:'الفر
 let S=def(),hist=[],tmr;
 const CAT=()=>CATS.find(c=>c.id===S.cat)||CATS[0];
 const L=()=>CAT().lists[S.li]||CAT().lists[0];
-const N=()=>GOAL;
-// القائمة أطول من 10: أي 10 أجوبة منها تكفي، وما فيه ترتيب خانات
-const open=()=>L().slots.length>GOAL;
-const T=()=>open()?L().t.replace(/ بالترتيب$/,''):L().t;
+const N=()=>L().slots.length;
 const FIN='<button class="bad" data-act="finish" data-sure>إنهاء اللعبة وإعلان الفايز</button>';
 const pts=r=>ptsN(r,L().slots.length);
 const push=()=>{hist.push(JSON.stringify(S));if(hist.length>40)hist.shift()};
@@ -103,11 +102,15 @@ function fill(name){const l=L();for(let r=0;r<l.slots.length;r++){if(S.got[r])co
 function answer(v){
   const name=find(v,L());
   if(name==='multi'){S.msg={k:'info',t:'فيه أكثر من جواب قريب، اكتب الاسم كامل'};draw();return}
+  // مركز مكرر: زميله انقال، فالمركز مقفول. تنبيه بدون خطأ، والدور باقي
+  if(name&&!S.used.includes(name)){const at=L().slots.map((sl,i)=>sl.some(o=>o.n===name)?i:-1).filter(i=>i>=0);
+    if(at.length&&at.every(i=>S.got[i])){const i=at[0];S.msg={k:'info',t:`${name} مكرر بنفس المركز ${i+1} مع ${S.got[i].n}، والمركز انأخذ. غيّر جوابك، ما انحسب عليك خطأ`};draw();return}}
   push();
-  if(name&&!S.used.includes(name)){const r=fill(name);S.msg={k:'ok',t:open()?`${name} صح! +${pts(r)}`:`${name}: المركز ${r+1}، +${pts(r)}`};
+  const inTop=name&&L().slots.some(sl=>sl.some(o=>o.n===name));
+  if(inTop&&!S.used.includes(name)){const r=fill(name);S.msg={k:'ok',t:L().all?`${name} صح! +${pts(r)}`:`${name}: المركز ${r+1}، +${pts(r)}`};
     if(roundOver())endRound();else if(S.cfg.mode==='turn')nextTurn();
     draw();return}
-  wrong(name?`${name} انقال قبل`:`«${v}» مو بالقائمة`);
+  wrong(inTop?`${name} انقال قبل`:name?`${name} معروف، بس خارج العشرة`:`«${v}» مو بالقائمة`);
 }
 function wrong(t){
   if(S.cfg.mode==='speed'){S.msg={k:'no',t};draw();return}
@@ -136,16 +139,14 @@ const acts={
 };
 
 const seg=(k,t,vals,f)=>`<h3>${t}</h3><div class="seg">${vals.map(v=>`<button data-act="cfg" data-k="${k}" data-val="${v}" aria-pressed="${S.cfg[k]==v}">${f(v)}</button>`).join('')}</div>`;
-const openBoard=all=>{const g=Object.entries(S.got).sort((a,b)=>a[1].k-b[1].k);
-  return `<div class="board">${Array.from({length:GOAL},(_,i)=>{const e=g[i];return e?`<div class="slot got" style="background:${COL[e[1].t]}"><span class="r">${i+1}</span><span class="n">${esc(e[1].n)}</span><span class="p">+${pts(+e[0])}</span></div>`:all?'':`<div class="slot"><span class="r">${i+1}</span><span class="n"></span><span class="p"></span></div>`}).join('')}</div>${all?`<h3>أجوبة ما انقالت</h3><div class="tags">${L().slots.map((sl,r)=>S.got[r]?'':`<span>${esc(sl.map(o=>o.n).join(' / '))} <b>${pts(r)}</b></span>`).join('')}</div>`:''}`};
-const boardHtml=all=>open()?openBoard(all):`<div class="board">${L().slots.map((sl,r)=>{const g=S.got[r];
-  if(g)return `<div class="slot got" style="background:${COL[g.t]}"><span class="r">${r+1}</span><span class="n">${esc(g.n)}</span><span class="p">+${pts(r)}</span></div>`;
+const boardHtml=all=>`<div class="board">${L().slots.map((sl,r)=>{const g=S.got[r];
+  if(g)return `<div class="slot got" style="background:${COL[g.t]}"><span class="r">${r+1}</span><span class="n">${esc(g.n)}${all&&sl.length>1?` <small>(ومعه ${esc(sl.map(o=>o.n).filter(n=>n!==g.n).join('، '))})</small>`:''}</span><span class="p">+${pts(r)}</span></div>`;
   if(all){const left=[...new Set(sl.map(o=>o.n))].filter(n=>!S.used.includes(n));return `<div class="slot miss"><span class="r">${r+1}</span><span class="n">${esc(left.join(' / '))}</span><span class="p">${pts(r)}</span></div>`}
   return `<div class="slot"><span class="r">${r+1}</span><span class="n"></span><span class="p">${pts(r)}</span></div>`}).join('')}</div>`;
 const hostBox=b=>`<details class="host" id="hb"${HO?' open':''}><summary>تحكم الهوست</summary><div class="acts">${b}</div></details>`;let HO=false;
 document.addEventListener('toggle',e=>{if(e.target.id==='hb')HO=e.target.open},true);
 const V={
-  home:()=>`<h2>خمّنوا القائمة</h2><p>كل جولة تختارون كاتيقوري وتطلع لكم قائمة، والفرق تتسابق تكمّل 10 أجوبة. كل ما كان الجواب أصعب زادت نقاطه.</p>
+  home:()=>`<h2>خمّنوا القائمة</h2><p>كل جولة تختارون كاتيقوري وتطلع لكم قائمة توب 10 مرتبة. جوابك ينزل بمركزه الفعلي: العاشر بـ 10 نقاط والأول بنقطة وحدة. الدينية غير، كل أجوبتها مفتوحة.</p>
     <button class="pri big" data-act="newgame">لعبة جديدة</button>
     <h3>${CATS.length} كاتيقوري</h3><div class="tags">${CATS.map(c=>`<span>${esc(c.name)}</span>`).join('')}</div>`,
   setup:()=>`<h2>جهزوا الفرق</h2>
@@ -162,7 +163,7 @@ const V={
     ${S.ri===0?'<div class="acts"><button data-act="setup">رجوع للإعدادات</button></div>':`<div class="acts">${FIN}</div>`}
     <p class="meta" style="margin-top:14px">القوائم اللي انلعبت ما تتكرر لين تخلص كل قوائم الكاتيقوري. <button data-act="reset">رجّع كل القوائم</button></p>`,
   play:()=>{const t=S.teams[S.cur],sp=S.cfg.mode==='speed',dur=sp?S.cfg.sp:S.cfg.t;return `${S.note?`<div class="msg info">${esc(S.note)}</div>`:''}
-    <div class="meta">الجولة ${S.ri+1} من ${S.cfg.rounds} · ${esc(CAT().name)} · قائمة ${LVN[L().lv]} · ${Object.keys(S.got).length} من ${N()}</div><h2>${esc(T())}</h2>${open()?`<p>القائمة فيها ${L().slots.length} جواب، وأي 10 منها تكمّل الجولة. الأندر نقاطه أكثر.</p>`:''}
+    <div class="meta">الجولة ${S.ri+1} من ${S.cfg.rounds} · ${esc(CAT().name)} · قائمة ${LVN[L().lv]} · ${Object.keys(S.got).length} من ${N()}</div><h2>${esc(L().t)}</h2><p>${L().all?`كل الأجوبة مفتوحة، وعددها ${N()}. الأصعب نقاطه أكثر.`:L().fame?'الترتيب بالشهرة، وهو تقديرنا. الأقل شهرة نقاطه أكثر.':'العاشر بـ 10 نقاط والأول بنقطة.'}</p>
     <div class="turn">الدور على <b style="background:${COL[S.cur]}">${esc(t.n)}</b>${sp?'':`<span class="str" aria-label="الأخطاء">${'✕'.repeat(S.x[S.cur])}</span><span class="meta">باقي له ${MX()-S.x[S.cur]} من ${MX()}</span>`}</div>
     ${dur?'<div class="timer" id="tb"><i></i></div><div class="meta" id="tl"></div>':''}
     <form id="f"><input id="ans" autocomplete="off" placeholder="اكتب جوابك" aria-label="الجواب"><button class="pri">تأكيد</button></form>
@@ -171,7 +172,7 @@ const V={
     ${boardHtml(false)}
     ${hostBox(`<button data-act="swap">قائمة غيرها بنفس الكاتيقوري</button><button data-act="back">تغيير الكاتيقوري</button>${FIN}`)}${Object.keys(S.got).length?'<p class="meta" style="margin-top:10px">تغيير القائمة أو الكاتيقوري يلغي نقاط هالجولة.</p>':''}`},
   round:()=>{const won=S.teams.map((t,i)=>({n:t.n,i,p:Object.entries(S.got).filter(([,g])=>g.t===i).reduce((a,[r])=>a+pts(+r),0)}));
-    return `<div class="meta">نهاية الجولة ${S.ri+1} من ${S.cfg.rounds} · ${esc(CAT().name)}</div><h2>${esc(T())}</h2>
+    return `<div class="meta">نهاية الجولة ${S.ri+1} من ${S.cfg.rounds} · ${esc(CAT().name)}</div><h2>${esc(L().t)}</h2>
     <div class="acts">${won.map(w=>`<span class="chip" style="background:${COL[w.i]}">${esc(w.n)} <b>+${w.p}</b></span>`).join('')}</div>
     ${boardHtml(true)}
     <button class="pri big" data-act="next">${S.ri+1>=S.cfg.rounds?'النتيجة النهائية':'الجولة الجاية: اختاروا الكاتيقوري'}</button>${hist.length?'<div class="acts"><button data-act="undo">تراجع</button></div>':''}`},
@@ -196,5 +197,5 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
 document.addEventListener('submit',e=>{e.preventDefault();const v=$('ans').value.trim();if(v)answer(v)});
 document.addEventListener('input',e=>{const i=e.target.dataset.team;if(i!=null)S.teams[+i].n=e.target.value});
 const boot=d=>{if(d&&d.v&&d.teams&&V[d.v])S=d;draw()};
-Kit.resume('top10',()=>S,boot);
+Kit.resume('top10r',()=>S,boot);
 }
