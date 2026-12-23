@@ -1,10 +1,11 @@
-// الواجهة: ترسم اللي يوصل من صاحب السهرة، وترسل ضغطات اللاعب
+// الواجهة: ترسم اللي يوصل من الهوست، وترسل ضغطات اللاعب
 {
 const $=i=>document.getElementById(i),{LS}=NET;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const META=window.GAMES({}); // الأسماء والألوان والوصف
 const TYPES={react:['ردة الفعل','أول ما تخضر الشاشة اضغط. لو ضغطت قبلها طلعت.'],stop:['الساعة العميا','وقّف العداد على الوقت المطلوب بالضبط. العداد بيختفي بعد ثانيتين.'],dots:['كم نقطة؟','نقاط تطلع ثانيتين ونص وتختفي. قدّر عددها.'],color:['لا تصدق الكلام','اضغط لون الخط، مو الكلمة المكتوبة. الغلط يزيد ثانية ونص.'],order:['بالترتيب','اضغط الأرقام من 1 إلى 12 بأسرع وقت.'],tap:['اضغط اضغط','أكثر ضغطات في 6 ثواني.']};
 const COL=['#17120f','#e0342b','#1463ff','#16964b','#ffc800','#ff7a00','#8a5a34','#ffffff'],WID=[7,18,42];
+const GAME=META[new URLSearchParams(location.search).get('g')]?new URLSearchParams(location.search).get('g'):'';
 let V=null,room=null,net='',scr=NET.room?'join':'home',err='',endAt=0,clean=null,K=[],GAL={},pen={c:0,w:0},merge=null,last={};
 
 // ---------- شخصية لكل لاعب ----------
@@ -104,44 +105,47 @@ const wake=()=>{try{navigator.wakeLock?.request('screen').catch(()=>{})}catch(e)
 
 // ---------- الشاشات العامة ----------
 function qr(){try{const q=qrcode(0,'M');q.addData(NET.url(V.room));q.make();return`<div class="qr">${q.createSvgTag({cellSize:6,margin:2,scalable:true})}</div>`}catch(e){return''}}
-const board=(k,h)=>[...V.pl].sort((a,b)=>b[k]-a[k]).map((p,i)=>`<div class="row${i===0&&p[k]?' hot':''}">${face(p.x)}<div>${nm(p.x)}</div><span class="n">${p[k]}</span></div>`).join('');
+const board=()=>[...V.pl].sort((a,b)=>b.gs-a.gs).map((p,i)=>`<div class="row${i===0&&p.gs?' hot':''}">${face(p.x)}<div>${nm(p.x)}</div><span class="n">${p.gs}</span></div>`).join('');
+const card=(k,tag,at)=>`<${tag} class="game" ${at} style="background:${META[k].color};color:${META[k].ink}"><b>${META[k].name}</b><span>${META[k].desc}</span></${tag}>`;
 const S={
-home(){let sv=null;try{sv=JSON.parse(LS.get('sahra-host'))}catch(e){}
-  return`<h1>السهرة</h1><p style="font-size:20px">باركود واحد، وست ألعاب، وكل واحد بجواله. النقاط تتجمع لآخر الليل.</p>
-  <div class="paper"><label for="nm"><b>اسمك</b></label><input id="nm" maxlength="14" value="${esc(LS.get('nadra-name')||'')}" autocomplete="nickname" style="margin:6px 0 14px"><button class="wide" data-l="create">افتح سهرة جديدة</button>
-  ${sv&&sv.H&&Date.now()-sv.at<8*36e5?`<button class="wide ghost" data-l="resume" style="margin-top:10px">كمّل السهرة اللي كانت شغالة</button>`:''}</div>
-  <div class="paper"><b>عندك كود؟</b><form data-f="code" style="margin-top:6px"><input id="cd" inputmode="numeric" maxlength="6" aria-label="كود السهرة" placeholder="6 أرقام"><button>ادخل</button></form></div>
-  <div class="games">${Object.values(META).map(g=>`<div class="game" style="background:${g.color};color:${g.ink}"><b>${g.name}</b><span>${g.desc}</span></div>`).join('')}</div><p style="margin-top:20px"><a href="../games/" style="color:inherit">كل الألعاب</a></p>`},
-join:()=>`<h1>السهرة</h1><div class="paper"><h2>وش اسمك؟</h2><input id="nm" maxlength="14" value="${esc(LS.get('nadra-name')||'')}" autocomplete="nickname" style="margin:12px 0"><button class="wide" data-l="enter">ادخل السهرة</button></div>`,
-lobby(){const on=V.pl.filter(p=>p.on).length,tot=V.pl.some(p=>p.s);
-  return(V.host?`<div class="inv">${qr()}<div><p style="margin:0">صوّروا الباركود، أو الكود:</p><div class="big">${esc(V.room)}</div><button class="ghost" data-l="copy">انسخ الرابط</button></div></div>`:`<h1>دخلت!</h1><p style="font-size:20px">${nm(V.hx)} بيختار اللعبة، خلك جاهز.</p>`)
+home(){let sv=null;try{sv=JSON.parse(LS.get('sahra-host'))}catch(e){}const g=META[GAME];
+  return`<h1>${g?g.name:'السهرة'}</h1><p style="font-size:20px">${g?g.desc:'اختاروا لعبة، وكل واحد يلعب من جواله.'}</p>`
+  +(g?`<div class="paper"><label for="nm"><b>اسمك</b></label><input id="nm" maxlength="14" value="${esc(LS.get('nadra-name')||'')}" autocomplete="nickname" style="margin:6px 0 14px"><button class="wide" data-l="create">افتح اللعبة وطلّع الباركود</button><p style="margin:12px 0 0">ربعك يصورون الباركود ويدخلون. تحتاج ${g.min===2?'لاعبين اثنين':g.min+' لاعبين'} على الأقل.</p>
+  ${sv&&sv.H&&Date.now()-sv.at<8*36e5?`<button class="wide ghost" data-l="resume" style="margin-top:12px">كمّل اللعب اللي كان شغال</button>`:''}</div>`
+   :`<div class="games">${Object.keys(META).map(k=>card(k,'a',`href="?g=${k}${NET.PS?'&ps='+NET.PS:''}"`)).join('')}</div>`)
+  +`<div class="paper"><b>عندك كود؟</b><form data-f="code" style="margin-top:6px"><input id="cd" inputmode="numeric" maxlength="6" aria-label="كود الغرفة" placeholder="6 أرقام"><button>ادخل</button></form></div><p style="margin-top:20px"><a href="../games/#all" style="color:inherit">كل الألعاب</a></p>`},
+join:()=>`<h1>حياك!</h1><div class="paper"><h2>وش اسمك؟</h2><input id="nm" maxlength="14" value="${esc(LS.get('nadra-name')||'')}" autocomplete="nickname" style="margin:12px 0"><button class="wide" data-l="enter">ادخل اللعبة</button></div>`,
+lobby(){const on=V.pl.filter(p=>p.on).length,g=META[V.pick],few=on<g.min;
+  return`<h1>${g.name}</h1><p style="font-size:20px">${g.desc}</p>`
+  +(V.host?`<div class="inv">${qr()}<div><p style="margin:0">صوّروا الباركود، أو الكود:</p><div class="big">${esc(V.room)}</div><button class="ghost" data-l="copy">انسخ الرابط</button></div></div>`:`<div class="paper"><h2>دخلت!</h2><p style="margin:6px 0 0">خلك جاهز، ${nm(V.hx)} بيبدأ اللعبة.</p></div>`)
   +`<h3>الموجودين (${on})</h3><div class="ppl">${V.pl.map(p=>pp(p,V.host&&p.x!==V.me?`<button class="k" data-l="kick" data-i="${p.x}" aria-label="طلّع ${esc(p.n)}">×</button>`:'')).join('')}</div>`
-  +(V.host?`<h3>اختاروا اللعبة</h3><div class="seg"><button data-l="long" data-i="0" aria-pressed="${!V.long}">قيم قصير</button><button data-l="long" data-i="1" aria-pressed="${!!V.long}">قيم طويل</button></div><div class="games" style="margin-top:12px">${Object.keys(META).map(k=>{const g=META[k];return`<button class="game" data-l="play" data-i="${k}" style="background:${g.color};color:${g.ink}"${on<g.min?' disabled':''}><b>${g.name}</b><span>${g.desc}</span><em>${on<g.min?'تحتاج '+g.min+' لاعبين على الأقل':g.rounds(on,V.long)+' جولات'}</em></button>`}).join('')}</div>`:'')
-  +(tot?`<h3>نقاط السهرة</h3><div class="paper" style="padding-top:8px">${board('s')}</div>${V.host?'<button class="ghost" data-l="zero">صفّر نقاط السهرة</button>':''}`:'')},
-over(){const t=[...V.pl].sort((a,b)=>b.gs-a.gs),top=[t[1],t[0],t[2]],H=[70,110,48];
-  return`<h2>${esc(META[V.g.id].name)}: ${t[0].gs?'الفايز '+nm(t[0].x):'خلصنا'}</h2><div class="pod">${top.map((p,i)=>p?`<div>${face(p.x)}${esc(p.n)}<i style="height:${H[i]}px">${p.gs}</i></div>`:'').join('')}</div>`
+  +(V.host?`<h3>طول اللعبة</h3><div class="seg"><button data-l="long" data-i="0" aria-pressed="${!V.long}">قصيرة (${g.rounds(Math.max(on,g.min),0)})</button><button data-l="long" data-i="1" aria-pressed="${!!V.long}">طويلة (${g.rounds(Math.max(on,g.min),1)})</button></div>
+  <button class="wide" data-l="play" data-i="${V.pick}" style="margin-top:14px"${few?' disabled':''}>${few?'ننتظر '+(g.min-on===1?'لاعب واحد':'لاعبين اثنين'):'ابدأ '+g.name}</button>
+  <h3 style="margin-top:34px">تبون لعبة غيرها؟</h3><p>نفس الباركود، وما أحد يحتاج يطلع.</p><div class="games">${Object.keys(META).filter(k=>k!==V.pick).map(k=>card(k,'button',`data-l="pick" data-i="${k}"`)).join('')}</div>`:'')},
+over(){const t=[...V.pl].sort((a,b)=>b.gs-a.gs),top=[t[1],t[0],t[2]],H=[70,110,48],w=t.filter(p=>p.gs&&p.gs===t[0].gs);
+  return`<h2>${w.length>1?'تعادل: '+names(w.map(p=>p.x)):w.length?'الفايز في '+META[V.g.id].name+': '+nm(w[0].x):'خلصت اللعبة'}</h2><div class="pod">${top.map((p,i)=>p?`<div>${face(p.x)}${esc(p.n)}<i style="height:${H[i]}px">${p.gs}</i></div>`:'').join('')}</div>`
+  +(t.length>3?`<div class="paper" style="padding-top:8px">${board()}</div>`:'')
   +(V.titles.length?`<h3>ألقاب الليلة</h3><div class="paper" style="padding-top:8px">${V.titles.map(o=>`<div class="row">${face(o.x)}<div>${nm(o.x)}<small>أكثر واحد ${o.t.map(esc).join('، و')}</small></div></div>`).join('')}</div>`:'')
-  +(V.g.id==='draw'&&Object.keys(GAL).length?`<h3>معرض الرسامين</h3><div class="gal">${Object.keys(GAL).map(r=>`<figure><canvas width="400" height="300" data-gal="${r}"></canvas>${esc(GAL[r].w)}، ${nm(GAL[r].x)}</figure>`).join('')}</div>`:'')
-  +`<h3>نقاط السهرة كلها</h3><div class="paper" style="padding-top:8px">${board('s')}</div>`}
+  +(V.g.id==='draw'&&Object.keys(GAL).length?`<h3>معرض الرسامين</h3><div class="gal">${Object.keys(GAL).map(r=>`<figure><canvas width="400" height="300" data-gal="${r}"></canvas>${esc(GAL[r].w)}، ${nm(GAL[r].x)}</figure>`).join('')}</div>`:'')}
 };
 function foot(){if(!V||V.ph==='lobby')return'';
-  if(V.ph==='over')return V.host?`<div class="acts"><button class="wide" data-l="lobby">لعبة ثانية</button><button class="ghost" data-l="play" data-i="${V.g.id}">نعيد نفس اللعبة</button></div>`:'<p style="margin-top:16px">صاحب السهرة يختار اللعبة الجاية.</p>';
+  if(V.ph==='over')return V.host?`<div class="acts"><button class="wide" data-l="play" data-i="${V.g.id}">نعيدها من الصفر</button><button class="ghost" data-l="lobby">نغيّر اللعبة</button></div>`:'<p style="margin-top:16px">الهوست يختار اللعبة الجاية.</p>';
   const g=V.g;let h='';
   if(!g.inA)h+='<p style="margin-top:14px"><b>دخلت والجولة شغالة، بتلعب من الجولة الجاية.</b></p>';
   if(g.wait)h+=`<div class="ppl" style="margin-top:18px">${V.pl.filter(p=>p.on).map(p=>pp(p,p.ok?'<i class="ok">✓</i>':'')).join('')}</div>`;
-  if(!V.host)return h+(g.ph==='show'?'<p style="margin-top:14px" class="soft">صاحب السهرة ينقلكم للي بعدها.</p>':'');
+  if(!V.host)return h+(g.ph==='show'?'<p style="margin-top:14px" class="soft">الهوست ينقلكم للي بعدها.</p>':'');
   return h+`<div class="acts">${g.ph==='show'?`<button class="wide" data-l="next">${g.r>=g.R?'النتيجة':'الجولة الجاية'}</button>`:g.id==='sus'&&g.ph==='talk'?'<button class="wide" data-l="skip">خلصنا وصف، نصوّت</button>':'<button class="ghost" data-l="skip">تخطّي</button>'}<button class="ghost" data-l="qr">الباركود</button><button class="ghost" data-l="stop">إنهاء اللعبة</button></div>`}
 
 // ---------- الرسم على الشاشة ----------
 function put(id,h){if(last[id]===h)return false;last[id]=h;$(id).innerHTML=h;return true}
 function draw(){
   const g=V&&V.g,play=V&&V.ph==='game',me=V&&V.pl.find(p=>p.x===V.me);
-  const c=V&&V.ph!=='lobby'?META[g.id]:null;document.body.style.setProperty('--c',c?c.color:'#c8102e');document.body.style.setProperty('--i',c?c.ink:'#fff');
+  const c=V?META[V.ph==='lobby'?V.pick:g.id]:META[GAME];document.body.style.setProperty('--c',c?c.color:'#c8102e');document.body.style.setProperty('--i',c?c.ink:'#fff');
   put('net',esc(net));
-  put('top',V?`<span>${c?esc(c.name)+(play?` · ${g.r} من ${g.R}`:''):'السهرة · '+esc(V.room)}</span><span class="me">${face(V.me)}<span class="num">${play?me?.gs:me?.s}</span></span>`.replace('<svg','<svg width="38"'):'');
+  put('top',V?`<span>${c?esc(c.name)+(play?` · ${g.r} من ${g.R}`:''):''}</span><span class="me">${face(V.me)}<span class="num">${V.ph==='lobby'?'':me?.gs??''}</span></span>`.replace('<svg','<svg width="38"'):'');
   put('tm',play&&g.dur?'<div class="tm"><i id="ti"></i></div>':'');
   let a='',m,b='';
-  if(!V)m=scr==='wait'?`<h1>السهرة</h1>${err?`<div class="paper"><h2>${esc(err)}</h2><button data-l="home" style="margin-top:12px">رجوع</button></div>`:'<p style="font-size:20px">لحظة وندخلك…</p>'}`:(err?`<div class="paper"><b>${esc(err)}</b></div>`:'')+S[scr]();
+  if(!V)m=scr==='wait'?`<h1>حياك!</h1>${err?`<div class="paper"><h2>${esc(err)}</h2><button data-l="home" style="margin-top:12px">رجوع</button></div>`:'<p style="font-size:20px">لحظة وندخلك…</p>'}`:(err?`<div class="paper"><b>${esc(err)}</b></div>`:'')+S[scr]();
   else if(play)[a,m,b]=R[g.id](g.v,g);else m=S[V.ph]();
   put('a',a);
   if(put('m',m)){if(clean){clean();clean=null}
@@ -165,12 +169,12 @@ function enter(r){wake();scr='wait';err='';room=NET.join({...cbs(),room:r})}
 setInterval(()=>{const t=$('ti');if(t&&V&&V.g){const l=Math.max(0,endAt-Date.now());t.style.width=Math.min(100,l/(V.g.dur*10))+'%'}},100);
 
 const act={
-  create(){saveName();host({room:String(Math.floor(1e5+Math.random()*9e5)),ph:'lobby',nx:1,pl:{},g:null,titles:{},long:0})},
+  create(){saveName();host({room:String(Math.floor(1e5+Math.random()*9e5)),ph:'lobby',nx:1,pl:{},g:null,titles:{},long:0,pick:GAME||'draw'})},
   resume(){saveName();try{host(JSON.parse(LS.get('sahra-host')).H)}catch(e){act.create()}},
   enter(){saveName();sessionStorage.setItem('sahra-in',NET.room);enter(NET.room)},
   home(){location.href=location.pathname},
   copy(b){navigator.clipboard?.writeText(NET.url(V.room)).then(()=>b.textContent='انتسخ').catch(()=>{})},
-  play(b){room.ctl('play',b.dataset.i)},next(){room.ctl('next')},skip(){room.ctl('skip')},stop(){room.ctl('stop')},lobby(){room.ctl('lobby')},zero(){room.ctl('zero')},
+  play(b){room.ctl('play',b.dataset.i)},next(){room.ctl('next')},skip(){room.ctl('skip')},stop(){room.ctl('stop')},lobby(){room.ctl('lobby')},pick(b){room.ctl('pick',b.dataset.i);scrollTo(0,0)},
   long(b){room.ctl('long',+b.dataset.i)},kick(b){room.ctl('kick',+b.dataset.i)},
   qr(){$('sheet').innerHTML=`<div class="sheet">${qr()}<div class="big" style="font-size:52px">${esc(V.room)}</div><button data-l="unqr" style="background:#fff;color:#17120f">رجوع للعبة</button></div>`},unqr(){$('sheet').innerHTML=''},
   undo(){if(K.length){onStroke({o:'u'});room.stroke({o:'u'})}},clear(){onStroke({o:'c'});room.stroke({o:'c'})},

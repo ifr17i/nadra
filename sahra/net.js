@@ -16,7 +16,7 @@ function host(cb){ // cb: H, onView, onStroke, onStrokes, onNet, saved
   const E={
     phase(ph,sec,wait){g.ph=ph;g.end=sec?Date.now()+sec*1000:0;g.dur=sec||0;g.wait=wait?[...wait]:null;g.ok=[]},
     done(p){if(!g.ok.includes(p))g.ok.push(p)},
-    award(p,n){if(H.pl[p]){H.pl[p].gs+=n;H.pl[p].s+=n}},
+    award(p,n){if(H.pl[p])H.pl[p].gs+=n},
     pub,pid:x=>Object.keys(H.pl).find(p=>H.pl[p].x===x),isHost:p=>p===me,
     active:g=>g.A.filter(online),
     title(p,t){(H.titles[p]=H.titles[p]||[]).push(t)},
@@ -27,8 +27,8 @@ function host(cb){ // cb: H, onView, onStroke, onStrokes, onNet, saved
       const pick=window.GT.shuffle(free).slice(0,n);LS.set(id,JSON.stringify(u.concat(pick)));return pick.map(i=>all[i])}
   };
   const GM=window.GAMES(E);
-  const view=p=>({room:H.room,ph:H.ph,me:pub(p),host:p===me,hx:pub(me),long:H.long,
-    pl:Object.keys(H.pl).map(q=>({x:H.pl[q].x,n:H.pl[q].n,s:H.pl[q].s,gs:H.pl[q].gs,on:online(q),ok:!!(g&&g.ok&&g.ok.includes(q))})),
+  const view=p=>({room:H.room,ph:H.ph,me:pub(p),host:p===me,hx:pub(me),long:H.long,pick:H.pick,
+    pl:Object.keys(H.pl).map(q=>({x:H.pl[q].x,n:H.pl[q].n,gs:H.pl[q].gs,on:online(q),ok:!!(g&&g.ok&&g.ok.includes(q))})),
     titles:H.ph==='over'?Object.keys(H.titles).filter(q=>H.pl[q]).map(q=>({x:pub(q),t:H.titles[q].slice(-3)})):[],
     g:g?{id:g.id,r:g.r,R:g.R,ph:g.ph,dur:g.dur,left:g.end?Math.max(0,g.end-Date.now()):0,inA:g.A.includes(p),wait:!!g.wait,n:g.wait?g.wait.filter(online).length:0,k:g.wait?g.ok.filter(online).length:0,v:GM[g.id].view(g,p)}:null});
   function cast(){H.g=g;LS.set('sahra-host',JSON.stringify({at:Date.now(),H}));
@@ -58,13 +58,14 @@ function host(cb){ // cb: H, onView, onStroke, onStrokes, onNet, saved
       join(p,m.n);cast();if(g&&g.id==='draw')sync(c);return}
     if(!x.p||!H.pl[x.p])return;
     if(m.t==='a')act(x.p,m.a);else if(m.t==='k')stroke(x.p,m.o)}
-  function join(p,n){n=window.GT.clean(n,14)||'لاعب';if(H.pl[p]){H.pl[p].n=n;H.pl[p].on=true}else H.pl[p]={x:H.nx++,n,s:0,gs:0,on:true}}
-  function open(){cb.onNet('نجهز السهرة…');peer=new Peer(PRE+H.room,opts());
+  function join(p,n){n=window.GT.clean(n,14)||'لاعب';if(H.pl[p]){H.pl[p].n=n;H.pl[p].on=true}else H.pl[p]={x:H.nx++,n,gs:0,on:true}}
+  function open(){cb.onNet('نجهز اللعبة…');peer=new Peer(PRE+H.room,opts());
     peer.on('open',()=>cb.onNet(''));
     peer.on('connection',c=>{conns.set(c,{p:null,last:Date.now()});c.on('data',m=>msg(c,m));c.on('close',()=>drop(c));c.on('error',()=>drop(c))});
     peer.on('disconnected',()=>setTimeout(()=>{try{if(!peer.destroyed)peer.reconnect()}catch(e){}},1500));
     peer.on('error',e=>{if(e.type==='unavailable-id'){cb.onNet('ننتظر الكود يتحرر…');try{peer.destroy()}catch(x){}setTimeout(open,3000)}
       else if(e.type!=='peer-unavailable')cb.onNet('مشكلة بالنت، نحاول نرجع…')})}
+  if(!GM[H.pick])H.pick=g?g.id:'draw';
   for(const p in H.pl)H.pl[p].on=false;join(me,cb.name);
   open();cast();
   setInterval(()=>{if(H.ph==='game'&&g&&g.end&&Date.now()>=g.end){GM[g.id].timeout(g);settle();cast()}},200);
@@ -73,14 +74,14 @@ function host(cb){ // cb: H, onView, onStroke, onStrokes, onNet, saved
     act:a=>act(me,a),stroke:o=>stroke(me,o),
     ctl(k,v){
       if(k==='play'&&GM[v]){const A=Object.keys(H.pl).filter(online);if(A.length<GM[v].min)return;
-        for(const p in H.pl)H.pl[p].gs=0;H.titles={};g={id:v,r:0,R:GM[v].rounds(A.length,H.long),A:[],d:{}};H.ph='game';nextRound()}
+        for(const p in H.pl)H.pl[p].gs=0;H.titles={};H.pick=v;g={id:v,r:0,R:GM[v].rounds(A.length,H.long),A:[],d:{}};H.ph='game';nextRound()}
       else if(k==='next'&&H.ph==='game'&&g.ph==='show')nextRound();
       else if(k==='skip'&&H.ph==='game'&&g.ph!=='show'){GM[g.id].timeout(g);settle();cast()}
       else if(k==='stop'&&H.ph==='game'){if(g.ph==='show'&&GM[g.id].leave)GM[g.id].leave(g);H.ph='over';cast()}
       else if(k==='lobby'){H.ph='lobby';g=null;cast()}
       else if(k==='long'){H.long=v;cast()}
       else if(k==='kick'){const p=E.pid(v);if(p&&p!==me&&H.ph==='lobby'){for(const[c,x]of[...conns])if(x.p===p){raw(c,{t:'kick'});x.p=null}delete H.pl[p];cast()}}
-      else if(k==='zero'){for(const p in H.pl)H.pl[p].s=0;cast()}
+      else if(k==='pick'&&GM[v]&&H.ph==='lobby'){H.pick=v;cast()}
     }};
 }
 
@@ -92,17 +93,17 @@ function join(cb){ // cb: room,name,onView,onStroke,onNet,onEnd
   const stop=m=>{dead=true;try{peer.destroy()}catch(e){}cb.onEnd(m)};
   function go(){
     if(!peer||peer.destroyed){peer=new Peer(opts());
-      peer.on('error',e=>{cb.onNet(e.type==='peer-unavailable'?'ما لقينا السهرة. تأكد من الكود، وإن جوال صاحب السهرة مفتوح عليها.':'مشكلة بالاتصال، نحاول مرة ثانية…');retry()});
+      peer.on('error',e=>{cb.onNet(e.type==='peer-unavailable'?'ما لقينا اللعبة. تأكد من الكود، وإن جوال الهوست مفتوح عليها.':'مشكلة بالاتصال، نحاول مرة ثانية…');retry()});
       peer.on('disconnected',()=>setTimeout(()=>{try{if(!peer.destroyed)peer.reconnect()}catch(e){}},1500))}
     const link=()=>{const c=peer.connect(PRE+cb.room,{reliable:true,serialization:'json'});if(!c){retry();return}conn=c;last=Date.now();
       c.on('open',()=>{last=Date.now();send({t:'hi',id:me,n:cb.name})});
       c.on('data',m=>{last=Date.now();if(!m)return;if(m.t==='st'&&m.s){cb.onNet('');cb.onView(m.s)}else if(m.t==='k'&&m.o)cb.onStroke(m.o);
-        else if(m.t==='kick')stop('صاحب السهرة طلّعك.');else if(m.t==='full')stop('السهرة مليانة (16 لاعب).')});
+        else if(m.t==='kick')stop('الهوست طلّعك.');else if(m.t==='full')stop('الغرفة مليانة (16 لاعب).')});
       c.on('close',()=>{if(conn===c&&!dead){cb.onNet('انقطع الاتصال، نرجع نتصل…');retry()}})};
     if(peer.open)link();else peer.once('open',link)}
-  cb.onNet('ندخلك السهرة…');go();
+  cb.onNet('ندخلك اللعبة…');go();
   setInterval(()=>{if(dead)return;send({t:'p'});if(last&&Date.now()-last>16000){last=Date.now();cb.onNet('انقطع الاتصال، نرجع نتصل…');retry()}},4000);
   return{me,act:a=>send({t:'a',a}),stroke:o=>send({t:'k',o}),ctl(){}};
 }
-window.NET={LS,host,join,url:r=>location.origin+location.pathname+'?r='+r+(PS?'&ps='+PS:''),room:(qs.get('r')||'').replace(/\D/g,'').slice(0,6)};
+window.NET={PS,LS,host,join,url:r=>location.origin+location.pathname+'?r='+r+(PS?'&ps='+PS:''),room:(qs.get('r')||'').replace(/\D/g,'').slice(0,6)};
 }
