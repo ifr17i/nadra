@@ -11,7 +11,8 @@ const STOP=new Set(['ابو','ام','عبد','شيخ','عجيد','زعيم','س�
 const sk=s=>s.length<2?s:s[0]+s.slice(1).replace(/[اويه]/g,'').replace(/(.)\1+/g,'$1');
 // أسماء مختصرة شائعة
 const NICK={'مانشستر يونايتد':['مان يونايتد','اليونايتد','يونايتد'],'مانشستر سيتي':['مان سيتي','السيتي','سيتي'],'باريس سان جيرمان':['باريس','بي اس جي','سان جيرمان'],'ريال مدريد':['الريال','ريال'],'برشلونة':['البارسا','برشا'],'بايرن ميونخ':['بايرن','البايرن'],'إنتر ميلان':['انتر','الانتر'],'يوفنتوس':['اليوفي','يوفي'],'أتلتيكو مدريد':['اتلتيكو'],'بوروسيا دورتموند':['دورتموند'],'كريستيانو رونالدو':['رونالدو','كريستيانو'],'ميسي':['ليونيل ميسي'],'مبابي':['كيليان مبابي'],'فينيسيوس':['فيني','فينيسيوس جونيور'],'هالاند':['ايرلينغ هالاند']};
-const C=(window.CATS||[]).map(c=>({...c,lists:c.lists.map(([t,s],i)=>({t,lv:(c.lv&&c.lv[i])||2,slots:s.split(';').map(sl=>sl.split('/').map(o=>{const p=o.split('|');const raw=[...p,...(NICK[p[0]]||[])];const ws=new Set();raw.forEach(r=>String(r).split(/\s+/).forEach(w=>{const z=nz(w);if(z.length>=4&&!STOP.has(z))ws.add(z)}));return{n:p[0],al:raw.map(nz),ws}}))}))}));
+const mk=cs=>(cs||[]).map(c=>({...c,lists:c.lists.map(([t,s],i)=>({t,lv:(c.lv&&c.lv[i])||2,slots:s.split(';').map(sl=>sl.split('/').map(o=>{const p=o.split('|');const raw=[...p,...(NICK[p[0]]||[])];const ws=new Set();raw.forEach(r=>String(r).split(/\s+/).forEach(w=>{const z=nz(w);if(z.length>=4&&!STOP.has(z))ws.add(z)}));return{n:p[0],al:raw.map(nz),ws}}))}))}));
+const C=mk(window.CATS),C2=mk(window.CATS_MORE);
 function find(t,list){
   const x=nz(t);if(!x)return null;
   const opts=new Map();list.slots.forEach(sl=>sl.forEach(o=>opts.set(o.n,o)));
@@ -26,9 +27,11 @@ function find(t,list){
 }
 
 
-window.D.race=C.flatMap(c=>c.lists.map(l=>({c:c.name,t:l.t,slots:l.slots,n:l.slots.length,names:[...new Set(l.slots.flatMap(s=>s.map(o=>o.n)))]})));
+const flat=cs=>cs.flatMap(c=>c.lists.map(l=>({c:c.name,t:l.t,slots:l.slots,n:l.slots.length,names:[...new Set(l.slots.flatMap(s=>s.map(o=>o.n)))]})));
+window.D.race=flat(C);
 // قوائم زيادة لموقع الباركود بس (more2.js)، تنضاف بالآخر
 for(const[c,t,s]of window.MORE_LISTS||[]){const slots=s.split(';').map(sl=>{const p=sl.split('|'),raw=[...p,...(NICK[p[0]]||[])],ws=new Set();raw.forEach(r=>r.split(/\s+/).forEach(w=>{const z=nz(w);if(z.length>=4&&!STOP.has(z))ws.add(z)}));return[{n:p[0],al:raw.map(nz),ws}]});
   if(!window.D.race.some(l=>l.t===t))window.D.race.push({c,t,slots,n:slots.length,names:slots.map(x=>x[0].n)})}
-window.RACE={find,cats:C.map(c=>c.name)};
+for(const l of flat(C2))if(!window.D.race.some(x=>x.t===l.t))window.D.race.push(l);
+window.RACE={find,cats:[...new Set([...C,...C2].map(c=>c.name))]};
 }
