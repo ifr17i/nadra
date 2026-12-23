@@ -145,21 +145,26 @@ const wake=()=>{try{navigator.wakeLock?.request('screen').catch(()=>{})}catch(e)
 // ---------- الشاشات العامة ----------
 function qr(){try{const q=qrcode(0,'M');q.addData(NET.url(V.room));q.make();return`<div class="qr">${q.createSvgTag({cellSize:6,margin:2,scalable:true})}</div>`}catch(e){return''}}
 const board=()=>[...V.pl].sort((a,b)=>b.gs-a.gs).map((p,i)=>`<div class="row${i===0&&p.gs?' hot':''}">${face(p.x)}<div>${nm(p.x)}</div><span class="n">${p.gs}</span></div>`).join('');
-const card=(k,tag,at)=>`<${tag} class="tile" ${at} style="--c:${ART[k][0]}">${ART[k][1]}<div><b>${META[k].name}</b><span>${META[k].desc}</span><em>من ${META[k].min} إلى 16 لاعب</em></div></${tag}>`;
+// بطاقة لعبة. فوقها وجوه اللي طلبوها
+const card=(k,tag,at,ex='')=>`<${tag} class="tile" ${at} style="--c:${ART[k][0]}">${ART[k][1]}<div><b>${META[k].name}</b><span>${META[k].desc}</span><em>من ${META[k].min} إلى 16 لاعب</em>${ex}</div></${tag}>`;
+const invite=()=>`<div class="inv">${qr()}<div><p style="margin:0" class="soft">يصورون الباركود، أو يكتبون الكود</p><div class="code">${esc(V.room)}</div><button class="pri" data-l="share">أرسل الدعوة</button></div></div>`;
 const seg=(l,o,cur)=>`<div class="seg">${o.map(([v,t])=>`<button data-l="${l}" data-i="${v}" aria-pressed="${v===cur}">${t}</button>`).join('')}</div>`;
 const S={
-home(){let sv=null;try{sv=JSON.parse(LS.get('sahra-host'))}catch(e){}const g=META[GAME];
-  const code=`<div class="paper"><b>وصلك كود؟</b><form data-f="code"><input id="cd" inputmode="numeric" maxlength="6" aria-label="كود الغرفة" placeholder="6 أرقام"><button>ادخل</button></form></div>`;
-  return g?`<div class="hero">${ART[GAME][1]}</div><h1>${g.name}</h1><p style="font-size:17px">${g.desc}</p><div class="paper"><label for="nm"><b>اسمك</b></label><input id="nm" maxlength="14" value="${esc(LS.get('nadra-name')||'')}" autocomplete="nickname" style="margin:8px 0 14px"><button class="wide pri" data-l="create">افتح اللعبة وطلّع الباركود</button>
-  ${sv&&sv.H&&Date.now()-sv.at<8*36e5?`<button class="wide" data-l="resume" style="margin-top:10px">كمّل الغرفة اللي كانت شغالة</button>`:''}</div>${code}<p style="margin-top:20px"><a href="./${NET.PS?'?ps='+NET.PS:''}">كل الألعاب</a></p>`
-  :`<div class="site" style="padding-inline:0"><h1>كل واحد بجواله</h1><p>اختار لعبة، وربعك يصورون الباركود ويدخلون بدون تسجيل. وتقدرون تغيرون اللعبة بنفس الباركود.</p><div class="tiles">${ORDER.map(k=>card(k,'a',`href="?g=${k}${NET.PS?'&ps='+NET.PS:''}"`)).join('')}</div>${code}</div>`},
+home(){let sv=null;try{sv=JSON.parse(LS.get('sahra-host'))}catch(e){}
+  return`<div class="site" style="padding-inline:0"><h1>غرفة وحدة، و${ORDER.length} لعبة</h1><p>افتح غرفة وأرسل الباركود لربعك. يدخلون من جوالاتهم بدون تسجيل، وتختارون اللعبة وأنتم مع بعض.</p>
+  <div class="paper" style="max-width:560px"><label for="nm"><b>اسمك</b></label><input id="nm" maxlength="14" value="${esc(LS.get('nadra-name')||'')}" autocomplete="nickname" style="margin:8px 0 14px"><button class="wide pri" data-l="create">افتح غرفة</button>
+  ${sv&&sv.H&&Date.now()-sv.at<8*36e5?`<button class="wide" data-l="resume" style="margin-top:10px">كمّل الغرفة اللي كانت شغالة</button>`:''}
+  <details class="all"><summary>عندك كود غرفة؟</summary><form data-f="code" style="margin:0"><input id="cd" inputmode="numeric" maxlength="6" aria-label="كود الغرفة، 6 أرقام" placeholder="6 أرقام"><button>ادخل</button></form></details></div>
+  <h3 style="margin-top:36px">الألعاب اللي بتلقونها داخل</h3><div class="tiles">${ORDER.map(k=>card(k,'div','')).join('')}</div></div>`},
 join:()=>`<h1>حياك!</h1><div class="paper"><h2>وش اسمك؟</h2><input id="nm" maxlength="14" value="${esc(LS.get('nadra-name')||'')}" autocomplete="nickname" style="margin:12px 0"><button class="wide pri" data-l="enter">ادخل اللعبة</button></div>`,
-lobby(){const on=V.pl.filter(p=>p.on).length,g=META[V.pick],few=on<g.min;
-  return`<h1>${g.name}</h1><p style="font-size:17px">${g.desc}</p>`
-  +(V.host?`<div class="inv">${qr()}<div><p style="margin:0" class="soft">صوّروا الباركود، أو اكتبوا الكود</p><div class="code">${esc(V.room)}</div><button data-l="copy">انسخ الرابط</button></div></div>`:`<div class="hero" style="margin-top:14px">${ART[V.pick][1]}</div><div class="paper"><h2>دخلت!</h2><p>خلك جاهز، ${nm(V.hx)} بيبدأ اللعبة.</p></div>`)
-  +`<h3>الموجودين (${on})</h3><div class="ppl">${V.pl.map(p=>pp(p)).join('')}</div>`
-  +(V.host?`${g.one?'<div class="msg">لعبة وحدة كاملة، والكل يلعب بنفس الوقت. كل ما زدتوا طالت وصارت أحلى.</div>':`<h3>كم جولة؟</h3>${seg('n',[3,5,8,10,15].map(n=>[n,n]),V.n)}`}${V.pick==='race'?`<h3>الكاتيقوري</h3>${seg('cat',[['','خلطة'],...RACE.cats.map(c=>[c,c])],V.cat)}`:''}<h3>وقت الجواب</h3>${seg('pace',[[.7,'سريع'],[1,'عادي'],[1.6,'مريح']],V.pace)}
-  <h3 style="margin-top:36px">تبون لعبة غيرها؟ نفس الباركود، وما أحد يطلع</h3><div class="tiles sm">${ORDER.filter(k=>k!==V.pick).map(k=>`<button class="tile" data-l="pick" data-i="${k}" style="--c:${ART[k][0]}">${ART[k][1]}<div><b>${META[k].name}</b></div></button>`).join('')}</div>`:(g.one?'':`<h3>${V.n} جولات</h3>`))},
+lobby(){const on=V.pl.filter(p=>p.on).length,g=META[V.pick],who=`<h3>الموجودين (${on})</h3><div class="ppl">${V.pl.map(p=>pp(p)).join('')}</div>`;
+  if(!g){const w=k=>V.want.filter(v=>v[1]===k).map(v=>v[0]),my=(V.want.find(v=>v[0]===V.me)||[])[1];
+    return(V.host?`<h1>غرفتك جاهزة</h1>${invite()}`:`<h1>حياك ${esc(P(V.me).n)}!</h1><p style="font-size:17px">شوف الألعاب، واضغط على اللي تبيها عشان ${nm(V.hx)} يعرف. هو اللي يختار ويبدأ.</p>`)
+    +who+`<h3 style="margin-top:32px">${V.host?'اختار اللعبة':'الألعاب'}</h3><div class="tiles">${ORDER.map(k=>{const l=w(k),few=on<META[k].min;return card(k,'button',`data-l="${V.host?'pick':'want'}" data-i="${k}"${V.host?'':` aria-pressed="${my===k}"`}`,(V.host&&few?`<i class="need">تحتاجون ${META[k].min} لاعبين</i>`:'')+(l.length?`<i class="want">${faces(l)} ${V.host?'يبونها':my===k?'طلبتها':'يبونها'}</i>`:''))}).join('')}</div>`}
+  return(V.host?'<button data-l="gallery" style="margin-bottom:14px">كل الألعاب</button>':'')
+  +`<div class="hero">${ART[V.pick][1]}</div><h1>${g.name}</h1><p style="font-size:17px">${g.desc}</p>`
+  +(V.host?`${g.one?'<div class="msg">لعبة وحدة كاملة، والكل يلعب بنفس الوقت. كل ما زدتوا طالت وصارت أحلى.</div>':`<h3>كم جولة؟</h3>${seg('n',[3,5,8,10,15].map(n=>[n,n]),V.n)}`}${V.pick==='race'?`<h3>الكاتيقوري</h3>${seg('cat',[['','خلطة'],...RACE.cats.map(c=>[c,c])],V.cat)}`:''}<h3>وقت الجواب</h3>${seg('pace',[[.7,'سريع'],[1,'عادي'],[1.6,'مريح']],V.pace)}`
+    :`<div class="msg">${nm(V.hx)} اختار هاللعبة، خلك جاهز.${g.one?'':` ${V.n} جولات.`}</div>`)+who},
 over(){const t=[...V.pl].sort((a,b)=>b.gs-a.gs),top=[t[1],t[0],t[2]],H=[70,110,48],w=t.filter(p=>p.gs&&p.gs===t[0].gs);
   return`<h2>${w.length>1?'تعادل: '+names(w.map(p=>p.x)):w.length?'الفايز في '+META[V.g.id].name+': '+nm(w[0].x):'خلصت اللعبة'}</h2><div class="pod">${top.map((p,i)=>p?`<div>${face(p.x)}${esc(p.n)}<i style="height:${H[i]}px">${p.gs}</i></div>`:'').join('')}</div>`
   +(t.length>3?`<div class="paper" style="padding-top:8px">${board()}</div>`:'')
@@ -173,7 +178,7 @@ function foot(){if(!V||V.ph==='lobby')return'';if(V.ph==='over')return V.host?''
   return h+(!V.host&&g.ph==='show'?'<p style="margin-top:14px" class="soft">الهوست ينقلكم للي بعدها.</p>':'')}
 // شريط الهوست: الزر الرئيسي حسب المرحلة، وجنبه لوحة التحكم
 function bar(){if(!V||!V.host)return'';const g=V.g,c='<button data-l="ctl">التحكم</button>';let b;
-  if(V.ph==='lobby'){const on=V.pl.filter(p=>p.on).length,m=META[V.pick],l=m.min-on;b=`<button class="pri" data-l="play" data-i="${V.pick}"${l>0?' disabled':''}>${l>0?'ننتظر '+(l===1?'لاعب واحد':'لاعبين اثنين'):'ابدأ '+m.name}</button>`}
+  if(V.ph==='lobby'){const on=V.pl.filter(p=>p.on).length,m=META[V.pick];if(!m)return`<div><button data-l="share">أرسل الدعوة</button>${c}</div>`;const l=m.min-on;b=`<button class="pri" data-l="play" data-i="${V.pick}"${l>0?' disabled':''}>${l>0?'ننتظر '+(l===1?'لاعب واحد':'لاعبين اثنين'):'ابدأ '+m.name}</button>`}
   else if(V.ph==='over')b=`<button class="pri" data-l="play" data-i="${g.id}">نعيدها من الصفر</button><button data-l="lobby">نغيّر اللعبة</button>`;
   else if(g.id==='tel'&&g.ph==='show'&&!g.v.end)b='<button class="pri" data-l="nx">التالي</button>';
   else if(g.ph==='show')b=`<button class="pri" data-l="next">${g.r>=g.R?'النتيجة النهائية':'الجولة الجاية'}</button>`;
@@ -186,16 +191,16 @@ function panel(){if(!V||!V.host||!sheet)return'';const play=V.ph==='game',g=V.g,
   <h3>اللعبة</h3><div class="stack"><button class="bad" data-l="stop" data-sure>إنهاء اللعبة وإعلان الفايز</button><button class="bad" data-l="lobby" data-sure>إلغاء اللعبة والرجوع للاختيار</button></div>`:'')
   +`<h3>اللاعبين</h3>${o.length?o.map(p=>`<div class="row">${face(p.x)}<div>${esc(p.n)}<small>${p.on?'موجود':'مو متصل'}</small></div><button class="bad" data-l="kick" data-i="${p.x}" data-sure="أطرده؟" style="margin-inline-start:auto">طرد</button></div>`).join(''):'<p class="soft">ما دخل أحد للحين.</p>'}
   ${V.ban?`<button data-l="unban" style="margin-top:10px">اسمح للمطرودين يرجعون (${V.ban})</button>`:''}
-  <h3>الغرفة</h3>${V.ph==='lobby'?'':`<div class="inv" style="margin-top:0">${qr()}<div class="code">${esc(V.room)}</div></div>`}<div class="stack"><button class="bad" data-l="close" data-sure="متأكد؟ بيطلع الكل">قفل الغرفة وطلّع الكل</button></div></section></div>`}
+  <h3>الغرفة والدعوة</h3>${V.ph==='lobby'&&!V.pick?'':invite()}<div class="stack"><button class="bad" data-l="close" data-sure="متأكد؟ بيطلع الكل">قفل الغرفة وطلّع الكل</button></div></section></div>`}
 
 // ---------- الرسم على الشاشة ----------
 function put(id,h){if(last[id]===h)return false;last[id]=h;$(id).innerHTML=h;return true}
 function draw(){INK=[];
   const g=V&&V.g,play=V&&V.ph==='game',me=V&&V.pl.find(p=>p.x===V.me);
-  const ck=V?(V.ph==='lobby'?V.pick:g.id):GAME,c=META[ck];document.documentElement.style.setProperty('--c',ck?ART[ck][0]:'#cdb08a');
-  $('w').className='wrap'+(V&&V.host?' bar':'')+(!V&&scr==='home'&&!GAME?' home':'');
+  const ck=V?(V.ph==='lobby'?V.pick:g.id):'',c=META[ck];document.documentElement.style.setProperty('--c',ck?ART[ck][0]:'#cdb08a');
+  $('w').className='wrap'+(V&&V.host?' bar':'')+(!V?scr==='home'?' home':'':V.ph==='lobby'&&!V.pick?' home':'');
   put('net',esc(net));
-  put('top',V?`<span>${V.ph==='lobby'?'':c?esc(c.name)+(play&&g.R>1?` <span class="rd">${g.r} من ${g.R}</span>`:''):''}</span><span class="me">${face(V.me)}<span class="num">${V.ph==='lobby'?'':me?.gs??''}</span></span>`+(V.host?'':'<button class="quiet" data-l="leave" data-sure="أطلع؟">خروج</button>'):'');
+  put('top',V?`<span>${V.ph==='lobby'?'غرفة '+esc(V.room):c?esc(c.name)+(play&&g.R>1?` <span class="rd">${g.r} من ${g.R}</span>`:''):''}</span><span class="me">${face(V.me)}<span class="num">${V.ph==='lobby'?'':me?.gs??''}</span></span>`+(V.host?'':'<button class="quiet" data-l="leave" data-sure="أطلع؟">خروج</button>'):'');
   put('tm',play&&g.dur?'<div class="tm"><i id="ti"></i></div>':'');
   let a='',m,b='';
   if(!V)m=scr==='wait'?`${err?`<div class="paper" style="margin-top:12vh"><h2>${esc(err)}</h2><button data-l="home" style="margin-top:14px">رجوع</button></div>`:'<p style="font-size:20px">لحظة وندخلك…</p>'}`:(err?`<div class="paper"><b>${esc(err)}</b></div>`:'')+S[scr]();
@@ -227,11 +232,13 @@ setInterval(()=>{if(V&&V.ph==='game'&&V.g.id==='tel'&&V.g.v.dr&&!V.g.v.sent&&V.g
 setInterval(()=>{const t=$('ti');if(t&&V&&V.g){const l=Math.max(0,endAt-Date.now());t.style.width=Math.min(100,l/(V.g.dur*10))+'%';t.className=l<6000?'low':''}},100);
 
 const act={
-  create(){saveName();host({room:String(Math.floor(1e5+Math.random()*9e5)),ph:'lobby',nx:1,pl:{},g:null,titles:{},n:+LS.get('sahra-n')||5,pick:GAME||'draw'})},
+  create(){saveName();host({room:String(Math.floor(1e5+Math.random()*9e5)),ph:'lobby',nx:1,pl:{},g:null,titles:{},n:+LS.get('sahra-n')||5,pick:GAME})},
   resume(){saveName();try{host(JSON.parse(LS.get('sahra-host')).H)}catch(e){act.create()}},
   enter(){saveName();sessionStorage.setItem('sahra-in',NET.room);enter(NET.room)},
   home(){location.href=location.pathname},
-  copy(b){navigator.clipboard?.writeText(NET.url(V.room)).then(()=>b.textContent='انتسخ').catch(()=>{})},
+  // قائمة المشاركة في الجوال (واتساب وغيره)، وإذا مو موجودة ننسخ الرابط
+  share(b){const url=NET.url(V.room);if(navigator.share)navigator.share({title:'ألعاب بالباركود',text:'ادخل العب معنا! كود الغرفة '+V.room,url}).catch(()=>{});else navigator.clipboard?.writeText(url).then(()=>{b.textContent='انتسخ الرابط';setTimeout(()=>{last.bar=last.m=last.sheet=null;draw()},1500)}).catch(()=>{})},
+  gallery(){room.ctl('pick','')},want(b){room.want(b.dataset.i)},
   play(b){room.ctl('play',b.dataset.i)},next(){room.ctl('next')},skip(){room.ctl('skip')},stop(){sheet='';room.ctl('stop')},lobby(){sheet='';room.ctl('lobby')},pick(b){room.ctl('pick',b.dataset.i);scrollTo(0,0)},
   n(b){LS.set('sahra-n',b.dataset.i);room.ctl('n',+b.dataset.i)},pace(b){room.ctl('pace',+b.dataset.i)},kick(b){room.ctl('kick',+b.dataset.i)},unban(){room.ctl('unban')},
   reveal(){sheet='';room.ctl('reveal')},swap(){sheet='';pk='';room.ctl('swap')},close(){sheet='';room.ctl('close')},leave(){room.leave()},ctl(){sheet='ctl';draw()},x(){sheet='';draw()},
@@ -244,7 +251,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){
   else if(b.dataset.col){pen.c=+b.dataset.col;tools()}else if(b.dataset.wid){pen.w=+b.dataset.wid;tools()}});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.dataset.f;
   if(f==='t'){const i=$('t'),v=i.value.trim();if(v){room.act({t:v});if(['draw','race','emoji'].includes(V.g.id)){i.value='';i.focus()}}}
-  if(f==='code'){const c=GT.nz($('cd').value).replace(/\D/g,'');if(c.length!==6){err='الكود 6 أرقام';saveName();draw();return}saveName();history.replaceState(null,'','?r='+c);enter(c)}});
+  if(f==='code'){const c=GT.nz($('cd').value).replace(/\D/g,'');if(c.length!==6){$('cd').focus();return}saveName();history.replaceState(null,'','?r='+c);enter(c)}});
 document.addEventListener('visibilitychange',()=>{if(room&&document.visibilityState==='visible')wake()});
 draw();
 if(NET.room&&sessionStorage.getItem('sahra-in')===NET.room)enter(NET.room);
