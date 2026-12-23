@@ -56,7 +56,7 @@ who:{name:'مين فينا',color:'#ff7a00',ink:'#1a0d00',min:3,desc:'سؤال �
   act(g,p,a){const t=E.pid(a.x);if(g.ph!=='vote'||!g.A.includes(t)||g.d.vote[p])return;g.d.vote[p]=t;E.done(p)},
   view(g,p){const d=g.d,s=g.ph==='show';return{q:d.q,can:g.A.map(E.pub),my:d.vote[p]?E.pub(d.vote[p]):0,...(s?{c:Object.keys(d.c).map(q=>({x:E.pub(q),n:d.c[q]})).sort((a,b)=>b.n-a.n),top:d.top.map(E.pub)}:{})}}},
 
-mind:{name:'توارد',color:'#0a7f86',ink:'#fff',min:3,desc:'عكس النادرة: اكتب الجواب اللي تتوقع الكل بيكتبه. اللي يجاوب لحاله ما ياخذ شي.',
+mind:{name:'توارد',color:'#0a7f86',ink:'#fff',min:3,desc:'يطلع سؤال مثل "اذكر فاكهة صفراء"، وتكتب الجواب اللي تتوقع ربعك بيكتبونه. كل ما تشابهت أجوبتكم زادت نقاطكم، واللي يجاوب لحاله ما ياخذ شي.',
   rounds:(n,long)=>long?10:5,
   round(g){g.d={q:E.take('mind',1)[0],a:{},gr:[]};E.phase('write',35,g.A)},
   timeout(g){if(g.ph!=='write')return;const d=g.d;for(const p in d.a){const o=d.gr.find(o=>same(o.t,d.a[p]));o?o.by.push(p):d.gr.push({t:d.a[p],by:[p]})}
