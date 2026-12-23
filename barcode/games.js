@@ -7,6 +7,10 @@ const nz=s=>String(s??'').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'
 function lev(a,b){let p=Array.from({length:b.length+1},(_,j)=>j);for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
 const same=(a,b)=>{a=nz(a);b=nz(b);return !!a&&(a===b||(Math.min(a.length,b.length)>=5&&lev(a,b)<=1))};
 const clean=(t,n=40)=>String(t??'').replace(/\s+/g,' ').trim().slice(0,n);
+// الدور يلف على اللاعبين بالترتيب
+const turn=g=>{const d=g.d;d.order=d.order||shuffle(g.A);g.A.forEach(p=>{if(!d.order.includes(p))d.order.push(p)});let p;for(let i=0;i<d.order.length;i++){p=d.order.shift();d.order.push(p);if(g.A.includes(p))break}return p};
+// مين أخذ أكثر أصوات لحاله
+const count=v=>{const c={};Object.values(v).forEach(p=>c[p]=(c[p]||0)+1);const mx=Math.max(0,...Object.values(c)),top=Object.keys(c).filter(p=>c[p]===mx);return{c,mx,one:top.length===1?top[0]:null}};
 const T={shuffle,nz,lev,same,clean};
 
 // E (المحرك) يوفر: phase(طور، ثواني، ننتظر مين) ، award(لاعب، نقاط) ، pub(لاعب) ، pid(رقم) ، take(قائمة، عدد) ، active(g) ، title(لاعب، لقب)
@@ -65,10 +69,10 @@ mind:{name:'توارد',min:3,desc:'يطلع سؤال مثل "اذكر فاكه�
   leave(g){g.d.gr.forEach(o=>{const n=this.pts(g,o);if(n)o.by.forEach(p=>E.award(p,n))})},
   view(g,p){const d=g.d;return{q:d.q,my:d.a[p]||'',gr:g.ph==='show'?d.gr.map(o=>({t:o.t,by:o.by.map(E.pub),n:this.pts(g,o)})):[]}}},
 
-flash:{name:'برق',min:2,desc:'تحديات سرعة قصيرة، وكل جولة شكل: ردة فعل، وعدّ، وتوقيت، وتركيز.',
-  round(g){const types=['react','stop','dots','color','order','tap'];if(!g.bag||!g.bag.length)g.bag=shuffle(types);
+flash:{name:'برق',min:2,desc:'تحديات سرعة قصيرة، وكل جولة شكل: ردة فعل، وعدّ، وتوقيت، وذاكرة، وحساب.',
+  round(g){const types=['react','stop','dots','color','order','tap','odd','math','memo'];if(!g.bag||!g.bag.length)g.bag=shuffle(types);
     g.d={type:g.bag.pop(),seed:Math.floor(Math.random()*1e9),res:{}};E.phase('ready',5)},
-  timeout(g){const d=g.d;if(g.ph==='ready')return E.phase('go',{react:12,stop:16,dots:14,color:25,order:25,tap:9}[d.type],g.A);
+  timeout(g){const d=g.d;if(g.ph==='ready')return E.phase('go',{react:12,stop:16,dots:14,color:25,order:25,tap:9,odd:30,math:35,memo:25}[d.type],g.A);
     if(g.ph==='go'){d.rank=Object.keys(d.res).filter(p=>d.res[p]!=null).sort((a,b)=>d.res[a]-d.res[b]);
       let last=null,pos=0;d.pt={};d.rank.forEach((p,i)=>{if(d.res[p]!==last){pos=i;last=d.res[p]}d.pt[p]=[100,80,60,45,35,25][pos]||15;E.award(p,d.pt[p])});E.phase('show')}},
   act(g,p,a){if(g.ph!=='go'||p in g.d.res)return;let v=a.v;v=typeof v==='number'&&isFinite(v)?v:null;
@@ -160,7 +164,85 @@ tel:{name:'تلفون خربان',min:3,one:1,desc:'اكتب جملة، والل
     else{const t=clean(a.t,60);if(!nz(t))return;b[d.s]={p,t}}E.done(p)},
   view(g,p){const d=g.d;if(g.ph!=='show'){const b=d.o.includes(p)?d.bk[this.at(g,p)]:null,e=b&&d.s?b[d.s-1]:null;return{s:d.s,S:d.S,dr:d.s%2,sent:!!(b&&b[d.s]),pt:e&&e.t||'',ps:e&&e.s||null}}
     const k=d.b+'-'+d.i,it=d.bk[d.b][d.i-1];return{b:d.b,n:d.bk.length,own:E.pub(d.o[d.b]),i:d.i,S:d.S,end:d.b===d.bk.length-1&&d.i===d.S,ok:d.i===d.S?!!d.ok[d.b]:null,can:it.p!==p&&!(d.lk[k]||[]).includes(p),mine:it.p===p,
-      it:d.bk[d.b].slice(0,d.i).map((e,i)=>({x:E.pub(e.p),t:e.t||'',s:e.s||null,l:(d.lk[d.b+'-'+(i+1)]||[]).length}))}}}
+      it:d.bk[d.b].slice(0,d.i).map((e,i)=>({x:E.pub(e.p),t:e.t||'',s:e.s||null,l:(d.lk[d.b+'-'+(i+1)]||[]).length}))}}},
+
+quip:{name:'أقوى رد',min:3,desc:'سؤال يبي له رد يضحك. الكل يكتب بالسر، وتصوتون على أقوى رد بدون ما تدرون مين كتبه.',
+  round(g){g.d={q:E.take('quip',1)[0],a:{},o:[],vote:{}};E.phase('write',75,g.A)},
+  timeout(g){const d=g.d;if(g.ph==='write'){d.o=shuffle(Object.keys(d.a));return E.phase(d.o.length<2?'show':'vote',45,g.A)}
+    if(g.ph==='vote'){const{c,mx}=count(d.vote);d.pt={};for(const p in c){d.pt[p]=c[p]*50+(c[p]===mx?50:0);E.award(p,d.pt[p])}E.phase('show')}},
+  act(g,p,a){const d=g.d;if(g.ph==='write'){const t=clean(a.t,80);if(!t)return;d.a[p]=t;E.done(p)}
+    else if(g.ph==='vote'){const q=d.o[a.i];if(!q||q===p||d.vote[p])return;d.vote[p]=q;E.done(p)}},
+  view(g,p){const d=g.d,s=g.ph==='show';return{q:d.q,my:d.a[p]||'',v:p in d.vote,o:g.ph==='write'?[]:d.o.map((q,i)=>({i,t:d.a[q],own:q===p,...(s?{x:E.pub(q),pt:(d.pt||{})[q]||0,by:Object.keys(d.vote).filter(r=>d.vote[r]===q).map(E.pub)}:{})})).sort((a,b)=>s?b.pt-a.pt:0)}}},
+
+wave:{name:'على الموجة',min:2,desc:'واحد يشوف مكان السهم بين طرفين مثل "بارد" و"حار"، ويعطيكم تلميح. وأنتم تحركون المؤشر للمكان اللي يقصده.',
+  round(g){const p=turn(g);Object.assign(g.d,{dr:p,e:E.take('wave',1)[0],t:5+Math.floor(Math.random()*91),h:'',v:{},pt:{}});E.phase('hint',60,[p])},
+  timeout(g){const d=g.d;if(g.ph==='hint')return d.h?E.phase('pick',45,g.A.filter(p=>p!==d.dr)):E.phase('show');if(g.ph!=='pick')return;
+    let n=0,k=0;for(const p in d.v){const e=Math.abs(d.v[p]-d.t),x=e<=4?100:e<=10?70:e<=18?40:e<=26?20:0;d.pt[p]=x;n+=x;k++;E.award(p,x)}
+    if(k){d.pt[d.dr]=Math.round(n/k/5)*5;E.award(d.dr,d.pt[d.dr])}E.phase('show')},
+  act(g,p,a){const d=g.d;if(g.ph==='hint'&&p===d.dr){const t=clean(a.t,40);if(!nz(t))return;d.h=t;E.done(p)}
+    else if(g.ph==='pick'&&p!==d.dr&&!(p in d.v)&&Number.isFinite(a.v)){d.v[p]=Math.max(0,Math.min(100,Math.round(a.v)));E.done(p)}},
+  view(g,p){const d=g.d,s=g.ph==='show';return{dr:E.pub(d.dr),mine:p===d.dr,e:d.e,h:d.h,my:p in d.v?d.v[p]:null,t:s||p===d.dr?d.t:null,...(s?{gp:d.pt[d.dr]||0,res:g.A.filter(q=>q!==d.dr).map(q=>({x:E.pub(q),v:q in d.v?d.v[q]:null,pt:d.pt[q]||0})).sort((a,b)=>b.pt-a.pt)}:{})}}},
+
+fake:{name:'الرسام المزيف',min:3,desc:'كلكم ترسمون نفس الكلمة على لوحة وحدة، كل واحد خط واحد بدوره. بينكم واحد ما يعرف الكلمة ويمثل إنه يعرفها. اكشفوه!',
+  round(g){const[c,w]=E.take('fake',1)[0],o=shuffle(g.A);g.d={c,w,odd:shuffle(g.A)[0],o,N:o.length*(o.length>7?1:2),i:-1,st:[],vote:{},pt:{}};this.step(g)},
+  step(g){const d=g.d;do d.i++;while(d.i<d.N&&!E.active(g).includes(d.o[d.i%d.o.length]));
+    if(d.i<d.N)E.phase('t'+d.i,d.i?25:35,[d.o[d.i%d.o.length]]);else E.phase('vote',60,g.A)},
+  timeout(g){const d=g.d;if(g.ph[0]==='t')return this.step(g);
+    if(g.ph==='vote'){const r=count(d.vote);d.caught=r.one===d.odd;const give=(p,n)=>{d.pt[p]=(d.pt[p]||0)+n;E.award(p,n)};
+      for(const p in d.vote)if(d.vote[p]===d.odd&&p!==d.odd)give(p,d.caught?100:50);
+      if(d.caught)return E.phase('guess',30,[d.odd]);if(r.mx)give(d.odd,150);return E.phase('show')}
+    if(g.ph==='guess')E.phase('show')},
+  act(g,p,a){const d=g.d;if(g.ph[0]==='t'){if(p!==d.o[d.i%d.o.length]||g.ok.includes(p)||!a.s||!Array.isArray(a.s))return;const q=a.s.slice(0,700).map(v=>Math.max(0,Math.min(1000,Math.round(+v||0))));if(q.length<4)return;if(q.length%2)q.pop();d.st.push({c:d.i%d.o.length%7,w:3,p:q});E.done(p)}
+    else if(g.ph==='vote'){const t=E.pid(a.x);if(!g.A.includes(t)||t===p||d.vote[p])return;d.vote[p]=t;E.done(p)}
+    else if(g.ph==='guess'&&p===d.odd){const t=clean(a.t,30);if(!nz(t))return;d.g=t;d.gok=same(t,d.w)||d.w.split(' ').length>1&&nz(d.w).includes(nz(t))&&nz(t).length>=4;if(d.gok){d.pt[p]=100;E.award(p,100)}E.done(p)}},
+  view(g,p){const d=g.d,s=g.ph==='show',t=g.ph[0]==='t'?d.o[d.i%d.o.length]:null,isF=p===d.odd;return{c:d.c,f:isF&&!s?1:0,w:s||(g.A.includes(p)&&!isF)?d.w:'',st:d.st,i:d.i+1,N:d.N,tx:t?E.pub(t):0,mine:t===p,col:d.o.indexOf(p)%7,leg:d.o.map((q,i)=>[E.pub(q),i%7]),can:g.A.filter(q=>q!==p).map(E.pub),my:d.vote[p]?E.pub(d.vote[p]):0,
+    ...(g.ph==='guess'||s?{odd:E.pub(d.odd),caught:!!d.caught,g:d.g||'',gok:!!d.gok}:{}),...(s?{res:g.A.map(q=>({x:E.pub(q),pt:d.pt[q]||0,v:d.vote[q]?E.pub(d.vote[q]):0})).sort((a,b)=>b.pt-a.pt)}:{})}}},
+
+hint:{name:'تلميح واحد',min:3,desc:'واحد يخمّن كلمة ما يشوفها، والباقين كل واحد يعطيه تلميح من كلمة وحدة. إذا تشابه تلميحين ينشالون الاثنين!',
+  round(g){const p=turn(g);Object.assign(g.d,{dr:p,w:E.take('hint',1)[0],h:{},bad:{},no:[],ok:0,pt:{}});E.phase('write',50,g.A.filter(q=>q!==p))},
+  timeout(g){const d=g.d;if(g.ph==='write'){const k=Object.keys(d.h);d.cut=k.filter(p=>k.some(q=>q!==p&&same(d.h[p],d.h[q])));return E.phase(k.length>d.cut.length?'guess':'show',50,[d.dr])}
+    if(g.ph==='guess')E.phase('show')},
+  act(g,p,a){const d=g.d;
+    if(g.ph==='write'&&p!==d.dr){const t=clean(a.t,20),z=nz(t),w=nz(d.w);if(!z)return;delete d.bad[p];if(t.includes(' ')){d.bad[p]=1;return}if(same(t,d.w)||z.includes(w)||z.length>2&&w.includes(z)){d.bad[p]=2;return}d.h[p]=t;E.done(p)}
+    else if(g.ph==='guess'&&p===d.dr&&!d.ok){if(a.no)return E.done(p);const t=clean(a.t,30);if(!nz(t))return;
+      if(same(t,d.w)){d.ok=1;const n=d.no.length?60:100;d.pt[p]=n;E.award(p,n);for(const q in d.h)if(!d.cut.includes(q)){d.pt[q]=40;E.award(q,40)}E.done(p)}else{d.no.push(t);if(d.no.length>1)E.done(p)}}},
+  view(g,p){const d=g.d,s=g.ph==='show',m=p===d.dr,L=g.ph==='write'?[]:Object.keys(d.h).filter(q=>!m||s||!d.cut.includes(q));return{dr:E.pub(d.dr),mine:m,w:m&&!s?'':d.w,my:d.h[p]||'',bad:d.bad[p]||0,no:d.no,ok:d.ok,cut:(d.cut||[]).length,h:L.map(q=>({x:E.pub(q),t:d.h[q],cut:d.cut.includes(q)?1:0})),pt:d.pt[d.dr]||0}}},
+
+bid:{name:'المزاد',min:2,desc:'تطلع قائمة، وكل واحد يزايد بالسر: كم جواب يقدر يجيب منها؟ صاحب أعلى رقم لازم يثبتها قدامكم، وأنتم تراهنون عليه.',
+  round(g){const l=E.take('race',1,r=>r.names.length>=7)[0];g.d={k:D.race.indexOf(l),b:{},bt:{},f:[],last:null,pt:{}};E.phase('bid',25,g.A)},
+  timeout(g){const d=g.d;if(g.ph==='bid'){const k=Object.keys(d.b).sort((a,b)=>d.b[b]-d.b[a]);if(!k.length)return E.phase('show');d.w=k[0];d.n=d.b[k[0]];return E.phase('bet',15,g.A.filter(p=>p!==d.w))}
+    if(g.ph==='bet')return E.phase('go',Math.min(120,20+d.n*6),[d.w]);
+    if(g.ph==='go'){const ok=d.f.length>=d.n;d.ok=ok;d.pt[d.w]=ok?40+d.n*20:0;for(const p in d.bt)d.pt[p]=d.bt[p]===(ok?1:0)?50:0;for(const p in d.pt)E.award(p,d.pt[p]);E.phase('show')}},
+  act(g,p,a){const d=g.d,l=D.race[d.k];
+    if(g.ph==='bid'){if(p in d.b||!Number.isInteger(a.n)||a.n<1||a.n>l.names.length)return;d.b[p]=a.n;E.done(p)}
+    else if(g.ph==='bet'){if(p===d.w||p in d.bt||![0,1].includes(a.i))return;d.bt[p]=a.i;E.done(p)}
+    else if(g.ph==='go'&&p===d.w){if(a.no)return E.done(p);const t=clean(a.t,40);if(!nz(t))return;const n=RACE.find(t,l);if(n==='multi')d.last=[2,t];else if(!n)d.last=[0,t];else if(d.f.includes(n))d.last=[3,n];else{d.f.push(n);d.last=[1,n];if(d.f.length>=d.n)E.done(p)}}},
+  gone(g,p){if(p===g.d.w&&(g.ph==='bet'||g.ph==='go'))g.ph==='bet'?(this.timeout(g),this.timeout(g)):this.timeout(g)},
+  view(g,p){const d=g.d,l=D.race[d.k],s=g.ph==='show';return{q:l.t,c:l.c,mx:l.names.length,my:d.b[p]||0,w:d.w?E.pub(d.w):0,mine:p===d.w,n:d.n||0,bt:p in d.bt?d.bt[p]:-1,yes:Object.values(d.bt).filter(x=>x===1).length,nob:Object.values(d.bt).filter(x=>x===0).length,f:d.f,last:d.last,
+    ...(s?{ok:!!d.ok,res:g.A.map(q=>({x:E.pub(q),b:d.b[q]||0,i:q in d.bt?d.bt[q]:-1,pt:d.pt[q]||0})).sort((a,b)=>b.pt-a.pt),all:l.names.map(n=>({t:n,ok:d.f.includes(n)?1:0}))}:{})}}},
+
+wolf:{name:'الذيب',min:5,one:1,desc:'بينكم ذيب ياكل واحد كل ليلة. الطبيب يحمي، والعرّاف يكشف، والباقين يتناقشون ويطردون اللي يشكون فيه. والجوال هو اللي يدير اللعبة.',
+  round(g){const o=shuffle(g.A),n=o.length,w=n<=6?1:n<=10?2:3,r={};o.forEach((p,i)=>r[p]=i<w?'w':i===w?'d':i===w+1?'s':'v');g.d={r,al:[...g.A],day:0,pk:{},seen:{},log:[],out:null,win:''};E.phase('role',20,g.A)},
+  live(g){return g.d.al.filter(p=>g.A.includes(p))},
+  won(g){const a=this.live(g),w=a.filter(p=>g.d.r[p]==='w').length;g.d.win=!w?'v':w>=a.length-w?'w':'';if(!g.d.win)return false;this.end(g);return true},
+  end(g){const d=g.d;if(g.ph==='show')return;d.pt={};if(d.win)g.A.forEach(p=>{if((d.r[p]==='w')===(d.win==='w')){d.pt[p]=100+(d.al.includes(p)?50:0);E.award(p,d.pt[p])}});E.phase('show')},
+  night(g){const d=g.d;d.day++;d.pk={};E.phase('n'+d.day,45,this.live(g))},
+  timeout(g){const d=g.d,L=this.live(g);
+    if(g.ph==='role')return this.night(g);
+    if(g.ph[0]==='n'){const by=k=>L.filter(p=>d.r[p]===k&&d.pk[p]),v=by('w').map(p=>d.pk[p]),c=count(v),top=shuffle(Object.keys(c.c).filter(p=>c.c[p]===c.mx))[0],doc=by('d')[0],see=by('s')[0];
+      if(see)d.seen[d.pk[see]]=d.r[d.pk[see]]==='w'?1:0;d.saved=!!top&&!!doc&&d.pk[doc]===top;d.out=top&&!d.saved?top:null;if(d.out){d.al=d.al.filter(p=>p!==d.out);d.log.push([d.out,'n',d.day])}
+      if(this.won(g))return;d.pk={};return E.phase('talk')}
+    if(g.ph==='talk'){d.pk={};return E.phase('v'+d.day,45,L)}
+    if(g.ph[0]==='v'){const c=count(d.pk);d.out=c.one&&c.one!=='-'?c.one:null;if(d.out){d.al=d.al.filter(p=>p!==d.out);d.log.push([d.out,'v',d.day])}if(this.won(g))return;return E.phase('r'+d.day,12,this.live(g))}
+    if(g.ph[0]==='r')return this.night(g)},
+  gone(g,p){g.d.al=g.d.al.filter(q=>q!==p);if(g.ph!=='show')this.won(g)},
+  act(g,p,a){const d=g.d;if((g.ph==='role'||g.ph[0]==='r')&&a.ok)return E.done(p);if(!d.al.includes(p)||d.pk[p])return;
+    const t=E.pid(a.x);if(g.ph[0]==='n'){if(!this.live(g).includes(t)||(t===p&&d.r[p]!=='d')||(d.r[p]==='w'&&d.r[t]==='w'))return;d.pk[p]=t;E.done(p)}
+    else if(g.ph[0]==='v'){if(a.x===0)d.pk[p]='-';else{if(!this.live(g).includes(t)||t===p)return;d.pk[p]=t}E.done(p)}},
+  view(g,p){const d=g.d,s=g.ph==='show',inA=g.A.includes(p),me=inA?d.r[p]:'',dead=inA&&!d.al.includes(p),L=this.live(g),n=Object.values(d.r).filter(x=>x==='w').length;
+    return{r:me,dead,day:d.day,nw:n,k:d.pk[p]==='-'?-1:d.pk[p]?E.pub(d.pk[p]):0,al:L.map(E.pub),can:L.filter(q=>(q!==p||(g.ph[0]==='n'&&me==='d'))&&!(g.ph[0]==='n'&&me==='w'&&d.r[q]==='w')).map(E.pub),out:d.out?E.pub(d.out):0,or:d.out&&(g.ph[0]==='r')?d.r[d.out]:'',saved:g.ph==='talk'&&!!d.saved,
+      pals:me==='w'?g.A.filter(q=>q!==p&&d.r[q]==='w').map(E.pub):[],seen:me==='s'?Object.keys(d.seen).map(q=>[E.pub(q),d.seen[q]]):[],
+      ...(dead||s?{all:g.A.map(q=>[E.pub(q),d.r[q],d.al.includes(q)?1:0])}:{}),...(s?{win:d.win,pt:g.A.map(q=>[E.pub(q),(d.pt||{})[q]||0]),log:d.log.filter(x=>E.pub(x[0])).map(([q,k,n])=>[E.pub(q),k,n])}:{})}}}
 });
 window.GAMES=G;window.GT=T;
 }

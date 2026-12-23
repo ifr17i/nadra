@@ -28,8 +28,11 @@ function host(cb){ // cb: H, onView, onStroke, onStrokes, onNet, saved
     // يسحب عناصر ما طلعت قبل على هالجوال، وإذا خلصت يبدأ من أول
     cat:()=>H.cat||'',
     take(k,n,f){const all=window.D[k],id='sahra-used-'+k,ix=all.map((_,i)=>i).filter(i=>!f||f(all[i]));let u=[];try{u=JSON.parse(LS.get(id))||[]}catch(e){}
+      const wd={draw:x=>x,fake:x=>x[1],hint:x=>x}[k];let ws=[];if(wd)try{ws=JSON.parse(LS.get('sahra-words'))||[]}catch(e){}
       let free=ix.filter(i=>!u.includes(i));if(free.length<n){u=u.filter(i=>!ix.includes(i));free=ix}
-      const pick=window.GT.shuffle(free).slice(0,n);LS.set(id,JSON.stringify(u.concat(pick)));return pick.map(i=>all[i])}
+      // الكلمة اللي طلعت برسّام ما تطلع بالمزيف أو بالتلميح، والعكس
+      if(wd){const f2=free.filter(i=>!ws.includes(wd(all[i])));if(f2.length>=n)free=f2}
+      const pick=window.GT.shuffle(free).slice(0,n);if(wd)LS.set('sahra-words',JSON.stringify(ws.concat(pick.map(i=>wd(all[i]))).slice(-600)));LS.set(id,JSON.stringify(u.concat(pick)));return pick.map(i=>all[i])}
   };
   const GM=window.GAMES(E);
   const view=p=>({room:H.room,ph:H.ph,me:pub(p),host:p===me,hx:pub(me),n:H.n,pace:H.pace||1,cat:H.cat||'',want:Object.keys(H.want).filter(online).map(q=>[pub(q),H.want[q]]),pick:H.pick,ban:p===me?Object.keys(H.ban).length:0,
@@ -49,13 +52,13 @@ function host(cb){ // cb: H, onView, onStroke, onStrokes, onNet, saved
   function startRound(A){g.r++;g.A=A;g.snap=JSON.stringify([Object.fromEntries(Object.keys(H.pl).map(p=>[p,H.pl[p].gs])),H.titles]);GM[g.id].round(g);cast()}
   // سؤال غيره: نلغي نقاط الجولة ونعيدها بسؤال جديد
   function swap(){const[s,t]=JSON.parse(g.snap);for(const p in s)if(H.pl[p])H.pl[p].gs=s[p];H.titles=t;const A=Object.keys(H.pl).filter(online);if(A.length<2){H.ph='over';return cast()}
-    if(g.id==='draw'&&g.d.order&&A.includes(g.d.dr))g.d.order.unshift(g.d.order.pop());g.r--;startRound(A)}
-  function reveal(){let n=0;while(g.ph!=='show'&&n++<12)GM[g.id].timeout(g);cast()}
+    if(g.d.order&&A.includes(g.d.dr))g.d.order.unshift(g.d.order.pop());g.r--;startRound(A)}
+  function reveal(){let n=0;if(GM[g.id].end)GM[g.id].end(g);while(g.ph!=='show'&&n++<12)GM[g.id].timeout(g);cast()}
   function kick(p,ban){const pl=H.pl[p];if(!pl||p===me)return;if(ban)H.ban[p]=1;
     for(const[c,x]of[...conns])if(x.p===p){if(ban)raw(c,{t:'kick'});x.p=null}
     pl.on=false;pl.out=1;if(H.ph!=='game'){if(H.ph==='lobby')delete H.pl[p];return cast()}
     g.A=g.A.filter(q=>q!==p);
-    if(g.ph!=='show'){if(g.A.length<2)H.ph='over';else if(g.id==='draw'&&g.d.dr===p)return reveal();else if(g.id==='sus'&&g.d.odd===p)return swap();else settle()}
+    if(g.ph!=='show'){if(g.A.length<2)H.ph='over';else if(GM[g.id].gone)GM[g.id].gone(g,p);else if(g.d.dr===p)return reveal();else if(g.d.odd===p)return swap();settle()}
     cast()}
   function stroke(p,o){ // رسم مباشر: يوصل للكل بدون ما نعيد إرسال الحالة
     if(!g||g.id!=='draw'||g.ph!=='draw'||g.d.dr!==p||!o)return;

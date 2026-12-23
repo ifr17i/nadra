@@ -27,5 +27,8 @@ function find(t,list){
 
 
 window.D.race=C.flatMap(c=>c.lists.map(l=>({c:c.name,t:l.t,slots:l.slots,n:l.slots.length,names:[...new Set(l.slots.flatMap(s=>s.map(o=>o.n)))]})));
+// قوائم زيادة لموقع الباركود بس (more2.js)، تنضاف بالآخر
+for(const[c,t,s]of window.MORE_LISTS||[]){const slots=s.split(';').map(sl=>{const p=sl.split('|'),raw=[...p,...(NICK[p[0]]||[])],ws=new Set();raw.forEach(r=>r.split(/\s+/).forEach(w=>{const z=nz(w);if(z.length>=4&&!STOP.has(z))ws.add(z)}));return[{n:p[0],al:raw.map(nz),ws}]});
+  if(!window.D.race.some(l=>l.t===t))window.D.race.push({c,t,slots,n:slots.length,names:slots.map(x=>x[0].n)})}
 window.RACE={find,cats:C.map(c=>c.name)};
 }
