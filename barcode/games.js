@@ -89,7 +89,7 @@ sus:{name:'الكلمة المشبوهة',min:3,desc:'كلكم عندكم نفس
   view(g,p){const d=g.d,s=g.ph==='show';return{w:g.A.includes(p)?d.w[p===d.odd?1:0]:'',order:d.order.filter(q=>g.A.includes(q)).map(E.pub),can:g.A.filter(q=>q!==p).map(E.pub),my:d.vote[p]?E.pub(d.vote[p]):0,
     ...(s?{odd:E.pub(d.odd),ws:d.w,caught:d.caught,votes:Object.keys(d.vote).map(q=>[E.pub(q),E.pub(d.vote[q])])}:{})}}},
 
-nadra:{name:'في المقص',min:2,desc:'سؤال كورة له أجوبة كثيرة. جاوب بشي صح ما يخطر على بال ربعك: كل ما كان جوابك أندر زادت نقاطك.',
+nadra:{name:'على الطاير',min:2,desc:'سؤال كورة له أجوبة كثيرة. جاوب بشي صح ما يخطر على بال ربعك: كل ما كان جوابك أندر زادت نقاطك.',
   round(g){g.d={q:E.take('nadra',1)[0],a:{},no:{},ask:{},ok:{}};E.phase('write',45,g.A)},
   timeout(g){if(g.ph!=='write')return;const d=g.d,c={};Object.values(d.a).forEach(i=>c[i]=(c[i]||0)+1);d.pt={};
     for(const p in d.a){const t=NADRA.tier(d.q.a[d.a[p]].p),b=c[d.a[p]]===1?20:0;d.pt[p]=[t,b];E.award(p,t+b)}E.phase('show')},
