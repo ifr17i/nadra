@@ -33,7 +33,7 @@ function host(cb){ // cb: H, onView, onStroke, onStrokes, onNet, saved
   };
   const GM=window.GAMES(E);
   const view=p=>({room:H.room,ph:H.ph,me:pub(p),host:p===me,hx:pub(me),n:H.n,pace:H.pace||1,cat:H.cat||'',want:Object.keys(H.want).filter(online).map(q=>[pub(q),H.want[q]]),pick:H.pick,ban:p===me?Object.keys(H.ban).length:0,
-    pl:Object.keys(H.pl).map(q=>({x:H.pl[q].x,n:H.pl[q].n,gs:H.pl[q].gs,on:online(q),out:H.pl[q].out?1:0,ok:!!(g&&g.ok&&g.ok.includes(q))})),
+    pl:Object.keys(H.pl).map(q=>({x:H.pl[q].x,n:H.pl[q].n,f:H.pl[q].f,gs:H.pl[q].gs,on:online(q),out:H.pl[q].out?1:0,ok:!!(g&&g.ok&&g.ok.includes(q))})),
     titles:H.ph==='over'?Object.keys(H.titles).filter(q=>H.pl[q]).map(q=>({x:pub(q),t:H.titles[q].slice(-3)})):[],
     g:g?{id:g.id,r:g.r,R:g.R,ph:g.ph,dur:g.dur,left:g.end?Math.max(0,g.end-Date.now()):0,inA:g.A.includes(p),wait:!!g.wait,n:g.wait?g.wait.filter(online).length:0,k:g.wait?g.ok.filter(online).length:0,v:GM[g.id].view(g,p)}:null});
   let closed=false;
@@ -73,10 +73,10 @@ function host(cb){ // cb: H, onView, onStroke, onStrokes, onNet, saved
       if(H.ban[p]){raw(c,{t:'kick'});return}
       if(!H.pl[p]&&Object.keys(H.pl).filter(q=>!H.pl[q].out).length>=16){raw(c,{t:'full'});return}
       x.p=p;for(const[o,y]of[...conns])if(o!==c&&y.p===p)conns.delete(o);
-      join(p,m.n);cast();if(g&&g.id==='draw')sync(c);return}
+      join(p,m.n,m.f);cast();if(g&&g.id==='draw')sync(c);return}
     if(!x.p||!H.pl[x.p])return;
-    if(m.t==='bye')kick(x.p,false);else if(m.t==='w'){if(H.ph==='lobby'&&GM[m.g]){if(H.want[x.p]===m.g)delete H.want[x.p];else H.want[x.p]=m.g;cast()}}else if(m.t==='a')act(x.p,m.a);else if(m.t==='k')stroke(x.p,m.o)}
-  function join(p,n){n=window.GT.clean(n,14)||'لاعب';if(H.pl[p]){H.pl[p].n=n;H.pl[p].on=true;H.pl[p].out=0}else H.pl[p]={x:H.nx++,n,gs:0,on:true}}
+    if(m.t==='bye')kick(x.p,false);else if(m.t==='me'){join(x.p,m.n,m.f);cast()}else if(m.t==='w'){if(H.ph==='lobby'&&GM[m.g]){if(H.want[x.p]===m.g)delete H.want[x.p];else H.want[x.p]=m.g;cast()}}else if(m.t==='a')act(x.p,m.a);else if(m.t==='k')stroke(x.p,m.o)}
+  function join(p,n,f){n=window.GT.clean(n,14)||'لاعب';f=window.FACE.ok(f);if(H.pl[p]){H.pl[p].n=n;H.pl[p].on=true;H.pl[p].out=0;if(f)H.pl[p].f=f}else H.pl[p]={x:H.nx++,n,f:f||window.FACE.def(H.nx),gs:0,on:true}}
   function open(){cb.onNet('نجهز اللعبة…');peer=new Peer(PRE+H.room,opts());
     peer.on('open',()=>cb.onNet(''));
     peer.on('connection',c=>{conns.set(c,{p:null,last:Date.now()});c.on('data',m=>msg(c,m));c.on('close',()=>drop(c));c.on('error',()=>drop(c))});
@@ -85,11 +85,11 @@ function host(cb){ // cb: H, onView, onStroke, onStrokes, onNet, saved
       else if(e.type!=='peer-unavailable')cb.onNet('مشكلة بالنت، نحاول نرجع…')})}
   if(!GM[H.pick])H.pick=g?g.id:'';
   H.want=H.want||{};
-  for(const p in H.pl)H.pl[p].on=false;join(me,cb.name);
+  for(const p in H.pl)H.pl[p].on=false;join(me,cb.name,cb.face);
   open();cast();
   setInterval(()=>{if(!closed&&H.ph==='game'&&g&&g.end&&Date.now()>=g.end){GM[g.id].timeout(g);settle();cast()}},200);
   setInterval(()=>{for(const[c,x]of[...conns])if(Date.now()-x.last>20000)drop(c);else raw(c,{t:'p'})},5000);
-  return{me,games:GM,
+  return{me,games:GM,edit(n,f){join(me,n,f);cast()},
     act:a=>act(me,a),stroke:o=>stroke(me,o),
     ctl(k,v){
       if(k==='play'&&GM[v]){const A=Object.keys(H.pl).filter(online);if(A.length<GM[v].min)return;
@@ -121,14 +121,14 @@ function join(cb){ // cb: room,name,onView,onStroke,onNet,onEnd
       peer.on('error',e=>{cb.onNet(e.type==='peer-unavailable'?'ما لقينا اللعبة. تأكد من الكود، وإن جوال الهوست مفتوح عليها.':'مشكلة بالاتصال، نحاول مرة ثانية…');retry()});
       peer.on('disconnected',()=>setTimeout(()=>{try{if(!peer.destroyed)peer.reconnect()}catch(e){}},1500))}
     const link=()=>{const c=peer.connect(PRE+cb.room,{reliable:true,serialization:'json'});if(!c){retry();return}conn=c;last=Date.now();
-      c.on('open',()=>{last=Date.now();send({t:'hi',id:me,n:cb.name})});
+      c.on('open',()=>{last=Date.now();send({t:'hi',id:me,n:cb.name,f:cb.face})});
       c.on('data',m=>{last=Date.now();m=whole(buf,m);if(!m)return;if(m.t==='st'&&m.s){cb.onNet('');cb.onView(m.s)}else if(m.t==='k'&&m.o)cb.onStroke(m.o);
         else if(m.t==='kick')stop('الهوست طلّعك.');else if(m.t==='end')stop('الهوست قفل الغرفة. شكرًا على اللعب!');else if(m.t==='full')stop('الغرفة مليانة (16 لاعب).')});
       c.on('close',()=>{if(conn===c&&!dead){cb.onNet('انقطع الاتصال، نرجع نتصل…');retry()}})};
     if(peer.open)link();else peer.once('open',link)}
   cb.onNet('ندخلك اللعبة…');go();
   setInterval(()=>{if(dead)return;send({t:'p'});if(last&&Date.now()-last>16000){last=Date.now();cb.onNet('انقطع الاتصال، نرجع نتصل…');retry()}},4000);
-  return{me,act:a=>send({t:'a',a}),stroke:o=>send({t:'k',o}),ctl(){},want:g=>send({t:'w',g}),leave(){send({t:'bye'});setTimeout(()=>stop('طلعت من الغرفة.'),300)}};
+  return{me,act:a=>send({t:'a',a}),stroke:o=>send({t:'k',o}),ctl(){},edit(n,f){cb.name=n;cb.face=f;send({t:'me',n,f})},want:g=>send({t:'w',g}),leave(){send({t:'bye'});setTimeout(()=>stop('طلعت من الغرفة.'),300)}};
 }
 window.NET={PS,LS,host,join,url:r=>location.origin+location.pathname+'?r='+r+(PS?'&ps='+PS:''),room:(qs.get('r')||'').replace(/\D/g,'').slice(0,6)};
 }
