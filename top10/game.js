@@ -30,9 +30,24 @@ function find(t,list){
   return null;
 }
 
-const KEY='top10-used-v2';
-const ld=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}};
-const sv=u=>{try{localStorage.setItem(KEY,JSON.stringify(u))}catch(e){}};
+// القوائم اللي انلعبت: اسم القائمة ← وقت لعبها. تنحفظ في الجوال، وفي حسابك على Claude إذا متاح
+const KEY='top10-used-v3';
+let U={};
+try{U=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+try{const old=JSON.parse(localStorage.getItem('top10-used-v2'))||[];old.forEach((t,i)=>{if(!U[t])U[t]=i+1})}catch(e){}
+let dbRef=null,dbq=Promise.resolve();
+function saveU(){try{localStorage.setItem(KEY,JSON.stringify(U))}catch(e){}
+  if(dbRef){const d={u:{...U}};dbq=dbq.then(()=>dbRef.set(d)).catch(()=>{})}}
+const ld=()=>Object.keys(U);
+const markU=t=>{U[t]=Date.now();saveU()};
+const unmarkU=t=>{delete U[t];saveU()};
+(async()=>{try{const c=window.claude;if(!c||!c.use)return;
+  const[db,user]=await Promise.all([c.use('db'),c.use('user')]);if(!db||!user)return;
+  const id=await user.id();if(!id)return;
+  const ref=db.doc('data/users/'+id+'/top10');const s=await ref.get();
+  if(s.exists){const d=(s.data()||{}).u||{};for(const k in d)if(typeof d[k]==='number')U[k]=Math.max(U[k]||0,d[k])}
+  dbRef=ref;saveU();if(['home','cat','setup'].includes(S.v))draw();
+}catch(e){}})();
 const COL=['var(--t0)','var(--t1)','var(--t2)','var(--t3)'];
 
 const def=()=>({v:'home',teams:[{n:'الفريق الأحمر',s:0},{n:'الفريق الأزرق',s:0}],cfg:{mode:'turn',rounds:6,t:0,sp:60,mx:3},ri:0,cat:null,li:null,got:{},used:[],cur:0,x:[],out:[],msg:null,note:'',end:0,done:[],cc:{},played:[]});
@@ -42,24 +57,32 @@ const L=()=>CAT().lists[S.li]||CAT().lists[0];
 const N=()=>L().slots.length;
 const pts=r=>ptsN(r,N());
 const push=()=>{hist.push(JSON.stringify(S));if(hist.length>40)hist.shift()};
-const freshIn=c=>{const u=ld();return c.lists.filter(l=>!u.includes(l.t)).length};
+const freshIn=c=>c.lists.filter(l=>!U[l.t]).length;
 
 function startGame(){S.teams.forEach((t,i)=>{t.s=0;t.n=t.n.trim()||'فريق '+(i+1)});S.ri=0;S.done=[];S.cc={};S.played=[];hist=[];S.v='cat'}
 const LVN=['','سهلة','متوسطة','صعبة'];
 const target=id=>Math.min(3,((S.cc||{})[id]||0)+1);
 function pickCat(id){
   const c=CATS.find(x=>x.id===id);if(!c)return;
-  const played=S.played||[];let used=ld();S.note='';
+  const played=S.played||[];S.note='';
   const idx=c.lists.map((l,i)=>i);
-  let pool=idx.filter(i=>!played.includes(c.lists[i].t)&&!used.includes(c.lists[i].t));
-  if(!pool.length){used=used.filter(t=>!c.lists.some(l=>l.t===t));pool=idx.filter(i=>!played.includes(c.lists[i].t));S.note='خلصت قوائم '+c.name+' الجديدة، فرجعنا نعيدها من أول';}
-  if(!pool.length)pool=idx;
-  // أول مرة بالقيم سهلة، وكل ما رجعتوا لنفس الكاتيقوري تصعب
   const tg=target(id),dist=i=>{const d=c.lists[i].lv-tg;return d>=0?d:10-d};
-  const best=Math.min(...pool.map(dist));const cand=pool.filter(i=>dist(i)===best);
-  const li=cand[Math.floor(Math.random()*cand.length)];
+  let pool=idx.filter(i=>!played.includes(c.lists[i].t)&&!U[c.lists[i].t]),li;
+  if(pool.length){
+    // أول مرة بالقيم سهلة، وكل ما رجعتوا لنفس الكاتيقوري تصعب
+    const best=Math.min(...pool.map(dist));const cand=pool.filter(i=>dist(i)===best);
+    li=cand[Math.floor(Math.random()*cand.length)];
+  }else{
+    // خلصت القوائم الجديدة: نعيد الأقدم (اللي صار لها أطول وقت ما انلعبت)
+    pool=idx.filter(i=>!played.includes(c.lists[i].t));if(!pool.length)pool=idx;
+    pool.sort((a,b)=>(U[c.lists[a].t]||0)-(U[c.lists[b].t]||0));
+    const old=pool.slice(0,Math.max(1,Math.ceil(pool.length/3)));
+    const best=Math.min(...old.map(dist));const cand=old.filter(i=>dist(i)===best);
+    li=cand[Math.floor(Math.random()*cand.length)];
+    S.note='خلصت قوائم '+c.name+' الجديدة، فهذي من أقدم القوائم اللي لعبتوها';
+  }
   const {pre,...snap}=S;S.pre=JSON.stringify(snap);
-  sv(used.concat(c.lists[li].t));
+  S.prevU=U[c.lists[li].t]||0;markU(c.lists[li].t);
   S.cc={...(S.cc||{}),[id]:((S.cc||{})[id]||0)+1};S.played=played.concat(c.lists[li].t);
   S.cat=id;S.li=li;S.got={};S.used=[];S.x=S.teams.map(()=>0);S.out=S.teams.map(()=>false);
   S.cur=S.ri%S.teams.length;S.msg=null;S.end=0;hist=[];S.v='play';
@@ -94,11 +117,11 @@ const acts={
   start(){startGame()},
   cat(e){pickCat(e.dataset.id)},
   pass(){push();wrong('عدّى دوره')},
-  back(){if(!S.pre)return;const t=L().t;const p=JSON.parse(S.pre);S=p;S.v='cat';S.pre=null;hist=[];sv(ld().filter(x=>x!==t))},
+  back(){if(!S.pre)return;const t=L().t,pv=S.prevU;const p=JSON.parse(S.pre);S=p;S.v='cat';S.pre=null;hist=[];if(pv){U[t]=pv;saveU()}else unmarkU(t)},
   undo(){if(hist.length){S=JSON.parse(hist.pop());S.end=0}},
   stop(){push();endRound()},
   next(){S.done.push({c:CAT().name,t:L().t});S.ri++;S.v=S.ri>=S.cfg.rounds?'end':'cat'},
-  reset(){sv([])}
+  reset(){U={};saveU()}
 };
 
 const seg=(k,t,vals,f)=>`<h3>${t}</h3><div class="seg">${vals.map(v=>`<button data-act="cfg" data-k="${k}" data-val="${v}" aria-pressed="${S.cfg[k]==v}">${f(v)}</button>`).join('')}</div>`;
