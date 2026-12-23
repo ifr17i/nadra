@@ -17,6 +17,8 @@ main{max-width:1000px;margin:auto}
 h1{font:400 clamp(44px,8vw,64px)/1.05 Lalezar,sans-serif;margin:0}
 .lead{color:var(--mut);margin:6px 0 22px;font-size:18px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:16px}
+nav{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 0}nav a{color:var(--bg);background:var(--ink);text-decoration:none;font-weight:700;border-radius:14px;padding:11px 18px}
+section{margin-top:38px;padding-top:22px;border-top:4px solid var(--ink)}.st{font:400 clamp(32px,6vw,44px)/1.1 Lalezar,sans-serif;margin:0}
 a.g{display:grid;grid-template-rows:auto 1fr auto;gap:8px;text-decoration:none;color:#fff;border-radius:22px;padding:22px;min-height:220px;box-shadow:0 8px 0 rgba(0,0,0,.18);position:relative;overflow:hidden}
 a.g:focus-visible{outline:4px solid #ffd23f;outline-offset:3px}
 a.g h2{font:400 36px/1.05 Lalezar,sans-serif;margin:0}
@@ -31,15 +33,25 @@ a.g:hover{transform:translateY(-2px)}
 <body>
 <main class="band">
   <h1>ألعاب الاستراحة</h1>
-  <p class="lead">اختاروا لعبة وابدأوا. كلها بالعربي وما تحتاج تسجيل.</p>
-  <div class="grid">
-    <a class="g" href="../sahra/" style="background:#c8102e;grid-column:1/-1"><h2 style="font-size:52px">السهرة</h2><p>باركود واحد وست ألعاب: رسّام، كذّاب، مين فينا، توارد، برق، والكلمة المشبوهة. كل واحد يلعب من جواله، والنقاط تتجمع لآخر الليل.</p><div class="tag"><span>كل واحد بجواله</span><span>باركود</span><span>2 لين 16 لاعب</span></div></a>
-    <a class="g" href="../" style="background:#1f7442"><h2>النادرة</h2><p>أسئلة كورة، وكل ما كان جوابك نادر أخذت نقاط أكثر. كل واحد يلعب من جواله.</p><div class="tag"><span>كل واحد بجواله</span><span>باركود</span></div><div class="art" aria-hidden="true">?</div></a>
-    <a class="g" href="../top10/" style="background:#0f5d3a"><h2>توب 10</h2><p>خمّنوا خانات القائمة. 22 كاتيقوري، وكل ما كانت الخانة أصعب زادت نقاطها.</p><div class="tag"><span>فريقين</span><span>جوال واحد</span></div><div class="art" aria-hidden="true">10</div></a>
-    <a class="g" href="../dakheel/" style="background:#9b1c2c"><h2>الدخيل</h2><p>الكل يعرف الكلمة إلا واحد. اسألوا بعض واكشفوه قبل ما يعرف الكلمة.</p><div class="tag"><span>3 لين 12 لاعب</span><span>جوال واحد</span></div><div class="art" aria-hidden="true">؟</div></a>
-    <a class="g" href="../jabha/" style="background:#e8591a"><h2>على الجبهة</h2><p>حط الجوال على جبهتك، وفريقك يوصف لك الكلمة قبل ما يخلص الوقت.</p><div class="tag"><span>فريقين</span><span>جوال واحد</span></div><div class="art" aria-hidden="true">!</div></a>
-    <a class="g" href="../qunbula/" style="background:#26262e"><h2>القنبلة</h2><p>فئة وحرف، قل جوابك ومرّر الجوال. اللي تنفجر في يده يخسر.</p><div class="tag"><span>أي عدد</span><span>جوال واحد</span></div><div class="art" aria-hidden="true">٣</div></a>
-  </div>
+  <nav><a href="#one">جوال واحد يكفي</a><a href="#all">كل واحد بجواله</a></nav>
+  <section id="one">
+    <h2 class="st">جوال واحد يكفي</h2>
+    <p class="lead">الهوست يشغلها من جواله، وفي بعضها يدور الجوال بينكم.</p>
+    <div class="grid">
+    <a class="g" href="../top10/" style="background:#0f5d3a"><h2>توب 10</h2><p>خمّنوا خانات القائمة. 22 كاتيقوري، وكل ما كانت الخانة أصعب زادت نقاطها.</p><div class="tag"><span>فريقين</span></div><div class="art" aria-hidden="true">10</div></a>
+    <a class="g" href="../dakheel/" style="background:#9b1c2c"><h2>الدخيل</h2><p>الكل يعرف الكلمة إلا واحد. اسألوا بعض واكشفوه قبل ما يعرف الكلمة.</p><div class="tag"><span>3 لين 12 لاعب</span></div><div class="art" aria-hidden="true">؟</div></a>
+    <a class="g" href="../jabha/" style="background:#e8591a"><h2>على الجبهة</h2><p>حط الجوال على جبهتك، وفريقك يوصف لك الكلمة قبل ما يخلص الوقت.</p><div class="tag"><span>فريقين</span></div><div class="art" aria-hidden="true">!</div></a>
+    <a class="g" href="../qunbula/" style="background:#26262e"><h2>القنبلة</h2><p>فئة وحرف، قل جوابك ومرّر الجوال. اللي تنفجر في يده يخسر.</p><div class="tag"><span>أي عدد</span></div><div class="art" aria-hidden="true">٣</div></a>
+    </div>
+  </section>
+  <section id="all">
+    <h2 class="st">كل واحد بجواله</h2>
+    <p class="lead">واحد يفتح اللعبة، والباقين يصورون الباركود ويدخلون.</p>
+    <div class="grid">
+    <a class="g" href="../sahra/" style="background:#c8102e;grid-column:1/-1"><h2 style="font-size:52px">السهرة</h2><p>باركود واحد وست ألعاب: رسّام، كذّاب، مين فينا، توارد، برق، والكلمة المشبوهة. والنقاط تتجمع لآخر الليل.</p><div class="tag"><span>2 لين 16 لاعب</span></div></a>
+    <a class="g" href="../" style="background:#1f7442"><h2>النادرة</h2><p>أسئلة كورة، وكل ما كان جوابك نادر أخذت نقاط أكثر.</p><div class="tag"><span>من لاعبين وفوق</span></div><div class="art" aria-hidden="true">?</div></a>
+    </div>
+  </section>
 </main>
 </body>
 </html>
