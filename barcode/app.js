@@ -11,13 +11,13 @@ let V=null,room=null,net='',scr=NET.room?'join':'home',err='',endAt=0,clean=null
 
 // ---------- شخصية كل لاعب ----------
 const face=x=>FACE.draw(P(x).f||FACE.def(x||1));
-let my=null;try{my=FACE.ok(JSON.parse(LS.get('sahra-face')))}catch(e){}if(!my)my=FACE.rnd();
-let ftab='hat';
+let my=null;try{my=FACE.ok(JSON.parse(LS.get('sahra-face')))}catch(e){}if(!my)my=FACE.first();
+let ftab='eyes';const TABS=['eyes','mouth','hat','mask','color'];
 // استوديو الشخصية: يتحدث لحاله عشان ما ينمسح الاسم وأنت تختار
 const studio=()=>`<label for="nm"><b>اسمك</b></label><input id="nm" maxlength="14" value="${esc(LS.get('nadra-name')||'')}" autocomplete="nickname" placeholder="وش ينادونك؟" style="margin:8px 0 14px"><div id="fx"></div>`;
 function studioDraw(){const e=$('fx');if(!e)return;const i=FACE.KEY.indexOf(ftab),L=FACE.PARTS[ftab][1],old=e.querySelector('.strip'),sc=old&&old.dataset.t===ftab?old.scrollLeft:null;
-  e.innerHTML=`<div class="fx"><div class="me1">${FACE.draw(my)}<button type="button" data-l="frnd">عشوائي</button></div><div class="fxr"><div class="tabs">${FACE.KEY.map(k=>`<button type="button" data-l="ftab" data-i="${k}" aria-pressed="${k===ftab}">${FACE.PARTS[k][0]}</button>`).join('')}</div>
-  <div class="strip" data-t="${ftab}">${L.map((o,v)=>{const f=[...my];f[i]=v;return`<button type="button" data-l="fset" data-i="${v}" aria-pressed="${my[i]===v}" aria-label="${FACE.PARTS[ftab][0]} ${Array.isArray(o)?o[0]:v+1}">${FACE.draw(f)}</button>`}).join('')}</div></div></div>`;
+  e.innerHTML=`<div class="fx"><div class="me1">${FACE.draw(my)}<button type="button" data-l="frnd">عشوائي</button></div><div class="fxr"><div class="tabs">${TABS.map(k=>`<button type="button" data-l="ftab" data-i="${k}" aria-pressed="${k===ftab}">${FACE.PARTS[k][0]}</button>`).join('')}</div>
+  ${(ftab==='eyes'?FACE.noEyes:ftab==='mouth'?FACE.noMouth:[]).includes(my[2])?`<div class="msg info">القناع مغطي ${ftab==='eyes'?'عيونك':'فمك'}. <button type="button" data-l="nomask">شيل القناع</button></div>`:''}<div class="strip" data-t="${ftab}">${L.map((o,v)=>{const f=[...my];f[i]=v;return`<button type="button" data-l="fset" data-i="${v}" aria-pressed="${my[i]===v}" aria-label="${FACE.PARTS[ftab][0]} ${Array.isArray(o)?o[0]:v+1}">${FACE.draw(f)}</button>`}).join('')}</div></div></div>`;
   const n=e.querySelector('.strip'),on=n.querySelector('[aria-pressed=true]');if(sc!==null)n.scrollLeft=sc;else if(on)on.scrollIntoView({block:'nearest',inline:'center'})}
 const keepFace=()=>LS.set('sahra-face',JSON.stringify(my));
 const P=x=>ALL.find(p=>p.x===x)||{x:x||1,n:'لاعب',s:0,gs:0};
@@ -238,7 +238,7 @@ const act={
   home(){location.href=location.pathname},
   // قائمة المشاركة في الجوال (واتساب وغيره)، وإذا مو موجودة ننسخ الرابط
   share(b){const url=NET.url(V.room);if(navigator.share)navigator.share({title:'ألعاب بالباركود',text:'ادخل العب معنا! كود الغرفة '+V.room,url}).catch(()=>{});else navigator.clipboard?.writeText(url).then(()=>{b.textContent='انتسخ الرابط';setTimeout(()=>{last.bar=last.m=last.sheet=null;draw()},1500)}).catch(()=>{})},
-  ftab(b){ftab=b.dataset.i;studioDraw()},fset(b){my[FACE.KEY.indexOf(ftab)]=+b.dataset.i;keepFace();studioDraw()},frnd(){my=FACE.rnd();keepFace();studioDraw()},
+  ftab(b){ftab=b.dataset.i;studioDraw()},fset(b){my[FACE.KEY.indexOf(ftab)]=+b.dataset.i;keepFace();studioDraw()},nomask(){my[2]=0;keepFace();studioDraw()},frnd(){my=FACE.rnd();keepFace();studioDraw()},
   medit(){sheet='me';draw()},mesave(){saveName();sheet='';room.edit(LS.get('nadra-name')||'لاعب',my);draw()},
   gallery(){room.ctl('pick','')},want(b){room.want(b.dataset.i)},
   play(b){room.ctl('play',b.dataset.i)},next(){room.ctl('next')},skip(){room.ctl('skip')},stop(){sheet='';room.ctl('stop')},lobby(){sheet='';room.ctl('lobby')},pick(b){room.ctl('pick',b.dataset.i);scrollTo(0,0)},
