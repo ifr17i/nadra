@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>القنبلة</title>
+<meta name="claude:search" content="لعبة جماعية بالعربي على جوال واحد: تطلع فئة وحرف مثل حيوان يبدأ بحرف الميم، تقول جواب وتمرر الجوال للي بعدك قبل ما تنفجر القنبلة بوقت عشوائي ما أحد يعرفه، واللي تنفجر في يده يخسر. فيها صوت تكتكة ولوحة خسارات. شبيهة بلعبة البطاطا الحارة.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--g:#1c1c22;--card:#26262e;--ink:#f3f3f5;--mut:#a9a9b6;--line:#3a3a46;--acc:#ff4d3d;--hot:#ffb02e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--g) radial-gradient(circle at 50% 0%,rgba(255,77,61,.18),transparent 60%);color:var(--ink);font:17px/1.55 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip;min-height:100vh}
+.band{padding:clamp(14px,3vw,28px) max(4vw,16px)}
+header,main{max-width:720px;margin:auto}
+header{display:flex;align-items:center;gap:14px;padding-bottom:0}
+h1{font:400 clamp(40px,7vw,52px)/1.05 Lalezar,sans-serif;margin:0}
+header p{margin:2px 0 0;color:var(--mut);font-size:15px}
+#app{background:var(--card);border-radius:22px;padding:clamp(18px,4vw,32px);border:1px solid var(--line);box-shadow:0 30px 60px rgba(0,0,0,.4)}
+h2{font:400 clamp(26px,5vw,36px)/1.15 Lalezar,sans-serif;margin:0 0 10px}
+h3{margin:20px 0 8px;font-size:17px}p{margin:0 0 10px}.meta{color:var(--mut);font-size:15px}
+input{font:inherit;font-size:18px;width:100%;padding:11px 14px;border-radius:12px;border:2px solid var(--line);background:#1c1c22;color:var(--ink);min-height:50px}
+input:focus-visible,button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+button{font:inherit;font-weight:700;min-height:48px;padding:10px 18px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.pri{background:var(--acc);color:#fff;border-color:var(--acc);font-size:19px}
+.big{width:100%;min-height:62px;margin-top:18px;font-size:22px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.row{display:flex;gap:8px;margin-bottom:8px}.x{width:50px;flex:none;font-size:22px;padding:0}
+.seg{display:flex;flex-wrap:wrap;gap:8px}.seg button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.how{background:#1f1f26;border-radius:14px;padding:14px 16px;margin-top:18px;font-size:15.5px;color:#d6d6de}
+.bomb{display:grid;place-items:center;margin:4px 0}
+.bomb svg{width:min(210px,58vw);height:auto}
+.bomb.tick svg{animation:sh .5s infinite}
+@keyframes sh{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg) scale(1.02)}}
+@media(prefers-reduced-motion:reduce){.bomb.tick svg{animation:none}}
+.prompt{text-align:center;background:#1c1c22;border-radius:18px;padding:18px 12px;border:2px solid var(--line)}
+.prompt .c{font-size:18px;color:var(--mut)}
+.prompt .l{font:400 clamp(70px,20vw,120px)/1 Lalezar,sans-serif;color:var(--hot);margin:4px 0}
+.boom{position:fixed;inset:0;z-index:5;background:var(--acc);display:grid;place-items:center;text-align:center;padding:20px}
+.boom .w{font:400 clamp(70px,20vw,140px)/1 Lalezar,sans-serif;color:#fff}
+.pl{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:10px}
+.score{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.score span{background:#1c1c22;border-radius:99px;padding:4px 12px}.score b{font:400 20px/1 Lalezar,sans-serif;color:var(--acc);margin-inline-start:6px}
+footer{text-align:center;padding:10px 16px 28px}footer a{color:var(--mut)}
+</style>
+</head>
+<body>
+<header class="band">
+  <div><h1>القنبلة</h1><p>قل جوابك ومرّر الجوال قبل ما تنفجر في يدك.</p></div>
+</header>
+<main class="band"><section id="app" aria-live="polite"></section></main>
+<footer><a href="../games/">كل الألعاب</a></footer>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// الفئات اللي تمشي مع الحروف
+const CATS=['اسم ولد','اسم بنت','حيوان','أكلة','دولة','مدينة','لاعب كورة','فاكهة أو خضار','شي في البيت','مهنة','ماركة','نادي كورة','شي تلقاه في البر','جماد','كلمة إنجليزية'];
+const LET='ا ب ت ج ح خ د ر ز س ش ص ط ع ف ق ك ل م ن ه و ي'.split(' ');
+// فئات بدون حرف
+const FREE=['اذكر نادي سعودي','اذكر لاعب برازيلي','اذكر عاصمة عربية','اذكر شي لونه أحمر','اذكر شي يطير','اذكر ماركة سيارات','اذكر أكلة سعودية','اذكر لاعب في الهلال أو النصر','اذكر مسلسل','اذكر شي في المطبخ','اذكر رياضة','اذكر تطبيق في جوالك','اذكر حيوان يعيش في البحر','اذكر دولة أوروبية','اذكر شي تلبسه','اذكر شي حار','اذكر مطعم','اذكر شخصية كرتون','اذكر فاكهة','اذكر شي تلقاه في المدرسة'];
+const BOMB=`<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="58" cy="112" rx="34" ry="6" fill="#000" opacity=".35"/><circle cx="56" cy="70" r="38" fill="#121216"/><circle cx="56" cy="70" r="38" fill="url(#gl)"/><defs><radialGradient id="gl" cx=".35" cy=".3" r=".7"><stop offset="0" stop-color="#5a5a66"/><stop offset=".6" stop-color="#16161b" stop-opacity="0"/></radialGradient></defs><rect x="62" y="24" width="20" height="16" rx="4" transform="rotate(35 72 32)" fill="#2a2a32"/><path d="M80 22q10-14 22-8" stroke="#c9a46a" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="103" cy="14" r="7" fill="#ffb02e"/><circle cx="103" cy="14" r="3.5" fill="#fff3c4"/><ellipse cx="42" cy="54" rx="9" ry="5" fill="#fff" opacity=".18" transform="rotate(-30 42 54)"/></svg>`;
+const def=()=>({v:'setup',pl:[],mode:'mix',fuse:'mid',end:0,pr:null,count:0,loser:null});
+let S=def(),tmr;
+try{const n=JSON.parse(localStorage.getItem('qunbula-names'));if(Array.isArray(n))S.pl=n.map(x=>({n:String(x).slice(0,18),s:0}))}catch(e){}
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+function prompt(){const useFree=S.mode==='free'||(S.mode==='mix'&&Math.random()<.35);
+  S.pr=useFree?{c:rnd(FREE),l:''}:{c:rnd(CATS),l:rnd(LET)};S.count++}
+let ac=null;function beep(f,d,v=.12){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function boomSound(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const n=ac.createBufferSource(),b=ac.createBuffer(1,ac.sampleRate*.8,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);n.buffer=b;const g=ac.createGain();g.gain.value=.6;n.connect(g);g.connect(ac.destination);n.start()}catch(e){}try{navigator.vibrate?.([300,80,300])}catch(e){}}
+const FUSE={short:[12,25],mid:[20,45],long:[35,70]};
+const acts={
+  add(){if(S.pl.length<14)S.pl.push({n:'لاعب '+(S.pl.length+1),s:0})},
+  rm(e){S.pl.splice(+e.dataset.i,1)},
+  mode(e){S.mode=e.dataset.val},fz(e){S.fuse=e.dataset.val},
+  start(){S.pl.forEach((p,i)=>p.n=p.n.trim()||'لاعب '+(i+1));try{localStorage.setItem('qunbula-names',JSON.stringify(S.pl.map(p=>p.n)))}catch(e){}
+    const [a,b]=FUSE[S.fuse];S.end=Date.now()+(a+Math.random()*(b-a))*1000;S.count=0;prompt();S.v='play';beep(440,.1)},
+  pass(){if(S.v!=='play')return;prompt();beep(700,.05)},
+  change(){if(S.v!=='play')return;S.count--;prompt()},
+  lose(e){const i=+e.dataset.i;S.pl[i].s++;S.loser=i;S.v='after'},
+  skiplose(){S.loser=null;S.v='after'},
+  again(){acts.start()},
+  setup(){S.v='setup'},
+  reset(){S.pl.forEach(p=>p.s=0)}
+};
+const score=()=>S.pl.length&&S.pl.some(p=>p.s)?`<h3>الخسارات</h3><div class="score">${S.pl.map(p=>`<span>${esc(p.n)}<b>${p.s}</b></span>`).join('')}</div>`:'';
+const V={
+  setup:()=>`<div class="bomb">${BOMB}</div><h2>جاهزين؟</h2>
+    <h3>أسماء اللاعبين (اختياري، عشان نحسب الخسارات)</h3>
+    ${S.pl.map((p,i)=>`<div class="row"><input id="p${i}" data-pl="${i}" value="${esc(p.n)}" maxlength="18" aria-label="اسم اللاعب ${i+1}"><button class="x" data-act="rm" data-i="${i}" aria-label="حذف">×</button></div>`).join('')}
+    <button data-act="add">+ إضافة لاعب</button>
+    <h3>نوع الأسئلة</h3><div class="seg">${[['mix','خلطة'],['letter','فئة وحرف'],['free','فئات بدون حرف']].map(([v,t])=>`<button data-act="mode" data-val="${v}" aria-pressed="${S.mode===v}">${t}</button>`).join('')}</div>
+    <h3>طول الفتيل</h3><div class="seg">${[['short','قصير'],['mid','متوسط'],['long','طويل']].map(([v,t])=>`<button data-act="fz" data-val="${v}" aria-pressed="${S.fuse===v}">${t}</button>`).join('')}</div>
+    <div class="how">اجلسوا بدائرة. تطلع فئة وحرف، مثل "حيوان يبدأ بحرف الميم". اللي ماسك الجوال يقول جواب صح، ويضغط <b>مرّر</b> ويعطي الجوال للي جنبه، ويطلع له سؤال جديد. القنبلة تنفجر بوقت عشوائي ما أحد يعرفه، واللي تنفجر في يده يخسر.</div>
+    ${score()}
+    <button class="pri big" data-act="start">ولّع الفتيل</button>${S.pl.some(p=>p.s)?'<div class="acts"><button data-act="reset">صفّر الخسارات</button></div>':''}`,
+  play:()=>`<div class="bomb tick">${BOMB}</div>
+    <div class="prompt"><div class="c">${esc(S.pr.c)}${S.pr.l?' يبدأ بحرف':''}</div>${S.pr.l?`<div class="l">${esc(S.pr.l)}</div>`:''}</div>
+    <button class="pri big" data-act="pass">قلت جوابي، مرّر</button>
+    <div class="acts"><button data-act="change">سؤال صعب، غيّره</button></div>`,
+  boom:()=>`<div class="boom" role="alert"><div><div class="w">بووووم!</div><p style="font-size:20px;color:#fff">اللي ماسك الجوال خسر</p>
+    ${S.pl.length?`<div class="pl">${S.pl.map((p,i)=>`<button data-act="lose" data-i="${i}" style="background:#fff;color:#1c1c22;border-color:#fff">${esc(p.n)}</button>`).join('')}</div><div class="acts" style="justify-content:center"><button data-act="skiplose" style="color:#fff;border-color:#fff">بدون تسجيل</button></div>`:`<button class="big" data-act="skiplose" style="background:#fff;color:#1c1c22">تمام</button>`}</div></div>`,
+  after:()=>`<h2>${S.loser!=null?esc(S.pl[S.loser].n)+' انفجرت فيه':'انفجرت'}</h2><p class="meta">مرّرتوا الجوال ${S.count} مرة قبل الانفجار.</p>${score()}
+    <button class="pri big" data-act="again">جولة ثانية</button><div class="acts"><button data-act="setup">الإعدادات</button></div>`
+};
+function draw(){clearInterval(tmr);$('app').innerHTML=V[S.v]();
+  if(S.v!=='play')return;let last=0;
+  tmr=setInterval(()=>{const l=S.end-Date.now();if(l<=0){clearInterval(tmr);boomSound();S.v='boom';draw();return}
+    // التكتكة تسرع كل ما قرب الانفجار، بدون ما توضح الوقت الباقي
+    const gap=l<5000?180:l<12000?380:700;const now=Date.now();if(now-last>=gap){last=now;beep(l<5000?990:800,.035,.08)}},60);
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;acts[b.dataset.act](b);draw()});
+document.addEventListener('input',e=>{const i=e.target.dataset.pl;if(i!=null)S.pl[+i].n=e.target.value});
+window.claude?.hot?.snapshot(()=>S);
+const boot=d=>{if(d&&d.v&&V[d.v]){S=d;if(S.v==='play'||S.v==='boom')S.v='setup'}draw()};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
