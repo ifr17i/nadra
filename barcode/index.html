@@ -42,7 +42,13 @@ canvas{width:100%;aspect-ratio:4/3;max-height:52vh;background:#f3ede1;border-rad
 .pod{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:14px 0 18px}.pod>div{display:grid;justify-items:center;width:31%;max-width:150px;text-align:center;font-weight:600;font-size:15px}.pod svg{width:74px;height:74px}
 .pod i{display:grid;place-items:center;width:100%;background:var(--s2);border-radius:16px 16px 0 0;font:800 24px/1 var(--f)}.pod>div:nth-child(2) i{background:var(--c);color:var(--dk)}
 details.all{margin-top:16px}details.all summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:600}
-@media(prefers-reduced-motion:no-preference){#m>*{animation:in .22s ease-out}@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}
+.tiles.sm{grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px}.tiles.sm div{padding:11px 14px 14px}.tiles.sm b{font-size:17px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.two button{min-height:128px;font-size:clamp(18px,5vw,24px);font-weight:800;border-radius:24px;background:var(--s1);line-height:1.5;overflow-wrap:anywhere}.two .y{background:var(--ok);color:var(--dk)}.two .n{background:var(--no);color:var(--dk)}
+.emo{font-size:clamp(58px,17vw,96px);line-height:1.35;text-align:center}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.pills span{background:var(--s2);border-radius:12px;padding:6px 13px;font-weight:600;font-size:15px}
+.seqn{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--bg);color:var(--mut);margin-inline-end:12px;font-weight:800;font-size:15px}.opts .on{background:var(--c);color:var(--dk)}.opts .on .seqn{color:var(--c)}
+.book{display:grid;gap:12px}.book figure{margin:0;background:var(--s1);border-radius:22px;padding:14px}.book figcaption{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);margin-bottom:8px}.book figcaption svg{width:30px;height:30px}.book figcaption b{margin-inline-start:auto;color:var(--c)}.book .t{font-size:clamp(19px,5vw,25px);font-weight:800;line-height:1.6;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){#m.an>*{animation:in .22s ease-out}@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}
 </style>
 </head>
 <body>
@@ -54,6 +60,9 @@ details.all{margin-top:16px}details.all summary{cursor:pointer;min-height:48px;d
 <script src="../ui/art.js"></script>
 <script src="data.js"></script>
 <script src="nadra.js"></script>
+<script src="more.js"></script>
+<script src="../top10/data.js"></script>
+<script src="race.js"></script>
 <script src="games.js"></script>
 <script src="net.js"></script>
 <script src="app.js"></script>
