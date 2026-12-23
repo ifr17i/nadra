@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1a1816">
+<title>ألعاب على جوال واحد</title>
+<link rel="stylesheet" href="../ui/ui.css">
+</head>
+<body>
+<main class="site">
+  <h1>جوال واحد يكفي</h1>
+  <p>الهوست يفتح اللعبة من جواله، والباقين يلعبون بدون ما يفتحون شي.</p>
+  <div class="tiles" id="t"></div>
+</main>
+<script src="../ui/art.js"></script>
+<script>
+document.getElementById('t').innerHTML=[
+ ['top10','توب 10','خمّنوا خانات القائمة. كل ما كانت الخانة أصعب زادت نقاطها.','من فريقين إلى 4'],
+ ['dakheel','الدخيل','الكل يعرف الكلمة إلا واحد. اسألوا بعض واكشفوه.','من 3 إلى 12 لاعب'],
+ ['jabha','على الجبهة','حط الجوال على جبهتك، وفريقك يوصف لك الكلمة.','فريقين'],
+ ['qunbula','القنبلة','قل جوابك ومرّر الجوال قبل ما تنفجر في يدك.','أي عدد']
+].map(([k,n,d,p])=>`<a class="tile" href="../${k}/" style="--c:${ART[k][0]}">${ART[k][1]}<div><b>${n}</b><span>${d}</span><em>${p}</em></div></a>`).join('');
+</script>
+</body>
+</html>

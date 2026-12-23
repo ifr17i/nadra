@@ -1,63 +1,30 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" style="--c:#c98177">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1a1816">
 <title>الدخيل</title>
-<meta name="claude:search" content="لعبة جماعية بالعربي على جوال واحد: كل لاعب يشوف كلمة بالسر إلا واحد هو الدخيل، والكل يسأل بعض لين يكشفون الدخيل، والدخيل يحاول يعرف الكلمة. فيها كاتيقوريات أماكن وأكل ولاعبين وغيرها، ووقت للنقاش وتصويت ونقاط. شبيهة بألعاب الجاسوس والمندس.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../ui/ui.css">
 <style>
-:root{color-scheme:light dark;--g:light-dark(#9b1c2c,#4a0d16);--card:light-dark(#fffaf6,#2a1116);--ink:light-dark(#22090d,#f6ecec);--mut:light-dark(#7a4b52,#c9a7ab);--line:light-dark(#efd9d6,#5a2a31);--acc:#ffcf3f;--deep:light-dark(#3d0a12,#170306)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--g) radial-gradient(circle at 80% -10%,rgba(255,255,255,.14),transparent 55%);color:var(--ink);font:17px/1.55 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip;min-height:100vh}
-.band{padding:clamp(14px,3vw,28px) max(4vw,16px)}
-header,main{max-width:720px;margin:auto}
-header{display:flex;align-items:center;gap:14px;color:#fff;padding-bottom:0}
-header svg{width:58px;height:58px;flex:none}
-h1{font:400 clamp(40px,7vw,52px)/1.05 Lalezar,sans-serif;margin:0}
-header p{margin:2px 0 0;opacity:.85;font-size:15px}
-#app{background:var(--card);border-radius:22px;padding:clamp(18px,4vw,32px);box-shadow:0 10px 0 rgba(0,0,0,.25),0 30px 60px rgba(0,0,0,.3)}
-h2{font:400 clamp(26px,5vw,36px)/1.15 Lalezar,sans-serif;margin:0 0 10px}
-h3{margin:20px 0 8px;font-size:17px}
-p{margin:0 0 10px}.meta{color:var(--mut);font-size:15px}
-input{font:inherit;font-size:18px;width:100%;padding:11px 14px;border-radius:12px;border:2px solid var(--line);background:light-dark(#fff,#1d0a0e);color:var(--ink);min-height:50px}
-input:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-button{font:inherit;font-weight:700;min-height:48px;padding:10px 18px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
-.pri{background:var(--deep);color:var(--acc);border-color:var(--deep);font-size:19px}
-.big{width:100%;min-height:60px;margin-top:18px;font-size:21px}
-.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
-.row{display:flex;gap:8px;margin-bottom:8px}.x{width:50px;flex:none;font-size:22px;padding:0}
-.seg{display:flex;flex-wrap:wrap;gap:8px}.seg button[aria-pressed=true]{background:var(--deep);color:var(--acc);border-color:var(--deep)}
-.how{background:light-dark(#fbeeea,#3a161c);border-radius:14px;padding:14px 16px;margin-top:18px;font-size:15.5px}
-.card{margin:14px 0;border-radius:20px;padding:34px 18px;text-align:center;background:var(--deep);color:#fff;min-height:210px;display:grid;place-items:center;align-content:center;gap:8px}
-.card .w{font:400 clamp(38px,9vw,56px)/1.1 Lalezar,sans-serif;color:var(--acc)}
-.card.spy .w{color:#ff8a8a}
-.card small{opacity:.8;font-size:15px}
-.cover{background:repeating-linear-gradient(45deg,var(--deep) 0 14px,light-dark(#55101c,#22060b) 14px 28px)}
-.timer{font:400 72px/1 Lalezar,sans-serif;text-align:center;margin:8px 0;color:var(--g)}
-.pl{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:10px}
-.pl button{min-height:56px}
-.score{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.score span{background:light-dark(#fbeeea,#3a161c);border-radius:99px;padding:4px 12px}.score b{font:400 20px/1 Lalezar,sans-serif;color:var(--g);margin-inline-start:6px}
-.res{text-align:center}.res .w{font:400 44px/1.1 Lalezar,sans-serif}
-footer{text-align:center;padding:10px 16px 28px}footer a{color:#fff;opacity:.85}
+.card{margin:14px 0 0;border-radius:22px;padding:34px 18px;text-align:center;background:var(--bg);min-height:220px;display:grid;place-items:center;align-content:center;gap:8px}.card .w{font-size:clamp(34px,10vw,54px);font-weight:800;line-height:1.35;color:var(--c)}.card.spy .w{color:var(--no)}.card small{color:var(--mut);font-size:15px}
+.cover{background:repeating-linear-gradient(45deg,var(--bg) 0 14px,var(--s2) 14px 28px)}.tm,.timer{font-size:64px;font-weight:800;text-align:center;margin:12px 0;color:var(--c);line-height:1.2}.pl{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:12px}.pl button{min-height:60px}
 </style>
 </head>
 <body>
-<header class="band">
-  <svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="56" rx="22" ry="5" fill="#000" opacity=".25"/><path d="M14 30h36l-4-14c-1-4-5-6-9-5l-5 2-5-2c-4-1-8 1-9 5z" fill="#1a0408"/><rect x="8" y="28" width="48" height="6" rx="3" fill="#1a0408"/><circle cx="32" cy="44" r="12" fill="#f3d2c1"/><rect x="18" y="38" width="12" height="7" rx="3" fill="#1a0408"/><rect x="34" y="38" width="12" height="7" rx="3" fill="#1a0408"/><rect x="29" y="40" width="6" height="2" fill="#1a0408"/><path d="M27 51q5 3 10 0" stroke="#7a2a2a" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
-  <div><h1>الدخيل</h1><p>الكل يعرف الكلمة إلا واحد. اكشفوه قبل ما يكشفكم.</p></div>
-</header>
-<main class="band"><section id="app" aria-live="polite"></section></main>
-<footer><a href="../games/">كل الألعاب</a></footer>
+<div class="shell">
+<header class="head"><span class="art" id="art"></span><h1>الدخيل</h1><a href="../jawal/">كل الألعاب</a></header>
+<div class="scores" id="sc"></div>
+<main id="app" aria-live="polite"></main>
+</div>
+<script src="../ui/ui.js"></script>
+<script src="../ui/art.js"></script>
+<script>document.getElementById('art').innerHTML=ART.dakheel[1]</script>
 <script src="words.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const W=window.WORDS||{};const CATS=Object.keys(W);
-const def=()=>({v:'setup',pl:['لاعب 1','لاعب 2','لاعب 3','لاعب 4'].map(n=>({n,s:0})),cfg:{cat:'عشوائي',spies:1,min:5},word:'',cat:'',spy:[],k:0,shown:false,end:0,first:0,vote:null,round:0,usedW:[]});
+const def=()=>({v:'setup',pl:['لاعب 1','لاعب 2','لاعب 3','لاعب 4'].map(n=>({n,s:0})),cfg:{cat:'عشوائي',spies:1,min:5,rounds:5},word:'',cat:'',spy:[],k:0,shown:false,end:0,first:0,vote:null,round:0,usedW:[]});
 let S=def(),tmr;
 const save=()=>{try{localStorage.setItem('dakheel-names',JSON.stringify(S.pl.map(p=>p.n)))}catch(e){}};
 try{const n=JSON.parse(localStorage.getItem('dakheel-names'));if(Array.isArray(n)&&n.length>=3)S.pl=n.map(x=>({n:String(x).slice(0,18),s:0}))}catch(e){}
@@ -67,14 +34,14 @@ function deal(){
   const pool=W[cat].filter(w=>!S.usedW.includes(w));const word=rnd(pool.length?pool:W[cat]);
   S.usedW.push(word);S.cat=cat;S.word=word;
   const ids=S.pl.map((_,i)=>i).sort(()=>Math.random()-.5);S.spy=ids.slice(0,Math.min(S.cfg.spies,S.pl.length-2));
-  S.k=0;S.shown=false;S.vote=null;S.first=Math.floor(Math.random()*S.pl.length);S.round++;S.v='deal';
+  S.k=0;S.shown=false;S.vote=null;S.first=Math.floor(Math.random()*S.pl.length);S.round++;S.off=0;S.v='deal';
 }
 const isSpy=i=>S.spy.includes(i);
 const acts={
   add(){if(S.pl.length<12)S.pl.push({n:'لاعب '+(S.pl.length+1),s:0})},
   rm(e){if(S.pl.length>3)S.pl.splice(+e.dataset.i,1)},
   cfg(e){const k=e.dataset.k;S.cfg[k]=k==='cat'?e.dataset.val:+e.dataset.val},
-  start(){S.pl.forEach((p,i)=>p.n=p.n.trim()||'لاعب '+(i+1));save();deal()},
+  start(){S.round=0;S.pl.forEach(p=>p.s=0);S.pl.forEach((p,i)=>p.n=p.n.trim()||'لاعب '+(i+1));save();deal()},
   show(){S.shown=true},
   hide(){S.shown=false;S.k++;if(S.k>=S.pl.length){S.v='talk';S.end=Date.now()+S.cfg.min*60000}},
   vote(){S.v='vote'},
@@ -84,30 +51,34 @@ const acts={
   lostShow(){S.spy.forEach(i=>S.pl[i].s+=3);S.gok=null;S.v='result'},
   next(){deal()},
   setup(){S.v='setup'},
-  reset(){S.pl.forEach(p=>p.s=0);S.round=0;S.v='setup'}
+  swap(){S.round--;deal()},finish(){S.v='end'},
+  cancel(){S.gok=null;S.off=1;S.v='result'}
 };
 const seg=(k,t,vals,f)=>`<h3>${t}</h3><div class="seg">${vals.map(v=>`<button data-act="cfg" data-k="${k}" data-val="${esc(v)}" aria-pressed="${S.cfg[k]==v}">${esc(f(v))}</button>`).join('')}</div>`;
-const scores=()=>S.round?`<div class="score">${S.pl.map(p=>`<span>${esc(p.n)}<b>${p.s}</b></span>`).join('')}</div>`:'';
+const scores=()=>S.round?`<div class="score">${[...S.pl].sort((a,b)=>b.s-a.s).map(p=>`<span>${esc(p.n)}<b>${p.s}</b></span>`).join('')}</div>`:'';
 const spyNames=()=>S.spy.map(i=>esc(S.pl[i].n)).join(' و ');
+const hostBox=b=>`<details class="host" id="hb"${HO?' open':''}><summary>تحكم الهوست</summary><div class="acts">${b}</div></details>`;let HO=false;
+document.addEventListener('toggle',e=>{if(e.target.id==='hb')HO=e.target.open},true);
+const FIN='<button class="bad" data-act="finish" data-sure>إنهاء اللعبة وإعلان الفايز</button>',SWAP='<button data-act="swap">كلمة غيرها، ونوزع من جديد</button>';
 const V={
   setup:()=>`<h2>مين بيلعب؟</h2>
     ${S.pl.map((p,i)=>`<div class="row"><input id="p${i}" data-pl="${i}" value="${esc(p.n)}" maxlength="18" aria-label="اسم اللاعب ${i+1}">${S.pl.length>3?`<button class="x" data-act="rm" data-i="${i}" aria-label="حذف">×</button>`:''}</div>`).join('')}
     ${S.pl.length<12?'<button data-act="add">+ إضافة لاعب</button>':''}
     ${seg('cat','الكاتيقوري',['عشوائي',...CATS],v=>v)}
     ${seg('spies','عدد الدخلاء',[1,2],v=>v)}
+    ${seg('rounds','كم جولة؟',[3,5,8,10,15],v=>v)}
     ${seg('min','وقت النقاش',[3,5,8],v=>v+' دقايق')}
     <div class="how">كل واحد ياخذ الجوال بدوره ويشوف كلمته بالسر. الكل عنده نفس الكلمة إلا الدخيل، اللي ما يعرفها. بعدين تسألون بعض أسئلة عن الكلمة بدون ما تقولونها، والدخيل يحاول يمثل إنه يعرف. لما يخلص الوقت تصوتون على الدخيل.<br>إذا كشفتوه وما عرف الكلمة: كل واحد منكم +1. إذا ما كشفتوه أو عرف الكلمة: الدخيل +3.</div>
-    ${scores()}
-    <button class="pri big" data-act="start">ابدأ</button>${S.round?'<div class="acts"><button data-act="reset">صفّر النقاط</button></div>':''}`,
-  deal:()=>{const i=S.k,p=S.pl[i];return `<div class="meta">الجولة ${S.round} · اللاعب ${i+1} من ${S.pl.length}</div><h2>الجوال عند ${esc(p.n)}</h2>
+    <button class="pri big" data-act="start">ابدأ</button>`,
+  deal:()=>{const i=S.k,p=S.pl[i];return `<div class="meta">الجولة ${S.round} من ${S.cfg.rounds} · اللاعب ${i+1} من ${S.pl.length}</div><h2>الجوال عند ${esc(p.n)}</h2>
     ${S.shown?(isSpy(i)?`<div class="card spy"><small>الكاتيقوري: ${esc(S.cat)}</small><div class="w">أنت الدخيل</div><small>ما تعرف الكلمة. حاول تعرفها من أسئلتهم وخلك طبيعي.</small></div>`
       :`<div class="card"><small>الكاتيقوري: ${esc(S.cat)}</small><div class="w">${esc(S.word)}</div><small>لا تقولها، وانتبه لا أحد يشوف الشاشة</small></div>`)
-      :`<div class="card cover"><div class="w" style="color:#fff">كلمتك</div><small>تأكد إن الجوال عندك لحالك</small></div>`}
-    ${S.shown?`<button class="pri big" data-act="hide">خلاص، خبّها وعط الجوال للي بعدك</button>`:`<button class="pri big" data-act="show">أنا ${esc(p.n)}، ورّني</button>`}`},
-  talk:()=>`<div class="meta">الجولة ${S.round} · الكاتيقوري: ${esc(S.cat)}</div><h2>وقت الأسئلة</h2>
+      :`<div class="card cover"><div class="w" style="color:var(--ink)">كلمتك</div><small>تأكد إن الجوال عندك لحالك</small></div>`}
+    ${S.shown?`<button class="pri big" data-act="hide">خلاص، خبّها وعط الجوال للي بعدك</button>`:`<button class="pri big" data-act="show">أنا ${esc(p.n)}، ورّني</button>`}${S.shown?'':hostBox(SWAP+FIN)}`},
+  talk:()=>`<div class="meta">الجولة ${S.round} من ${S.cfg.rounds} · الكاتيقوري: ${esc(S.cat)}</div><h2>وقت الأسئلة</h2>
     <p>يبدأ <b>${esc(S.pl[S.first].n)}</b>، يسأل أي واحد سؤال عن الكلمة، واللي انسأل يسأل غيره.</p>
     <div class="timer" id="tm">--:--</div>
-    <button class="pri big" data-act="vote">صوتوا الحين</button>`,
+    <button class="pri big" data-act="vote">صوتوا الحين</button>${hostBox(`<button data-act="cancel">إنهاء الجولة وكشف الدخيل بدون نقاط</button>${SWAP}${FIN}`)}`,
   vote:()=>`<h2>مين الدخيل؟</h2><p>اتفقوا على واحد واضغطوا اسمه${S.spy.length>1?' (يكفي تكشفون واحد من الدخلاء)':''}.</p>
     <div class="pl">${S.pl.map((p,i)=>`<button data-act="pick" data-i="${i}">${esc(p.n)}</button>`).join('')}</div>`,
   guess:()=>`<div class="res"><div class="meta">صح!</div><div class="w">${esc(S.pl[S.vote].n)} دخيل</div></div>
@@ -115,10 +86,11 @@ const V={
     <div class="acts"><button class="pri" data-act="guessed" data-ok="1">عرفها، الدخيل فاز</button><button data-act="guessed" data-ok="0">ما عرفها، فزنا</button></div>`,
   lost:()=>`<div class="res"><div class="meta">غلط</div><div class="w">${esc(S.pl[S.vote].n)} مو دخيل</div></div>
     <button class="pri big" data-act="lostShow">اكشف الدخيل</button>`,
-  result:()=>`<div class="res"><div class="meta">${S.gok===false?'كشفتوه وما عرف الكلمة':'الدخيل فاز'}</div>
+  result:()=>`<div class="res"><div class="meta">${S.off?'انتهت بدون نقاط':S.gok===false?'كشفتوه وما عرف الكلمة':'الدخيل فاز'}</div>
     <div class="w">الدخيل: ${spyNames()}</div><p>الكلمة كانت: <b>${esc(S.word)}</b></p></div>
     ${scores()}
-    <button class="pri big" data-act="next">جولة جديدة</button><div class="acts"><button data-act="setup">تغيير اللاعبين أو الإعدادات</button></div>`
+    ${S.round>=S.cfg.rounds?'<button class="pri big" data-act="finish">النتيجة النهائية</button>':`<button class="pri big" data-act="next">الجولة الجاية</button>${hostBox(FIN)}`}`,
+  end:()=>{const m=Math.max(...S.pl.map(p=>p.s)),w=S.pl.filter(p=>p.s===m);return `<div class="res"><div class="meta">${m?(w.length>1?'تعادل':'الفايز'):'خلصت اللعبة'}</div>${m?`<div class="w" style="color:var(--c)">${w.map(p=>esc(p.n)).join(' و ')}</div>`:''}</div>${scores()}<button class="pri big" data-act="start">لعبة جديدة بنفس اللاعبين</button><div class="acts"><button data-act="setup">تغيير اللاعبين أو الإعدادات</button></div>`}
 };
 function draw(){clearInterval(tmr);$('app').innerHTML=V[S.v]();
   if(S.v==='talk'){const t=$('tm');const tick=()=>{const l=Math.max(0,S.end-Date.now());const m=Math.floor(l/60000),s=Math.floor(l/1000)%60;t.textContent=m+':'+String(s).padStart(2,'0');if(l<=0){clearInterval(tmr);t.textContent='خلص الوقت'}};tick();tmr=setInterval(tick,500)}}

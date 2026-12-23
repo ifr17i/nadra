@@ -50,11 +50,12 @@ const unmarkU=t=>{delete U[t];saveU()};
 }catch(e){}})();
 const COL=['var(--t0)','var(--t1)','var(--t2)','var(--t3)'];
 
-const def=()=>({v:'home',teams:[{n:'الفريق الأحمر',s:0},{n:'الفريق الأزرق',s:0}],cfg:{mode:'turn',rounds:6,t:0,sp:60,mx:3},ri:0,cat:null,li:null,got:{},used:[],cur:0,x:[],out:[],msg:null,note:'',end:0,done:[],cc:{},played:[]});
+const def=()=>({v:'home',teams:[{n:'الفريق الأحمر',s:0},{n:'الفريق الأزرق',s:0}],cfg:{mode:'turn',rounds:5,t:0,sp:60,mx:3},ri:0,cat:null,li:null,got:{},used:[],cur:0,x:[],out:[],msg:null,note:'',end:0,done:[],cc:{},played:[]});
 let S=def(),hist=[],tmr;
 const CAT=()=>CATS.find(c=>c.id===S.cat)||CATS[0];
 const L=()=>CAT().lists[S.li]||CAT().lists[0];
 const N=()=>L().slots.length;
+const FIN='<button class="bad" data-act="finish" data-sure>إنهاء اللعبة وإعلان الفايز</button>';
 const pts=r=>ptsN(r,N());
 const push=()=>{hist.push(JSON.stringify(S));if(hist.length>40)hist.shift()};
 const freshIn=c=>c.lists.filter(l=>!U[l.t]).length;
@@ -121,6 +122,9 @@ const acts={
   undo(){if(hist.length){S=JSON.parse(hist.pop());S.end=0}},
   stop(){push();endRound()},
   next(){S.done.push({c:CAT().name,t:L().t});S.ri++;S.v=S.ri>=S.cfg.rounds?'end':'cat'},
+  // قائمة غيرها: نلغي نقاط الجولة ونسحب قائمة جديدة من نفس الكاتيقوري
+  swap(){if(!S.pre)return;const t=L().t,id=S.cat,p=JSON.parse(S.pre);S=p;S.played=(S.played||[]).concat(t);pickCat(id)},
+  setup(){S.v='setup'},finish(){S.v='end';hist=[]},
   reset(){U={};saveU()}
 };
 
@@ -129,15 +133,16 @@ const boardHtml=all=>`<div class="board">${L().slots.map((sl,r)=>{const g=S.got[
   if(g)return `<div class="slot got" style="background:${COL[g.t]}"><span class="r">${r+1}</span><span class="n">${esc(g.n)}</span><span class="p">+${pts(r)}</span></div>`;
   if(all){const left=[...new Set(sl.map(o=>o.n))].filter(n=>!S.used.includes(n));return `<div class="slot miss"><span class="r">${r+1}</span><span class="n">${esc(left.join(' / '))}</span><span class="p">${pts(r)}</span></div>`}
   return `<div class="slot"><span class="r">${r+1}</span><span class="n"></span><span class="p">${pts(r)}</span></div>`}).join('')}</div>`;
+const hostBox=b=>`<details class="host" id="hb"${HO?' open':''}><summary>تحكم الهوست</summary><div class="acts">${b}</div></details>`;let HO=false;
+document.addEventListener('toggle',e=>{if(e.target.id==='hb')HO=e.target.open},true);
 const V={
-  home:()=>`<div class="hero"><div class="pod big" aria-hidden="true"><i style="height:60px;background:#f5fbf3">3</i><i style="height:96px;background:#ffd23f">1</i><i style="height:78px;background:#ff9f6e">2</i></div>
-    <h2>خمّنوا القائمة</h2><p>كل جولة فيها قائمة، والفرق تتسابق تكشف خاناتها. كل ما كانت الخانة أصعب، نقاطها أكثر.</p></div>
+  home:()=>`<h2>خمّنوا القائمة</h2><p>كل جولة تختارون كاتيقوري وتطلع لكم قائمة، والفرق تتسابق تكشف خاناتها. كل ما كانت الخانة أصعب زادت نقاطها.</p>
     <button class="pri big" data-act="newgame">لعبة جديدة</button>
-    <h3>الكاتيقوريات (${CATS.length})</h3><div class="chips">${CATS.map(c=>`<span>${esc(c.name)} · ${c.lists.length}</span>`).join('')}</div>`,
+    <h3>${CATS.length} كاتيقوري</h3><div class="tags">${CATS.map(c=>`<span>${esc(c.name)}</span>`).join('')}</div>`,
   setup:()=>`<h2>جهزوا الفرق</h2>
     ${S.teams.map((t,i)=>`<div class="row"><span class="sw" style="background:${COL[i]}"></span><input id="t${i}" data-team="${i}" value="${esc(t.n)}" maxlength="20" aria-label="اسم الفريق ${i+1}">${S.teams.length>2?`<button class="x" data-act="rm" data-i="${i}" aria-label="حذف الفريق">×</button>`:''}</div>`).join('')}
     ${S.teams.length<4?'<button data-act="add">+ إضافة فريق</button>':''}
-    ${seg('rounds','عدد الجولات',[3,5,8,10,15],v=>v)}
+    ${seg('rounds','كم جولة؟',[3,5,8,10,15],v=>v)}
     ${seg('mode','الطور',['turn','speed'],v=>v==='turn'?'بالدور':'سرعة')}
     <p class="meta" style="margin-top:6px">${S.cfg.mode==='turn'?`الفرق تجاوب بالتناوب على نفس القائمة، وكل فريق له ${MX()} أخطاء بكل جولة.`:'كل جولة لفريق واحد، يجاوب أكثر شي يقدر عليه قبل ما يخلص الوقت.'}</p>
     ${S.cfg.mode==='turn'?seg('mx','عدد الأخطاء لكل فريق بالجولة',[1,2,3,5],v=>v):''}
@@ -145,16 +150,17 @@ const V={
     <button class="pri big" data-act="start">التالي: اختيار الكاتيقوري</button><div class="acts"><button data-act="home">رجوع</button></div>`,
   cat:()=>`<div class="meta">الجولة ${S.ri+1} من ${S.cfg.rounds}${S.cfg.mode==='speed'?` · دور ${esc(S.teams[S.ri%S.teams.length].n)}`:''}</div><h2>اختاروا الكاتيقوري</h2>
     <div class="cats">${CATS.map(c=>{const f=freshIn(c);return `<button class="catb" data-act="cat" data-id="${c.id}"><b>${esc(c.name)}</b><small>الجاية: ${LVN[target(c.id)]} · ${f?`${f} قائمة جديدة`:'بتتعاد'}</small></button>`}).join('')}</div>
-    ${S.ri===0?'':`<div class="acts"><button data-act="home">إنهاء اللعبة</button></div>`}
+    ${S.ri===0?'<div class="acts"><button data-act="setup">رجوع للإعدادات</button></div>':`<div class="acts">${FIN}</div>`}
     <p class="meta" style="margin-top:14px">القوائم اللي انلعبت ما تتكرر لين تخلص كل قوائم الكاتيقوري. <button data-act="reset">رجّع كل القوائم</button></p>`,
-  play:()=>{const t=S.teams[S.cur],sp=S.cfg.mode==='speed',dur=sp?S.cfg.sp:S.cfg.t;return `<div class="acts" style="margin:0 0 8px"><button data-act="back">→ رجوع وتغيير الكاتيقوري${Object.keys(S.got).length?' (تنلغى نقاط هالجولة)':''}</button></div>${S.note?`<div class="msg info">${esc(S.note)}</div>`:''}
+  play:()=>{const t=S.teams[S.cur],sp=S.cfg.mode==='speed',dur=sp?S.cfg.sp:S.cfg.t;return `${S.note?`<div class="msg info">${esc(S.note)}</div>`:''}
     <div class="meta">الجولة ${S.ri+1} من ${S.cfg.rounds} · ${esc(CAT().name)} · قائمة ${LVN[L().lv]} · ${Object.keys(S.got).length} من ${N()}</div><h2>${esc(L().t)}</h2>
     <div class="turn">الدور على <b style="background:${COL[S.cur]}">${esc(t.n)}</b>${sp?'':`<span class="str" aria-label="الأخطاء">${'✕'.repeat(S.x[S.cur])}</span><span class="meta">باقي له ${MX()-S.x[S.cur]} من ${MX()}</span>`}</div>
     ${dur?'<div class="timer" id="tb"><i></i></div><div class="meta" id="tl"></div>':''}
     <form id="f"><input id="ans" autocomplete="off" placeholder="اكتب جوابك" aria-label="الجواب"><button class="pri">تأكيد</button></form>
     ${S.msg?`<div class="msg ${S.msg.k}">${esc(S.msg.t)}</div>`:''}
     <div class="acts">${sp?'':'<button data-act="pass">عدّي الدور</button>'}<button data-act="stop">إنهاء الجولة وكشف القائمة</button>${hist.length?'<button data-act="undo">تراجع</button>':''}</div>
-    ${boardHtml(false)}`},
+    ${boardHtml(false)}
+    ${hostBox(`<button data-act="swap">قائمة غيرها بنفس الكاتيقوري</button><button data-act="back">تغيير الكاتيقوري</button>${FIN}`)}${Object.keys(S.got).length?'<p class="meta" style="margin-top:10px">تغيير القائمة أو الكاتيقوري يلغي نقاط هالجولة.</p>':''}`},
   round:()=>{const won=S.teams.map((t,i)=>({n:t.n,i,p:Object.entries(S.got).filter(([,g])=>g.t===i).reduce((a,[r])=>a+pts(+r),0)}));
     return `<div class="meta">نهاية الجولة ${S.ri+1} من ${S.cfg.rounds} · ${esc(CAT().name)}</div><h2>${esc(L().t)}</h2>
     <div class="acts">${won.map(w=>`<span class="chip" style="background:${COL[w.i]}">${esc(w.n)} <b>+${w.p}</b></span>`).join('')}</div>

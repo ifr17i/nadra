@@ -1,83 +1,27 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" style="--c:#7ea88f">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1a1816">
 <title>توب 10</title>
-<meta name="claude:search" content="لعبة جماعية بالعربي على جوال واحد: الفرق تختار كاتيقوري كل جولة (دوري إنجليزي، دوري الأبطال، دول، ألعاب، أنمي، مصارعة، باب الحارة وغيرها) وتخمّن خانات القائمة، وكل ما كانت الخانة أصعب كانت نقاطها أكثر، والنقاط تتجمع طول اللعبة. فيها طور بالدور مع ثلاث أخطاء لكل فريق، وطور سرعة بوقت محدد. لوحة عشر خانات على أرضية ملعب.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../ui/ui.css">
 <style>
-:root{color-scheme:light dark;--g:light-dark(#1f7442,#0c3520);--g2:light-dark(#257f4a,#0f3d25);--card:light-dark(#fbfdf7,#123824);--ink:light-dark(#0f2418,#eef6ee);--mut:light-dark(#4b6656,#a9c6b3);--line:light-dark(#dfe8dc,#24533a);--chalk:#f5fbf3;--acc:#ffd23f;--deep:light-dark(#0f3d24,#08261a);--red:#e5483a;--t0:#e5483a;--t1:#2f6fdf;--t2:#d98a00;--t3:#7b3fc4}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background-color:var(--g);background-image:repeating-linear-gradient(90deg,var(--g) 0 70px,var(--g2) 70px 140px);color:var(--ink);font:17px/1.55 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
-.band{padding-block:clamp(14px,3vw,30px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
-header,main{max-width:760px;margin:auto}
-header{color:var(--chalk);padding-bottom:0!important;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-h1{font:400 clamp(40px,7vw,52px)/1.05 Lalezar,sans-serif;margin:0}
-.pod{display:flex;align-items:flex-end;gap:4px}
-.pod i{display:grid;place-items:center;width:26px;border-radius:5px;font:400 16px/1 Lalezar,sans-serif;color:#1d1600;font-style:normal}
-.scores{display:flex;flex-wrap:wrap;gap:8px;margin-inline-start:auto}
-.chip{border-radius:999px;padding:5px 14px;display:flex;gap:10px;align-items:baseline;color:#fff;border:3px solid transparent;font-weight:600}
-.chip b{font:400 22px/1 Lalezar,sans-serif}
-.chip.on{border-color:var(--acc);box-shadow:0 0 0 2px rgba(0,0,0,.2)}
-.chip.out{opacity:.5}
-#app{background:var(--card);border-radius:22px;padding:clamp(18px,4vw,32px);box-shadow:0 10px 0 rgba(0,0,0,.18),0 30px 60px rgba(0,0,0,.25);border:3px solid var(--chalk)}
-h2{font:400 clamp(26px,5vw,36px)/1.15 Lalezar,sans-serif;margin:0 0 10px}
-h3{margin:20px 0 8px;font-size:17px}
-p{margin:0 0 10px}
-.meta{color:var(--mut);font-size:15px}
-input{font:inherit;font-size:19px;width:100%;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:light-dark(#fff,#0c2a1a);color:var(--ink);min-height:52px}
-input:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-button{font:inherit;font-weight:700;min-height:48px;padding:10px 18px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
-.pri{background:var(--deep);color:var(--acc);border-color:var(--deep);font-size:19px}
-.big{width:100%;min-height:58px;margin-top:18px;font-size:21px}
-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:12px}
-.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
-.row{display:flex;gap:8px;margin-bottom:8px;align-items:center}
-.sw{width:14px;height:44px;border-radius:6px;flex:none}
-.x{width:52px;flex:none;font-size:22px;padding:0}
-.seg{display:flex;flex-wrap:wrap;gap:8px}
-.seg button[aria-pressed=true]{background:var(--deep);color:var(--acc);border-color:var(--deep)}
-.how{background:light-dark(#eef5ea,#0d2d1c);border-radius:14px;padding:14px 16px;margin-top:20px;font-size:15.5px}
-.board{display:grid;gap:6px;margin:12px 0}
-.slot{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:46px;border-radius:12px;background:light-dark(#e9f1e5,#0b2a1a);padding:4px 12px 4px 6px}
-.slot .r{display:grid;place-items:center;width:36px;height:36px;border-radius:9px;background:var(--deep);color:var(--acc);font:400 20px/1 Lalezar,sans-serif}
-.slot .n{font-weight:700}
-.slot .p{font:400 18px/1 Lalezar,sans-serif;color:var(--mut)}
-.slot.got{color:#fff}
-.slot.got .p{color:#fff}
-.slot.miss{background:light-dark(#fff,#0e3220);border:2px dashed var(--line)}
-.slot.miss .n{color:var(--mut);font-weight:600}
-.turn{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}
-.turn b{color:#fff;padding:3px 12px;border-radius:8px}
-.str{letter-spacing:4px;font-weight:700;color:var(--red)}
-.msg{border-radius:10px;padding:8px 12px;margin-top:10px;font-weight:600}
-.msg.ok{background:#d7f5df;color:#0d5a2a}.msg.no{background:#ffe3df;color:#7a1408}.msg.info{background:#fff4cc;color:#4a3a00}
-.timer{height:10px;border-radius:99px;background:light-dark(#e6eee3,#0b2618);overflow:hidden;margin-top:10px}
-.timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--acc),#7bd88f)}
-.timer.low i{background:var(--red)}
-.win{text-align:center}.win .w{font:400 44px/1.1 Lalezar,sans-serif}
-.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
-.catb{display:grid;gap:4px;text-align:start;min-height:84px;padding:14px;border-radius:16px;background:light-dark(#eef5ea,#0d2d1c);border:2px solid var(--line)}
-.catb b{font:400 22px/1.15 Lalezar,sans-serif;color:var(--ink)}.catb small{color:var(--mut);font-weight:600}
-.catb:hover{border-color:var(--deep)}
-.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{background:light-dark(#eef5ea,#0d2d1c);padding:4px 12px;border-radius:99px;font-size:15px}
-.hero{text-align:center}.hero p{max-width:46ch;margin:0 auto 6px}
-.pod.big{justify-content:center;margin:4px 0 12px}.pod.big i{width:48px;font-size:26px;border-radius:9px}
-footer{text-align:center;color:var(--chalk);opacity:.8;font-size:14px;padding:10px 16px 30px}
-@media(max-width:520px){form{grid-template-columns:1fr}}
+.board{display:grid;gap:7px;margin:18px 0 0}.slot{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:12px;min-height:50px;border-radius:14px;background:var(--s2);padding:5px 14px 5px 6px}
+.slot .r{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--bg);color:var(--c);font-weight:800}.slot .n{font-weight:600;overflow-wrap:anywhere}.slot .p{font-weight:600;color:var(--mut)}
+.slot.got,.slot.got .p{color:var(--dk)}.slot.got .r{background:rgba(26,24,22,.85);color:var(--ink)}.slot.miss{background:transparent;box-shadow:inset 0 0 0 1px var(--s3)}.slot.miss .n{color:var(--mut)}
+.timer{height:6px;border-radius:9px;background:var(--s2);overflow:hidden;margin-top:12px}.timer i{display:block;height:100%;width:100%;background:var(--c)}.timer.low i{background:var(--no)}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px;margin-top:14px}.catb{display:grid;gap:4px;align-content:center;text-align:start;min-height:86px;border-radius:18px}.catb b{font-weight:800;font-size:17px;line-height:1.45}.catb small{color:var(--mut);font-weight:400;font-size:13px}
+.tags{display:flex;flex-wrap:wrap;gap:8px}.tags span{background:var(--s2);padding:6px 13px;border-radius:12px;font-size:14px}
 </style>
 </head>
 <body>
-<header class="band">
-  <div class="pod" aria-hidden="true"><i style="height:30px;background:#f5fbf3">3</i><i style="height:46px;background:#ffd23f">1</i><i style="height:38px;background:#ff9f6e">2</i></div>
-  <h1>توب 10</h1>
-  <div class="scores" id="sc"></div>
-</header>
-<main class="band"><section id="app" aria-live="polite"></section></main>
-<footer>النقاط تتجمع طول اللعبة حتى لو غيرتوا الكاتيقوري · <a href="../games/" style="color:inherit">كل الألعاب</a></footer>
+<div class="shell">
+<header class="head"><span class="art" id="art"></span><h1>توب 10</h1><a href="../jawal/">كل الألعاب</a></header>
+<div class="scores" id="sc"></div>
+<main id="app" aria-live="polite"></main>
+</div>
+<script src="../ui/ui.js"></script>
+<script src="../ui/art.js"></script>
+<script>document.getElementById('art').innerHTML=ART.top10[1]</script>
 <script src="data.js"></script>
 <script src="game.js"></script>
 </body>
