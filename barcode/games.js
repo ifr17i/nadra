@@ -194,7 +194,7 @@ know:{name:'تعرفني؟',min:3,desc:'كل جولة على واحد منكم: 
 tel:{name:'تلفون خربان',min:3,one:1,desc:'اكتب جملة، واللي بعدك يرسمها، واللي بعده يخمن الرسمة، وهكذا. وبالنهاية تشوفون وش صار بجملتك.',
   // كل لاعب يبدأ دفتر، والدفاتر تدور: جملة، رسمة، تخمين… لين يخلص الدور
   round(g){const o=shuffle(g.A),n=o.length;g.d={o,S:Math.min(7,n%2?n:n-1),s:-1,bk:o.map(()=>[]),lk:{},b:0,i:1,ok:{}};this.step(g)},
-  step(g){const d=g.d;d.s++;if(d.s>=d.S)return E.phase('show');E.phase('s'+d.s,d.s%2?90:d.s?45:60,g.A)},
+  step(g){const d=g.d;d.s++;if(d.s>=d.S)return E.phase('show');E.phase('s'+d.s,d.s%2?180:d.s?60:75,g.A)},
   at(g,p){return(g.d.o.indexOf(p)+g.d.s)%g.d.o.length},
   timeout(g){const d=g.d;if(g.ph==='show')return;d.o.forEach(p=>{const b=d.bk[this.at(g,p)];if(!b[d.s])b[d.s]=d.s%2?{p,s:[]}:{p,t:d.s?'ما عرفتها':shuffle(D.tel)[0]}});this.step(g)},
   act(g,p,a){const d=g.d;
