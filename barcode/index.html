@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1a1816">
 <link rel="manifest" href="../icons/barcode.json"><link rel="apple-touch-icon" href="../icons/barcode-180.png"><link rel="icon" href="../icons/barcode-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="لمّة"><meta name="apple-mobile-web-app-status-bar-style" content="black">
-<title>لمّة: ألعاب بالباركود</title>
+<title>لمّة</title>
 <link rel="stylesheet" href="../ui/ui.css">
 <style>
 .wrap{max-width:780px;margin:auto;padding:12px max(4vw,16px) 40px}.wrap.bar{padding-bottom:120px}.wrap.home{max-width:1080px}
@@ -70,6 +70,10 @@ input[type=range]{padding:0;border:0;background:none;min-height:56px;max-width:4
 .seqn{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--bg);color:var(--mut);margin-inline-end:12px;font-weight:800;font-size:15px}.opts .on{background:var(--c);color:var(--dk)}.opts .on .seqn{color:var(--c)}
 .book{display:grid;gap:12px}.book figure{margin:0;background:var(--s1);border-radius:22px;padding:14px}.book figcaption{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);margin-bottom:8px}.book figcaption svg{width:30px;height:30px}.book figcaption b{margin-inline-start:auto;color:var(--c)}.book .t{font-size:clamp(19px,5vw,25px);font-weight:800;line-height:1.6;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:no-preference){#m.an>*{animation:in .22s ease-out}@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}
+.opts .rt{background:var(--ok);border-color:var(--ok);color:var(--dk);opacity:1}.opts .wr{background:var(--no);border-color:var(--no);color:var(--dk);opacity:1}.opts .me2{border-color:var(--c);opacity:1;outline:2px solid var(--c)}
+.ihj{grid-template-columns:auto minmax(0,1fr);align-items:center}.ihj label{font-weight:600}.ihj .wide{grid-column:1/-1}
+.anss{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.ans{display:flex;align-items:center;gap:8px;text-align:start;padding:8px 10px;background:var(--s1)}.ans:disabled{opacity:1}.ans svg{width:32px;height:32px;flex:none}.ans span{flex:1;overflow-wrap:anywhere}.ans b{display:block;line-height:1.4}.ans small{display:block;font-weight:400;font-size:12.5px;color:var(--mut)}.ans i{font-style:normal;font-weight:800;color:var(--c)}.ans.cut b{text-decoration:line-through;opacity:.55}.ans.on{border-color:var(--no);outline:2px solid var(--no)}
+.wrap.home #top:empty,.wrap.home #top:not(:has(*)){min-height:0}.wrap .mh{margin-top:max(4px,env(safe-area-inset-top,0px))}
 </style>
 </head>
 <body>
@@ -86,13 +90,14 @@ input[type=range]{padding:0;border:0;background:none;min-height:56px;max-width:4
 <script src="more2.js?v=2"></script>
 <script src="more3.js?v=2"></script>
 <script src="more4.js?v=2"></script>
+<script src="more5.js?v=1"></script>
 <script src="nadra.js?v=2"></script>
 <script src="../top10/data.js"></script>
 <script src="../top10/more.js"></script>
 <script src="race.js?v=2"></script>
-<script src="games.js?v=8"></script>
-<script src="net.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="games.js?v=9"></script>
+<script src="net.js?v=9"></script>
+<script src="app.js?v=9"></script>
 <script src="../ui/live.js"></script>
 </body>
 </html>

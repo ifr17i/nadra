@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" style="--c:#c48f6a">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1a1816">
+<link rel="manifest" href="../icons/jawal.json"><link rel="apple-touch-icon" href="../icons/jawal-180.png"><link rel="icon" href="../icons/jawal-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="لفّة"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>راس براس</title>
+<link rel="stylesheet" href="../ui/ui.css">
+<style>
+.duel{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;grid-template-rows:1fr auto 1fr;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);user-select:none;-webkit-user-select:none;touch-action:none;overflow:hidden}
+.sd{display:grid;align-content:center;gap:10px;padding:10px 16px;text-align:center;background:color-mix(in srgb,var(--k) 16%,var(--bg))}.sd.up{transform:rotate(180deg)}
+.sd h2{font-size:clamp(20px,5.6vw,28px)}.sd .op{display:grid;gap:8px;max-width:520px;width:100%;margin:auto}.sd .op button{min-height:clamp(50px,8vh,74px);font-size:19px;padding:4px 12px;touch-action:none;background:var(--s1)}
+.sd .op .rt{background:var(--ok);border-color:var(--ok);color:var(--dk);opacity:1}.sd .op .wr{background:var(--no);border-color:var(--no);color:var(--dk);opacity:1}
+.sd p{margin:0;min-height:1.7em;font-weight:600}.sd .cnt{font-size:84px;font-weight:800;line-height:1.2;color:var(--k)}
+.mid{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 14px;background:var(--s2)}.mid b{font-size:24px;font-weight:800}.mid span{display:flex;gap:9px;align-items:center;font-weight:600;flex:1;overflow:hidden;white-space:nowrap}.mid span:last-child{justify-content:flex-end}.mid button{min-height:44px;padding:4px 14px;font-size:14px}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;text-align:center;font-size:clamp(20px,6vw,28px);font-weight:800;margin:18px 0}.vs div{background:var(--bg);border-radius:18px;padding:18px 8px;overflow-wrap:anywhere}
+@media(orientation:landscape) and (max-height:480px){.sd h2{font-size:17px}.sd .op{grid-template-columns:repeat(3,1fr)}.sd{gap:4px;padding:4px 14px}.sd .cnt{font-size:44px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="head"><span class="art" id="art"></span><h1>راس براس</h1><a href="../jawal/">كل الألعاب</a></header>
+<div class="scores" id="sc"></div>
+<main id="app" aria-live="polite"></main>
+</div>
+<script src="../ui/ui.js"></script>
+<script src="../ui/art.js"></script>
+<script>document.getElementById('art').innerHTML=ART.ras[1]</script>
+<script src="../ui/kit.js"></script>
+<script src="data.js"></script>
+<script>
+{
+const {esc,take,shuffle}=Kit;let S,tk=0,tm=0,lastP=0;const KC=['var(--t0)','var(--t1)'];const R=n=>Math.floor(Math.random()*n);
+const nmP=i=>esc(S.pl[S.d[i]].n),total=()=>Math.max(S.cfg.rounds,S.pl.length-1);
+// حسبة سريعة تتولد لحالها، سؤال من كل أربعة تقريبًا
+const math=()=>{const t=R(3),a=2+R(t===2?8:18),b=2+R(t===2?8:12),x=Math.max(a,b),y=Math.min(a,b),r=t===0?a+b:t===1?x-y:a*b,q=t===0?`${a} + ${b}`:t===1?`${x} − ${y}`:`${a} × ${b}`;const o=new Set([r]);while(o.size<3)o.add(Math.max(0,r+[-10,-3,-2,-1,1,2,3,10][R(8)]));return['كم '+q+'؟',...[...o].map(String)]};
+const RK=RAS.map(x=>x[0]),ask=()=>{const q=R(4)?RAS[RK.indexOf(take('ras',RK)[0])]:math();S.q={t:q[0],a:q[1],o:shuffle(q.slice(1))};S.pk=[null,null];S.w=null;S.ph='go'};
+const later=(ms,f)=>{const id=++tk;clearTimeout(tm);tm=setTimeout(()=>{if(id===tk&&S.v==='duel'){f();Kit.draw()}},ms)};
+const go=()=>{ask();Kit.beep(900,.07);later(10000,()=>close(null))};
+const close=w=>{S.ph='res';S.w=w;if(w!=null){S.sc[w]++;Kit.beep(880,.12)}else Kit.beep(240,.2);later(w!=null?1300:1900,()=>{if(w!=null&&S.sc[w]>=S.cfg.to)won(w);else go()})};
+const won=w=>{S.win=w;const W=S.d[w];S.pl[W].s++;S.st=S.last===W?S.st+1:1;S.last=W;S.k++;S.v='won'};
+const count=n=>{S.ph='cnt';S.n=n;Kit.beep(560,.06);later(700,()=>n>1?count(n-1):go())};
+const tap=(p,i)=>{if(S.v!=='duel'||S.ph!=='go'||S.pk[p]!=null||!S.q.o[i])return false;S.pk[p]=i;if(S.q.o[i]===S.q.a)close(p);else{Kit.beep(220,.12);if(S.pk[1-p]!=null)close(null)}};
+// الفايز يبقى والخسران يروح آخر الدور. ثلاث انتصارات ورا بعض والفايز يرتاح
+const nextPair=()=>{const W=S.d[S.win],L=S.d[1-S.win];S.qz.push(L);if(S.st>=3&&S.pl.length>2){S.qz.push(W);S.st=0;S.last=null;S.d=[S.qz.shift(),S.qz.shift()]}else S.d=[W,S.qz.shift()];S.sc=[0,0]};
+// اللمس مباشر عشان لو ضغطوا الاثنين بنفس اللحظة تنحسب الأولى
+document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('[data-act=tp]');if(!b||!S)return;e.preventDefault();lastP=Date.now();if(tap(+b.dataset.p,+b.dataset.i)!==false)Kit.draw()});
+const side=p=>{const up=p?'':' up',r=S.ph==='res';return`<div class="sd${up}" style="--k:${KC[p]}">${S.ph==='cnt'?`<h2>${nmP(p)}</h2><div class="cnt">${S.n}</div>`:`<h2>${esc(S.q.t)}</h2><div class="op">${S.q.o.map((t,i)=>`<button data-act="tp" data-p="${p}" data-i="${i}" class="${r&&t===S.q.a?'rt':S.pk[p]===i&&t!==S.q.a?'wr':''}"${r||S.pk[p]!=null?' disabled':''}>${esc(t)}</button>`).join('')}</div><p>${r?(S.w===p?'لك النقطة!':S.w==null?(S.pk[0]==null&&S.pk[1]==null?'خلص الوقت':'ما أحد جابها'):'راحت عليك'):S.pk[p]!=null?'غلط، انتظر':''}</p>`}</div>`};
+Kit.run({id:'ras',min:2,max:12,cfg:{to:5,rounds:5},set:s=>{S=s;if(S.v==='duel'){clearTimeout(tm);tk++;S.v='ready'}},
+begin(){const o=shuffle(S.pl.map((_,i)=>i));S.d=[o.shift(),o.shift()];S.qz=o;S.k=0;S.st=0;S.last=null;S.sc=[0,0];S.v='ready'},timeup(){},
+acts:{start(){S.v='duel';count(3)},tp(e){if(Date.now()-lastP<700)return false;return tap(+e.dataset.p,+e.dataset.i)},
+  quit(){tk++;clearTimeout(tm);S.v='ready'},
+  skipd(){S.qz.push(S.d[1]);S.d[1]=S.qz.shift();S.sc=[0,0]},
+  next(){if(S.k>=total()){S.v='end';return}nextPair();S.v='ready'}},
+V:{
+setup:()=>`<h2>راس براس</h2>${Kit.names('اللاعبين')}${Kit.seg('to','الفوز بكم نقطة؟',[3,5,7,10])}${Kit.seg('rounds','كم مواجهة؟',Kit.ROUNDS)}
+  <div class="how">حطوا الجوال على الطاولة بينكم، وكل واحد يقعد من جهة. يطلع نفس السؤال للاثنين، وأول ضغطة صح تاخذ النقطة. لو غلطت توقف لين السؤال الجاي. الفايز يبقى ويجيه اللي بعده، وكل مواجهة يفوز فيها بنقطة.${S.pl.length-1>S.cfg.rounds?` عددكم كبير، فبتصير ${S.pl.length-1} مواجهات عشان الكل يلعب.`:''}</div><button class="pri big" data-act="begin">ابدأ</button>`,
+ready:()=>`<div class="meta">المواجهة ${S.k+1} من ${total()}</div><div class="vs"><div style="color:${KC[0]}">${nmP(0)}</div>ضد<div style="color:${KC[1]}">${nmP(1)}</div></div>${S.sc[0]+S.sc[1]?`<p>النتيجة ${S.sc[0]} - ${S.sc[1]}، وتكملون عليها.</p>`:''}<p>حطوا الجوال بينكم على الطاولة. ${nmP(0)} من فوق و${nmP(1)} من تحت.</p><button class="pri big" data-act="start">${S.sc[0]+S.sc[1]?'كمّلوا':'جاهزين'}</button>${S.qz.length?`<p class="meta" style="margin-top:14px">بعدهم: ${S.qz.map(i=>esc(S.pl[i].n)).join('، ')}</p>`:''}${Kit.board()}${Kit.host(S.qz.length?`<button data-act="skipd">بدّل ${nmP(1)} باللي بعده</button>`:'')}`,
+duel:()=>`<div class="duel">${side(0)}<div class="mid"><span style="color:${KC[0]}"><b>${S.sc[0]}</b>${nmP(0)}</span><button data-act="quit">وقفة</button><span style="color:${KC[1]}">${nmP(1)}<b>${S.sc[1]}</b></span></div>${side(1)}</div>`,
+won:()=>`<div class="res"><div class="meta">${S.sc[0]} - ${S.sc[1]}</div><div class="w" style="color:${KC[S.win]}">${nmP(S.win)} كسبها!</div>${S.st>1?`<p>${S.st>=3&&S.pl.length>2?'ثلاث ورا بعض! يرتاح شوي ويرجع.':S.st+' ورا بعض.'}</p>`:''}</div>${Kit.board()}<button class="pri big" data-act="next">${S.k>=total()?'النتيجة النهائية':'المواجهة الجاية'}</button>${Kit.host('')}`
+}});
+}
+</script>
+<script src="../ui/live.js"></script>
+</body>
+</html>

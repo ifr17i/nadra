@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" style="--c:#a58fb0">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1a1816">
+<link rel="manifest" href="../icons/jawal.json"><link rel="apple-touch-icon" href="../icons/jawal-180.png"><link rel="icon" href="../icons/jawal-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="لفّة"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>ولا كلمة</title>
+<link rel="stylesheet" href="../ui/ui.css">
+<style>
+.word{background:var(--bg);border-radius:22px;padding:26px 14px;text-align:center;min-height:150px;display:grid;place-content:center}.word b{display:block;font-size:clamp(30px,8.6vw,48px);font-weight:800;line-height:1.45;color:var(--c)}
+.ct{display:flex;justify-content:center;font-weight:600;margin:0 0 8px}
+.tri{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:10px}.tri button{min-height:80px;font-size:19px}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="head"><span class="art" id="art"></span><h1>ولا كلمة</h1><a href="../jawal/">كل الألعاب</a></header>
+<div class="scores" id="sc"></div>
+<main id="app" aria-live="polite"></main>
+</div>
+<script src="../ui/ui.js"></script>
+<script src="../ui/art.js"></script>
+<script>document.getElementById('art').innerHTML=ART.wala[1]</script>
+<script src="../ui/kit.js"></script>
+<script src="data.js"></script>
+<script>
+{
+const {esc,take}=Kit;let S;const CT=Object.keys(WALA),ALL=CT.flatMap(c=>WALA[c].split('|').map(w=>c+':'+w));
+const on=()=>{const c=(S.cfg.cats||[]).filter(x=>CT.includes(x));return c.length?c:CT};
+const card=()=>{S.hid=0;S.card=take('wala',ALL.filter(x=>on().includes(x.split(':')[0])))[0]};
+const sum=()=>S.log.filter(l=>l.r==='ok').length,apply=()=>S.pl[S.turn].s=S.base+sum();
+const nx=()=>{S.k++;if(S.k>=S.cfg.rounds*S.pl.length){S.v='end';return}S.turn=S.k%S.pl.length;S.v='ready'};
+const who=()=>Kit.member(S,S.turn,Math.floor(S.k/S.pl.length));
+Kit.run({id:'wala',teams:true,min:2,max:4,cfg:{sec:90,rounds:3,cats:[]},set:s=>S=s,on:s=>s.turn,
+begin(){S.k=0;S.turn=0;S.v='ready'},timeup(){S.log.push({w:S.card,r:'sk'});S.v='sum'},
+acts:{cat(e){const c=e.dataset.i;let l=S.cfg.cats||[];l=!c?[]:l.includes(c)?l.filter(x=>x!==c):[...l,c];if(l.length===CT.length)l=[];S.cfg.cats=l;Kit.set('jawal-cfg-wala',S.cfg)},
+  go(){S.base=S.pl[S.turn].s;S.log=[];card();S.v='play';Kit.timer(S.cfg.sec)},
+  r(e){if(!S.end)return false;const r=e.dataset.r;S.log.push({w:S.card,r});apply();Kit.beep(r==='ok'?880:420,.09);card()},
+  hide(){S.hid=S.hid?0:1},
+  fix(e){const l=S.log[+e.dataset.i];l.r=l.r==='ok'?'sk':'ok';apply()},
+  stopturn(){Kit.stop();S.v='sum'},next(){nx()}},
+V:{
+setup:()=>`<h2>ولا كلمة</h2>${Kit.names('الفرق')}<h3>وش تمثلون؟</h3><div class="seg cats"><button data-act="cat" data-i="" aria-pressed="${!(S.cfg.cats||[]).length}">الكل</button>${CT.map(c=>`<button data-act="cat" data-i="${c}" aria-pressed="${(S.cfg.cats||[]).includes(c)}">${c}</button>`).join('')}</div>${Kit.seg('sec','وقت الدور',[60,90,120],v=>v+' ثانية')}${Kit.seg('rounds','كم جولة لكل فريق؟',Kit.ROUNDS)}
+  <div class="how">واحد من الفريق ياخذ الجوال، يشوف الكلمة ويمثلها بالحركة بس. لا كلام ولا أصوات، ولا يأشر على شي قدامه. كل كلمة يعرفها فريقه بنقطة، والتعدية ما تنقص.</div><button class="pri big" data-act="begin">ابدأ</button>`,
+ready:()=>`<div class="meta">الجولة ${Math.floor(S.k/S.pl.length)+1} من ${S.cfg.rounds}</div><h2>دور <span style="color:${Kit.col(S.turn)}">${esc(S.pl[S.turn].n)}</span></h2><p>${who()?`اللي يمثل: <b class="who">${esc(who())}</b>. عطوه الجوال`:'عطوا الجوال للي بيمثل'}، ولا أحد من فريقه يشوف الشاشة.</p><button class="pri big" data-act="go">ابدأ الوقت</button>${Kit.host('<button data-act="next">تعدية دور هالفريق</button>')}`,
+play:()=>{const[c,w]=S.card.split(':');return `${Kit.clock()}<p class="ct">${c}</p><div class="word"><b>${S.hid?'•••':esc(w)}</b></div>
+  <button class="wide" data-act="hide" style="margin-top:10px">${S.hid?'ورني الكلمة':'خبّ الكلمة وأنا أمثل'}</button><div class="tri"><button class="good" data-act="r" data-r="ok">عرفوها</button><button data-act="r" data-r="sk">تعدية</button></div>${Kit.host(`${Kit.pauseBtn()}<button data-act="stopturn">إنهاء الدور الحين</button>`)}`},
+sum:()=>`<h2>${esc(S.pl[S.turn].n)}: ${sum()}</h2><p class="meta">لو فيه شي انحسب غلط، اضغط عليه يتعدل.</p>${S.log.map((l,i)=>`<button class="li" data-act="fix" data-i="${i}"><span>${esc(l.w.split(':')[1])}</span><span style="color:var(--${l.r==='ok'?'ok':'mut'})">${l.r==='ok'?'صح +1':'ما انحسبت'}</span></button>`).join('')||'<p>ما فيه كلمات</p>'}
+  <button class="pri big" data-act="next">${S.k+1>=S.cfg.rounds*S.pl.length?'النتيجة النهائية':'الدور الجاي'}</button>${Kit.host('')}`
+}});
+}
+</script>
+<script src="../ui/live.js"></script>
+</body>
+</html>

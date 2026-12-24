@@ -17,7 +17,7 @@ const T={shuffle,nz,lev,same,clean};
 
 // E (المحرك) يوفر: phase(طور، ثواني، ننتظر مين) ، award(لاعب، نقاط) ، pub(لاعب) ، pid(رقم) ، take(قائمة، عدد) ، active(g) ، title(لاعب، لقب)
 const G=E=>({
-draw:{name:'رسّام',min:2,desc:'واحد يرسم بجواله، والكل يشوف الرسمة مباشرة ويتسابقون على التخمين. فيه أشكال جاهزة وسطل ألوان.',
+draw:{name:'رسّام',min:2,desc:'واحد يرسم، والكل يشوف الرسمة مباشرة ويتسابقون على التخمين. فيه أشكال جاهزة وسطل ألوان.',
   round(g){const d=g.d;d.order=(d.order||shuffle(g.A));g.A.forEach(p=>{if(!d.order.includes(p))d.order.push(p)});
     let p;for(let i=0;i<d.order.length;i++){p=d.order.shift();d.order.push(p);if(g.A.includes(p))break}
     Object.assign(d,{dr:p,opts:E.take('draw',3),re:0,rv:[],w:'',feed:[],hit:[],near:{}});E.strokes([]);E.phase('pick',15)},
@@ -113,7 +113,7 @@ nadra:{name:'على الطاير',min:2,desc:'سؤال كورة له أجوبة 
     ...(s?{res:g.A.map(q=>({x:E.pub(q),t:q in d.a?A[d.a[q]].n:'',pt:d.pt[q]||null,no:d.no[q]||[],ok:!!d.ok[q]})).sort((a,b)=>(b.pt?b.pt[0]+b.pt[1]:0)-(a.pt?a.pt[0]+a.pt[1]:0)),
       all:A.map((o,i)=>({t:o.n,n:NADRA.tier(o.p),by:Object.keys(d.a).filter(q=>d.a[q]===i).map(E.pub)})).sort((a,b)=>b.n-a.n)}:{})}}},
 
-race:{name:'سباق القوائم',min:2,desc:'تطلع قائمة، وكل واحد يكتب من جواله أكثر أجوبة يقدر عليها قبل ما يخلص الوقت. واللي ما كتبه غيرك نقاطه دبل.',
+race:{name:'سباق القوائم',min:2,desc:'تطلع قائمة، وكل واحد يكتب أكثر أجوبة يقدر عليها قبل ما يخلص الوقت. واللي ما كتبه غيرك نقاطه دبل.',
   round(g){const c=E.cat(),l=E.take('race',1,c?r=>r.c===c:null)[0];g.d={k:D.race.indexOf(l),f:{},no:{},last:{}};E.phase('write',60)},
   timeout(g){if(g.ph!=='write')return;const d=g.d,c={};Object.values(d.f).flat().forEach(n=>c[n]=(c[n]||0)+1);d.pt={};
     for(const p in d.f){d.pt[p]=d.f[p].reduce((a,n)=>a+(c[n]===1?20:10),0);E.award(p,d.pt[p])}E.phase('show')},
@@ -129,6 +129,35 @@ emoji:{name:'فك الإيموجي',min:2,desc:'إيموجيات ورا بعض،
     if(d.a.some(w=>same(w,t))){d.hit.push(p);E.award(p,[100,80,65,50,40][d.hit.length-1]||30);if(E.active(g).every(q=>d.hit.includes(q)))E.phase('show')}
     else{d.no[p]=t;d.near[p]=d.a.some(w=>nz(w).length>=4&&lev(nz(w),nz(t))<=2)}},
   view(g,p){const d=g.d;return{e:d.e,k:d.k,hit:d.hit.map(E.pub),iHit:d.hit.includes(p),no:d.no[p]||'',near:!!d.near[p],tip:d.tip?[d.a[0][0],d.a[0].split(' ').map(w=>w.length).join(' + ')]:null,a:g.ph==='show'||d.hit.includes(p)?d.a[0]:''}}},
+
+quiz:{name:'أسرع جواب',min:2,desc:'سؤال وأربع خيارات قدامك. ضغطة وحدة بس، واللي يجاوب صح وأسرع ياخذ أكثر.',
+  round(g){const[q]=E.take('quiz',1);g.d={q:q[0],real:q[1],o:shuffle([q[1],...q[2]]),v:[]};E.phase('pick',18,g.A)},
+  timeout(g){if(g.ph!=='pick')return;const d=g.d;let n=0;d.pt={};d.v.forEach(([p,i])=>{if(d.o[i]===d.real){d.pt[p]=[100,80,65,50][n++]||40;E.award(p,d.pt[p])}});E.phase('show')},
+  act(g,p,a){const d=g.d;if(g.ph!=='pick'||!Number.isInteger(a.i)||!d.o[a.i]||d.v.some(v=>v[0]===p))return;d.v.push([p,a.i]);E.done(p)},
+  view(g,p){const d=g.d,s=g.ph==='show',m=d.v.find(v=>v[0]===p);return{q:d.q,o:d.o,my:m?m[1]:-1,...(s?{a:d.o.indexOf(d.real),res:g.A.map(q=>{const v=d.v.find(v=>v[0]===q);return{x:E.pub(q),i:v?v[1]:-1,pt:d.pt[q]||0}}).sort((a,b)=>b.pt-a.pt)}:{})}}},
+
+ihj:{name:'إنسان حيوان جماد',min:2,desc:'يطلع حرف، وتعبّون خمس خانات تبدأ فيه: إنسان وحيوان ونبات وجماد وبلاد. الجواب اللي ما كتبه غيرك بـ 20، والمتكرر بـ 10.',
+  CT:['إنسان','حيوان','نبات','جماد','بلاد أو مدينة'],
+  // تبدأ بالحرف، مع "ال" التعريف أو بدونها
+  fits(t,l){const n=nz(t),r=nz(String(t).trim()[0]);return n.length>1&&(n[0]===l||r===l)},
+  round(g){g.d={l:E.take('ihj',1)[0],a:{},ob:{},first:null};E.phase('write',90,g.A)},
+  timeout(g){const d=g.d;
+    if(g.ph==='write'){if(!g.A.some(p=>(d.a[p]||[]).some((t,c)=>t&&this.fits(t,d.l))))return this.sum(g);return E.phase('check',45,g.A)}
+    if(g.ph==='check')this.sum(g)},
+  // الجواب يطيح إذا اعترض عليه نص الباقين أو أكثر
+  bad(g,p,c){const o=(g.d.ob[p+':'+c]||[]).filter(q=>g.A.includes(q)).length;return o>0&&o*2>=g.A.length-1},
+  pt(g,p,c){const d=g.d,t=(d.a[p]||[])[c];if(!t||!this.fits(t,d.l)||this.bad(g,p,c))return 0;return g.A.some(q=>q!==p&&(d.a[q]||[])[c]&&!this.bad(g,q,c)&&same(d.a[q][c],t))?10:20},
+  sum(g){g.d.pt={};g.A.forEach(p=>{const n=this.CT.reduce((a,_,c)=>a+this.pt(g,p,c),0);g.d.pt[p]=n;if(n)E.award(p,n)});E.phase('show')},
+  act(g,p,a){const d=g.d;
+    if(g.ph==='write'&&Array.isArray(a.w)){if(g.ok.includes(p))return;d.a[p]=this.CT.map((_,c)=>clean(a.w[c],25));
+      if(!a.done)return;E.done(p);
+      // أول واحد يكمّل الخمس يستعجل الباقين
+      if(!d.first&&d.a[p].every(t=>this.fits(t,d.l))){d.first=p;if(g.end-Date.now()>20e3){g.end=Date.now()+20e3;g.dur=20}}}
+    else if(g.ph==='check'){if(a.done)return E.done(p);const q=E.pid(a.x),c=a.c;if(!q||q===p||!this.CT[c]||!(d.a[q]||[])[c])return;const k=q+':'+c,o=d.ob[k]=d.ob[k]||[],i=o.indexOf(p);i<0?o.push(p):o.splice(i,1)}},
+  ed(g,p){return g.ph==='write'},
+  view(g,p){const d=g.d,s=g.ph==='show';return{l:d.l,ct:this.CT,my:d.a[p]||[],sent:g.ok.includes(p),first:d.first?E.pub(d.first):0,
+    ...(g.ph==='write'?{}:{rows:this.CT.map((_,c)=>g.A.map(q=>({x:E.pub(q),t:(d.a[q]||[])[c]||'',w:(d.a[q]||[])[c]&&!this.fits(d.a[q][c],d.l)?1:0,n:(d.ob[q+':'+c]||[]).length,mine:(d.ob[q+':'+c]||[]).includes(p),bad:this.bad(g,q,c)?1:0,pt:s?this.pt(g,q,c):0}))),
+      res:s?g.A.map(q=>({x:E.pub(q),pt:(d.pt||{})[q]||0,k:this.CT.filter((_,c)=>this.pt(g,q,c)).length})).sort((a,b)=>b.pt-a.pt):[]})}}},
 
 tf:{name:'صح ولا خطأ',min:2,desc:'معلومة وحدة، وضغطة وحدة. اللي يجاوب صح وأسرع ياخذ أكثر.',
   round(g){const[q]=E.take('tf',1);g.d={q:q[0],a:q[1],more:q[2],v:[]};E.phase('pick',15,g.A)},
@@ -238,7 +267,7 @@ bid:{name:'المزاد',min:2,desc:'تطلع قائمة، وكل واحد يز�
   view(g,p){const d=g.d,l=D.race[d.k],s=g.ph==='show';return{q:l.t,c:l.c,mx:l.names.length,my:d.b[p]||0,w:d.w?E.pub(d.w):0,mine:p===d.w,n:d.n||0,bt:p in d.bt?d.bt[p]:-1,yes:Object.values(d.bt).filter(x=>x===1).length,nob:Object.values(d.bt).filter(x=>x===0).length,f:d.f,last:d.last,
     ...(s?{ok:!!d.ok,res:g.A.map(q=>({x:E.pub(q),b:d.b[q]||0,i:q in d.bt?d.bt[q]:-1,pt:d.pt[q]||0})).sort((a,b)=>b.pt-a.pt),all:l.names.map(n=>({t:n,ok:d.f.includes(n)?1:0}))}:{})}}},
 
-wolf:{name:'الذيب',min:5,one:1,desc:'بينكم ذيب ياكل واحد كل ليلة. الطبيب يحمي، والعرّاف يكشف، والباقين يتناقشون ويطردون اللي يشكون فيه. والجوال هو اللي يدير اللعبة.',
+wolf:{name:'الذيب',min:5,one:1,desc:'بينكم ذيب ياكل واحد كل ليلة. الطبيب يحمي، والعرّاف يكشف، والباقين يتناقشون ويطردون اللي يشكون فيه.',
   round(g){const o=shuffle(g.A),n=o.length,w=n<=6?1:n<=10?2:3,r={};o.forEach((p,i)=>r[p]=i<w?'w':i===w?'d':i===w+1?'s':'v');g.d={r,al:[...g.A],day:0,pk:{},seen:{},log:[],out:null,win:''};E.phase('role',20,g.A)},
   live(g){return g.d.al.filter(p=>g.A.includes(p))},
   won(g){const a=this.live(g),w=a.filter(p=>g.d.r[p]==='w').length;g.d.win=!w?'v':w>=a.length-w?'w':'';if(!g.d.win)return false;this.end(g);return true},

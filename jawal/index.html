@@ -3,39 +3,46 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1a1816">
 <link rel="manifest" href="../icons/jawal.json"><link rel="apple-touch-icon" href="../icons/jawal-180.png"><link rel="icon" href="../icons/jawal-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="لفّة"><meta name="apple-mobile-web-app-status-bar-style" content="black">
-<title>لفّة: ألعاب على جوال واحد</title>
-<link rel="stylesheet" href="../ui/ui.css"><style>.pick{justify-content:space-between;margin:0 0 20px}</style>
+<title>لفّة</title>
+<link rel="stylesheet" href="../ui/ui.css">
 </head>
 <body>
-<main class="site">
-  <p class="logo"><img src="../icons/jawal-192.png" alt="">لفّة</p>
-  <h1>جوال واحد يكفي</h1>
-  <p>الهوست يفتح اللعبة من جواله، والباقين يلعبون بدون ما يفتحون شي.</p>
-  <div class="acts pick"><div class="seg" id="fl"></div><button id="rd">اختر لنا لعبة</button></div>
-  <div class="tiles" id="t"></div>
-<details class="all inst"><summary>حطها بجوالك كتطبيق</summary><p><b>آيفون:</b> افتح هالصفحة بسفاري، اضغط زر المشاركة، وبعدها «إضافة إلى الشاشة الرئيسية».</p><p><b>أندرويد:</b> افتحها بكروم، اضغط النقاط الثلاث، وبعدها «إضافة إلى الشاشة الرئيسية».</p></details>
+<main class="site menu">
+  <header class="mh"><img src="../icons/jawal-192.png" alt=""><b>لفّة</b><button id="rd">اختر لنا</button></header>
+  <div id="top"></div>
+  <div class="chips" id="fl"></div>
+  <div id="t"></div>
+<details class="all inst"><summary>أضفها للشاشة الرئيسية</summary><p><b>آيفون:</b> افتح هالصفحة بسفاري، اضغط زر المشاركة، وبعدها «إضافة إلى الصفحة الرئيسية».</p><p><b>أندرويد:</b> افتحها بكروم، اضغط النقاط الثلاث، وبعدها «إضافة إلى الشاشة الرئيسية».</p></details>
 </main>
 <script src="../ui/art.js"></script>
 <script>
+// [المجلد، الاسم، سطر قصير، العدد، القسم]
 const G=[
- ['top10','توب 10','خمّنوا قائمة مرتبة من 1 لين 10. العاشر بـ 10 نقاط والأول بنقطة وحدة.','من فريقين إلى 4'],
- ['dakheel','الدخيل','الكل يعرف الكلمة إلا واحد. اسألوا بعض واكشفوه.','من 3 إلى 12 لاعب'],
- ['jabha','على الجبهة','حط الجوال على جبهتك، وفريقك يوصف لك الكلمة.','فريقين'],
- ['qunbula','القنبلة','قل جوابك ومرّر الجوال قبل ما تنفجر في يدك.','أي عدد'],
- ['lawha','لوحة التحدي','اختاروا كاتيقوري ونقاط من 100 لين 500، والأصعب أغلى.','من فريقين إلى 4'],
- ['shifra','الشفرة','القائد يقول كلمة وحدة تدل فريقه على أكثر من كلمة باللوحة.','فريقين'],
- ['mamnoo','ممنوع تقولها','وصّف الكلمة لفريقك بدون الأربع كلمات الممنوعة.','من فريقين إلى 4'],
- ['khams','خمس ثواني','اذكر ثلاث أشياء قبل ما يخلص الوقت.','من 2 إلى 12 لاعب'],
- ['saraha','صراحة ولا حكم','الجوال يختار اسم، وصاحبه يجاوب ولا ينفذ.','من 2 إلى 14 لاعب'],
- ['salfa','وش السالفة؟','سالفة غريبة، واسألوا الهوست أسئلة نعم ولا لين تعرفون وش صار.','هوست ومن 2 إلى 12 لاعب']
+ ['top10','توب 10','خمّنوا القائمة من 1 لين 10','2 إلى 4 فرق','t'],
+ ['lawha','لوحة التحدي','كاتيقوري ونقاط، والأصعب أغلى','2 إلى 4 فرق','t'],
+ ['jabha','على الجبهة','فريقك يوصف وأنت تخمن','فريقين','t'],
+ ['wala','ولا كلمة','مثّلها بيديك ووجهك بس','2 إلى 4 فرق','t'],
+ ['mamnoo','ممنوع تقولها','وصّفها بدون الكلمات الممنوعة','2 إلى 4 فرق','t'],
+ ['shifra','الشفرة','كلمة وحدة تدل على أكثر من كلمة','فريقين','t'],
+ ['dakheel','الدخيل','واحد بينكم ما يعرف الكلمة','3 إلى 12','p'],
+ ['ras','راس براس','اثنين وجه لوجه، والأسرع يكسب','2 إلى 12','p'],
+ ['qunbula','القنبلة','جاوب ومرّرها قبل ما تنفجر','أي عدد','p'],
+ ['khams','خمس ثواني','ثلاث أجوبة قبل ما يخلص الوقت','2 إلى 12','p'],
+ ['saraha','صراحة ولا حكم','جاوب بصراحة ولا نفّذ','2 إلى 14','p'],
+ ['salfa','وش السالفة؟','سالفة غريبة، اكشفوا وش صار','3 إلى 13','p']
 ];
-const TEAM=['top10','jabha','lawha','shifra','mamnoo'];let f='',hit='';
-const list=()=>G.filter(g=>!f||(f==='t')===TEAM.includes(g[0]));
-const tile=([k,n,d,p])=>`<a class="tile" href="../${k}/" style="--c:${ART[k][0]}">${ART[k][1]}<div><b>${n}</b><span>${d}</span><em>${p}</em></div></a>`;
-const show=()=>{document.getElementById('fl').innerHTML=[['','الكل'],['p','كل واحد لحاله'],['t','فرق']].map(([v,t])=>`<button data-f="${v}" aria-pressed="${f===v}">${t}</button>`).join('');document.getElementById('t').innerHTML=list().map(tile).join('')};
-document.getElementById('fl').onclick=e=>{const b=e.target.closest('[data-f]');if(b){f=b.dataset.f;show()}};
-document.getElementById('rd').onclick=()=>{const l=list().filter(g=>g[0]!==hit);hit=l[Math.floor(Math.random()*l.length)][0];location.href='../'+hit+'/'};
-show();
+const $=i=>document.getElementById(i),SEC=[['t','فرق'],['p','كل واحد لحاله']];let f='',hit='';
+const list=()=>G.filter(g=>!f||g[4]===f);
+const tile=([k,n,d,c])=>`<a class="gt" href="../${k}/" style="--c:${ART[k][0]}">${ART[k][1]}<b>${n}</b><span>${d}</span><em>${c}</em></a>`;
+// فيه لعبة ما خلصت؟ تطلع فوق. وإلا تطلع لعبة اليوم
+const open1=()=>{let b=null;for(const g of G)try{const v=JSON.parse(localStorage.getItem('jawal-game-'+g[0]));if(v&&v.S&&Date.now()-v.t<12*36e5&&(!b||v.t>b.t))b={g,t:v.t}}catch(e){}return b&&b.g};
+const show=()=>{const o=open1(),h=o||G[Math.floor(Date.now()/864e5)%G.length];
+  $('top').innerHTML=`<a class="feat" href="../${h[0]}/" style="--c:${ART[h[0]][0]}">${ART[h[0]][1]}<div><small>${o?'لعبة ما خلصت':'لعبة اليوم'}</small><b>${h[1]}</b><span>${h[2]}</span></div><i>${o?'كمّل':'العب'}</i></a>`;
+  $('fl').innerHTML=[['','الكل'],...SEC].map(([v,t])=>`<button data-f="${v}" aria-pressed="${f===v}">${t}</button>`).join('');
+  $('t').innerHTML=SEC.filter(s=>!f||s[0]===f).map(([s,t])=>`<h2 class="sec">${t}</h2><div class="gts">${G.filter(g=>g[4]===s).map(tile).join('')}</div>`).join('')};
+$('fl').onclick=e=>{const b=e.target.closest('[data-f]');if(b){f=b.dataset.f;show()}};
+$('rd').onclick=()=>{const l=list().filter(g=>g[0]!==hit);hit=l[Math.floor(Math.random()*l.length)][0];location.href='../'+hit+'/'};
+addEventListener('pageshow',show);show();
 </script>
 <script src="../ui/live.js"></script>
 </body>
