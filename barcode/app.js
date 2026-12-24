@@ -272,6 +272,8 @@ function pencil(cv){let cur=-1,buf=[],sh=null,pid=null;const fk=V.g.id==='fake',
   const add=e=>{const[x,y]=at(e),s=K[cur],f=s.p.length;if(f&&s.p[f-2]===x&&s.p[f-1]===y)return;s.p.push(x,y);buf.push(x,y);line(cv,s,f)};
   // الأشكال والسطل يوصلون للباقين دفعة وحدة لما يخلصون
   const whole=s=>{const i=K.length;K.push(s);if(line(cv,s,0)===false){K.pop();return}if(live)room.stroke({o:'s',i,...s})};
+  // الآيفون يبدأ تحديد نص مع اللمس الطويل لو ما منعناه من هنا
+  ['touchstart','touchmove','touchend'].forEach(k=>cv.addEventListener(k,e=>{if(e.cancelable)e.preventDefault()},{passive:false}));cv.oncontextmenu=cv.onselectstart=e=>e.preventDefault();
   cv.onpointerdown=e=>{if(pid!==null)return;e.preventDefault();cv.setPointerCapture(e.pointerId);pid=e.pointerId;
     if(!fk&&pen.t===9){whole({c:pen.c,w:0,k:9,p:at(e)});return}
     if(!fk&&pen.t>0){sh={a:at(e),im:INK.ctx(cv).getImageData(0,0,cv.width,cv.height),p:null};sh.p=INK.shape(pen.t,...sh.a,...sh.a);return}
@@ -282,7 +284,7 @@ function pencil(cv){let cur=-1,buf=[],sh=null,pid=null;const fk=V.g.id==='fake',
   cv.onpointerup=cv.onpointercancel=e=>{if(e.pointerId!==pid)return;pid=null;
     if(sh){INK.ctx(cv).putImageData(sh.im,0,0);if(sh.p&&e.type==='pointerup')whole(INK.ok({c:pen.c,w:pen.w,k:pen.t,f:pen.f,p:sh.p}));sh=null;return}
     flush();cur=-1};
-  const iv=setInterval(flush,45);return()=>clearInterval(iv)}
+  getSelection()?.removeAllRanges();const iv=setInterval(flush,45);return()=>clearInterval(iv)}
 
 // ---------- الصوت ----------
 let ac=null;function snd(f,d=.07){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
