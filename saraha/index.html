@@ -26,15 +26,16 @@
 const {esc,take,shuffle}=Kit;let S;const DB={};for(const k in SARAHA)DB[k]=SARAHA[k].split('|');
 const nx=()=>{if(!S.q.length){if(S.round>=S.cfg.rounds){S.v='end';return}S.round++;let o=shuffle(S.pl.map((_,i)=>i));if(o[0]===S.who&&o.length>1)o.push(o.shift());S.q=o}S.who=S.q.shift();S.v='pick'};
 const pull=()=>{const l=S.cfg.lv==='خلطة'?(Math.random()<.5?1:2):S.cfg.lv==='خفيفة'?1:2,k=(S.t==='s'?'s':'h')+l;S.card=take('saraha-'+k,DB[k])[0];S.v='card'};
+const txt=()=>S.t==='s'?'السؤال':'الحكم';
 Kit.run({id:'saraha',min:2,max:14,start:4,cfg:{lv:'خلطة',rounds:3},set:s=>S=s,
 begin(){S.q=[];S.who=-1;nx()},timeup(){},
-acts:{t(e){S.t=e.dataset.t==='x'?Kit.rnd(['s','h']):e.dataset.t;pull()},swap(){pull()},done(){S.pl[S.who].s++;nx()},no(){nx()}},
+acts:{once(){if(S.sw)return false;S.sw=1;pull()},t(e){S.sw=0;S.t=e.dataset.t==='x'?Kit.rnd(['s','h']):e.dataset.t;pull()},swap(){pull()},done(){S.pl[S.who].s++;nx()},no(){nx()}},
 V:{
 setup:()=>`<h2>صراحة ولا حكم</h2>${Kit.names('اللاعبين')}${Kit.seg('lv','الأسئلة',['خفيفة','أقوى','خلطة'])}${Kit.seg('rounds','كم جولة؟ (كل واحد يجيه الدور مرة بالجولة)',Kit.ROUNDS)}
   <div class="how">الجوال يختار اسم، وصاحبه يقرر: سؤال يجاوبه بصراحة، ولا حكم ينفذه قدام الكل. اللي يسويها ياخذ نقطة، واللي ينسحب ما ياخذ شي.</div><button class="pri big" data-act="begin">ابدأ</button>`,
 pick:()=>`<div class="meta">الجولة ${S.round} من ${S.cfg.rounds}</div><div class="ask"><small>الدور على</small><b style="font-size:clamp(32px,9vw,48px);font-weight:800;color:var(--c)">${esc(S.pl[S.who].n)}</b></div>
   <div class="duo"><button data-act="t" data-t="s" style="background:var(--t1);color:var(--dk)">صراحة</button><button data-act="t" data-t="h" style="background:var(--t0);color:var(--dk)">حكم</button></div><div class="acts"><button data-act="t" data-t="x">اختاروا لي</button></div>${Kit.host('<button data-act="no">تعدية هاللاعب</button>')}`,
-card:()=>`<div class="meta">${esc(S.pl[S.who].n)} · ${S.t==='s'?'صراحة':'حكم'}</div><div class="ask">${esc(S.card)}</div><div class="duo"><button class="good" data-act="done">${S.t==='s'?'جاوب بصراحة':'سوّاها'}</button><button data-act="no">انسحب</button></div>${Kit.host(`<button data-act="swap">${S.t==='s'?'سؤال':'حكم'} غيره</button>`)}`
+card:()=>`<div class="meta">${esc(S.pl[S.who].n)} · ${S.t==='s'?'صراحة':'حكم'}</div><div class="ask">${esc(S.card)}</div><div class="duo"><button class="good" data-act="done">${S.t==='s'?'جاوب بصراحة':'سوّاها'}</button><button data-act="no">انسحب</button></div>${S.sw?'':`<div class="acts"><button data-act="once">غيّر ${txt()} (مرة وحدة)</button></div>`}${Kit.host(`<button data-act="swap">${S.t==='s'?'سؤال':'حكم'} غيره</button>`)}`
 }});
 }
 </script>

@@ -28,15 +28,16 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const W=window.WORDS||{};const CATS=Object.keys(W);
 const def=()=>({v:'setup',pl:['لاعب 1','لاعب 2','لاعب 3','لاعب 4'].map(n=>({n,s:0})),cfg:{cat:'عشوائي',spies:1,min:5,rounds:5},word:'',cat:'',spy:[],k:0,shown:false,end:0,first:0,vote:null,round:0,usedW:[]});
 let S=def(),tmr;
-const save=()=>{try{localStorage.setItem('dakheel-names',JSON.stringify(S.pl.map(p=>p.n)))}catch(e){}};
-try{const n=JSON.parse(localStorage.getItem('dakheel-names'));if(Array.isArray(n)&&n.length>=3)S.pl=n.map(x=>({n:String(x).slice(0,18),s:0}))}catch(e){}
+const save=()=>{try{Kit.set('jawal-players',S.pl.map(p=>p.n))}catch(e){}};
+try{const n=Kit.get('jawal-players',null)||JSON.parse(localStorage.getItem('dakheel-names'));if(Array.isArray(n)&&n.length>=3)S.pl=n.slice(0,12).map(x=>({n:String(x).slice(0,18),s:0}))}catch(e){}
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 function deal(){
   const cat=S.cfg.cat==='عشوائي'?rnd(CATS):S.cfg.cat;
   const word=Kit.take('w-'+cat,W[cat])[0];S.cat=cat;S.word=word;
   const ids=Kit.shuffle(S.pl.map((_,i)=>i));S.spy=ids.slice(0,Math.min(S.cfg.spies,S.pl.length-2));
-  S.k=0;S.shown=false;S.vote=null;S.first=Math.floor(Math.random()*S.pl.length);S.round++;S.off=0;S.v='deal';
+  S.k=0;S.shown=false;S.vote=null;S.first=Math.floor(Math.random()*S.pl.length);S.round++;S.off=0;S.ask='';S.rung=0;S.v='deal';
 }
+const ASK=['متى آخر مرة شفته أو سويته؟','تحبه ولا ما تفرق معك؟','تلقاه بالبيت ولا برا؟','لو وصفته بكلمة وحدة، وش تقول؟','أحسن له الصيف ولا الشتاء؟','كم تدفع عشانه؟','يناسب الأطفال؟','مين من الموجودين يذكرك فيه؟','وش لونه بالغالب؟','تستخدمه كل يوم؟','وش أول شي يجي ببالك إذا سمعته؟','تعطيه هدية لأحد؟','أكبر منك ولا أصغر؟','له صوت؟','وش اللي ما يعجبك فيه؟','لو اختفى من العالم، يفرق معك؟','عندكم مثله بالاستراحة؟','تعرف أحد يموت عليه؟','هو قديم ولا جديد؟','كم تعطيه من عشرة؟'];
 const isSpy=i=>S.spy.includes(i);
 const acts={
   add(){if(S.pl.length<12)S.pl.push({n:'لاعب '+(S.pl.length+1),s:0})},
@@ -46,6 +47,7 @@ const acts={
   show(){S.shown=true},
   hide(){S.shown=false;S.k++;if(S.k>=S.pl.length){S.v='talk';S.end=Date.now()+S.cfg.min*60000}},
   vote(){S.v='vote'},
+  mixp(){S.pl=Kit.shuffle(S.pl)},plus(){S.end=Math.max(Date.now(),S.end)+60000;S.rung=0},ask(){S.ask=Kit.take('dakheel-ask',ASK)[0]},
   pick(e){S.vote=+e.dataset.i;S.v=isSpy(S.vote)?'guess':'lost'},
   guessed(e){const ok=e.dataset.ok==='1';S.gok=ok;
     if(ok)S.spy.forEach(i=>S.pl[i].s+=3);else S.pl.forEach((p,i)=>{if(!isSpy(i))p.s+=1});S.v='result'},
@@ -63,8 +65,8 @@ document.addEventListener('toggle',e=>{if(e.target.id==='hb')HO=e.target.open},t
 const FIN='<button class="bad" data-act="finish" data-sure>إنهاء اللعبة وإعلان الفايز</button>',SWAP='<button data-act="swap">كلمة غيرها، ونوزع من جديد</button>';
 const V={
   setup:()=>`<h2>مين بيلعب؟</h2>
-    ${S.pl.map((p,i)=>`<div class="row"><input id="p${i}" data-pl="${i}" value="${esc(p.n)}" maxlength="18" aria-label="اسم اللاعب ${i+1}">${S.pl.length>3?`<button class="x" data-act="rm" data-i="${i}" aria-label="حذف">×</button>`:''}</div>`).join('')}
-    ${S.pl.length<12?'<button data-act="add">+ إضافة لاعب</button>':''}
+    ${S.pl.map((p,i)=>`<div class="row"><input id="p${i}" data-pl="${i}" value="${esc(p.n)}" maxlength="300" aria-label="اسم اللاعب ${i+1}">${S.pl.length>3?`<button class="x" data-act="rm" data-i="${i}" aria-label="حذف">×</button>`:''}</div>`).join('')}
+    ${S.pl.length<12?'<button data-act="add">+ إضافة لاعب</button>':''}<div class="acts">${Kit.mix()}</div><p class="meta" style="margin-top:8px">تقدر تكتب كل الأسماء بخانة وحدة وبينها فاصلة.</p>
     ${seg('cat','الكاتيقوري',['عشوائي',...CATS],v=>v)}
     ${seg('spies','عدد الدخلاء',[1,2],v=>v)}
     ${seg('rounds','كم جولة؟',[3,5,8,10,15],v=>v)}
@@ -78,7 +80,7 @@ const V={
     ${S.shown?`<button class="pri big" data-act="hide">خلاص، خبّها وعط الجوال للي بعدك</button>`:`<button class="pri big" data-act="show">أنا ${esc(p.n)}، ورّني</button>`}${S.shown?'':hostBox(SWAP+FIN)}`},
   talk:()=>`<div class="meta">الجولة ${S.round} من ${S.cfg.rounds} · الكاتيقوري: ${esc(S.cat)}</div><h2>وقت الأسئلة</h2>
     <p>يبدأ <b>${esc(S.pl[S.first].n)}</b>، يسأل أي واحد سؤال عن الكلمة، واللي انسأل يسأل غيره.</p>
-    <div class="timer" id="tm">--:--</div>
+    <div class="timer" id="tm">--:--</div>${S.ask?`<div class="ask" style="margin-bottom:12px"><small>سؤال مقترح</small>${esc(S.ask)}</div>`:''}<div class="acts"><button data-act="ask">${S.ask?'سؤال غيره':'ما عندي سؤال، اقترح لي'}</button><button data-act="plus">زيد دقيقة</button></div>
     <button class="pri big" data-act="vote">صوتوا الحين</button>${hostBox(`<button data-act="cancel">إنهاء الجولة وكشف الدخيل بدون نقاط</button>${SWAP}${FIN}`)}`,
   vote:()=>`<h2>مين الدخيل؟</h2><p>اتفقوا على واحد واضغطوا اسمه${S.spy.length>1?' (يكفي تكشفون واحد من الدخلاء)':''}.</p>
     <div class="pl">${S.pl.map((p,i)=>`<button data-act="pick" data-i="${i}">${esc(p.n)}</button>`).join('')}</div>`,
@@ -94,9 +96,10 @@ const V={
   end:()=>{const m=Math.max(...S.pl.map(p=>p.s)),w=S.pl.filter(p=>p.s===m);return `<div class="res"><div class="meta">${m?(w.length>1?'تعادل':'الفايز'):'خلصت اللعبة'}</div>${m?`<div class="w" style="color:var(--c)">${w.map(p=>esc(p.n)).join(' و ')}</div>`:''}</div>${scores()}<button class="pri big" data-act="start">لعبة جديدة بنفس اللاعبين</button><div class="acts"><button data-act="setup">تغيير اللاعبين أو الإعدادات</button></div>`}
 };
 function draw(){clearInterval(tmr);$('app').innerHTML=V[S.v]();
-  if(S.v==='talk'){const t=$('tm');const tick=()=>{const l=Math.max(0,S.end-Date.now());const m=Math.floor(l/60000),s=Math.floor(l/1000)%60;t.textContent=m+':'+String(s).padStart(2,'0');if(l<=0){clearInterval(tmr);t.textContent='خلص الوقت'}};tick();tmr=setInterval(tick,500)}}
+  if(S.v==='talk'){const t=$('tm');const tick=()=>{const l=Math.max(0,S.end-Date.now());const m=Math.floor(l/60000),s=Math.floor(l/1000)%60;t.textContent=m+':'+String(s).padStart(2,'0');if(l<=0){clearInterval(tmr);t.textContent='خلص الوقت';if(!S.rung){S.rung=1;Kit.buzz()}}};tick();tmr=setInterval(tick,500)}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;acts[b.dataset.act](b);draw()});
 document.addEventListener('input',e=>{const i=e.target.dataset.pl;if(i!=null)S.pl[+i].n=e.target.value});
+document.addEventListener('change',e=>{const i=e.target.dataset.pl;if(i!=null&&Kit.fix(S.pl,+i,12,k=>({n:'لاعب '+(k+1),s:0})))setTimeout(draw,150)});
 const boot=d=>{if(d&&d.v&&d.pl&&V[d.v]){S=d;S.shown=false}draw()};
 Kit.resume('dakheel',()=>S,boot);
 }

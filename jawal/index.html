@@ -4,19 +4,20 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1a1816">
 <link rel="manifest" href="../icons/jawal.json"><link rel="apple-touch-icon" href="../icons/jawal-180.png"><link rel="icon" href="../icons/jawal-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="لفّة"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>لفّة: ألعاب على جوال واحد</title>
-<link rel="stylesheet" href="../ui/ui.css">
+<link rel="stylesheet" href="../ui/ui.css"><style>.pick{justify-content:space-between;margin:0 0 20px}</style>
 </head>
 <body>
 <main class="site">
   <p class="logo"><img src="../icons/jawal-192.png" alt="">لفّة</p>
   <h1>جوال واحد يكفي</h1>
   <p>الهوست يفتح اللعبة من جواله، والباقين يلعبون بدون ما يفتحون شي.</p>
+  <div class="acts pick"><div class="seg" id="fl"></div><button id="rd">اختر لنا لعبة</button></div>
   <div class="tiles" id="t"></div>
 <details class="all inst"><summary>حطها بجوالك كتطبيق</summary><p><b>آيفون:</b> افتح هالصفحة بسفاري، اضغط زر المشاركة، وبعدها «إضافة إلى الشاشة الرئيسية».</p><p><b>أندرويد:</b> افتحها بكروم، اضغط النقاط الثلاث، وبعدها «إضافة إلى الشاشة الرئيسية».</p></details>
 </main>
 <script src="../ui/art.js"></script>
 <script>
-document.getElementById('t').innerHTML=[
+const G=[
  ['top10','توب 10','خمّنوا قائمة مرتبة من 1 لين 10. العاشر بـ 10 نقاط والأول بنقطة وحدة.','من فريقين إلى 4'],
  ['dakheel','الدخيل','الكل يعرف الكلمة إلا واحد. اسألوا بعض واكشفوه.','من 3 إلى 12 لاعب'],
  ['jabha','على الجبهة','حط الجوال على جبهتك، وفريقك يوصف لك الكلمة.','فريقين'],
@@ -27,7 +28,14 @@ document.getElementById('t').innerHTML=[
  ['khams','خمس ثواني','اذكر ثلاث أشياء قبل ما يخلص الوقت.','من 2 إلى 12 لاعب'],
  ['saraha','صراحة ولا حكم','الجوال يختار اسم، وصاحبه يجاوب ولا ينفذ.','من 2 إلى 14 لاعب'],
  ['salfa','وش السالفة؟','سالفة غريبة، واسألوا الهوست أسئلة نعم ولا لين تعرفون وش صار.','هوست ومن 2 إلى 12 لاعب']
-].map(([k,n,d,p])=>`<a class="tile" href="../${k}/" style="--c:${ART[k][0]}">${ART[k][1]}<div><b>${n}</b><span>${d}</span><em>${p}</em></div></a>`).join('');
+];
+const TEAM=['top10','jabha','lawha','shifra','mamnoo'];let f='',hit='';
+const list=()=>G.filter(g=>!f||(f==='t')===TEAM.includes(g[0]));
+const tile=([k,n,d,p])=>`<a class="tile" href="../${k}/" style="--c:${ART[k][0]}">${ART[k][1]}<div><b>${n}</b><span>${d}</span><em>${p}</em></div></a>`;
+const show=()=>{document.getElementById('fl').innerHTML=[['','الكل'],['p','كل واحد لحاله'],['t','فرق']].map(([v,t])=>`<button data-f="${v}" aria-pressed="${f===v}">${t}</button>`).join('');document.getElementById('t').innerHTML=list().map(tile).join('')};
+document.getElementById('fl').onclick=e=>{const b=e.target.closest('[data-f]');if(b){f=b.dataset.f;show()}};
+document.getElementById('rd').onclick=()=>{const l=list().filter(g=>g[0]!==hit);hit=l[Math.floor(Math.random()*l.length)][0];location.href='../'+hit+'/'};
+show();
 </script>
 <script src="../ui/live.js"></script>
 </body>

@@ -32,27 +32,28 @@ const LET='ا ب ت ج ح خ د ر ز س ش ص ط ع ف ق ك ل م ن ه و ي'
 const HARD={'فاكهة أو خضار':'حسصطعهوظيذضغ','حيوان':'طظ','دولة':'حخدذزشصطظضه','مدينة':'ذظضز','أكلة':'ذظضوي','ملابس':'ذظضهلوي','شي بالمدرسة':'ذظضهيغ','نادي كورة':'ذظضحخصطك','ماركة':'ذظضحخصطعغق','مهنة':'ذظضهي','مسلسل أو فلم':'ذظض','جماد':'ذظض'};
 const PAIRS=CATS.flatMap(c=>LET.filter(l=>!(HARD[c]||'ظض').includes(l)).map(l=>c+'/'+l));
 // فئات بدون حرف
-const FREE=['اذكر نادي سعودي','اذكر لاعب برازيلي','اذكر عاصمة عربية','اذكر شي لونه أحمر','اذكر شي يطير','اذكر ماركة سيارات','اذكر أكلة سعودية','اذكر لاعب في الهلال أو النصر','اذكر مسلسل','اذكر شي في المطبخ','اذكر رياضة','اذكر تطبيق في جوالك','اذكر حيوان يعيش في البحر','اذكر دولة أوروبية','اذكر شي تلبسه','اذكر شي حار','اذكر مطعم','اذكر شخصية كرتون','اذكر فاكهة','اذكر شي تلقاه في المدرسة','اذكر مدينة سعودية','اذكر نادي إنجليزي','اذكر نادي إيطالي أو إسباني','اذكر حارس مرمى','اذكر مدرب','اذكر دولة آسيوية','اذكر دولة أفريقية','اذكر عاصمة أوروبية','اذكر شي لونه أصفر','اذكر شي لونه أخضر','اذكر شي لونه أبيض','اذكر شي بارد','اذكر شي ناعم','اذكر شي دائري','اذكر حشرة','اذكر طير','اذكر حيوان مفترس','اذكر خضار','اذكر حلا','اذكر مشروب','اذكر نكهة آيسكريم','اذكر ماركة جوال أو كمبيوتر','اذكر ماركة ملابس','اذكر لعبة فيديو','اذكر أنمي','اذكر بطل خارق','اذكر ممثل خليجي','اذكر مطرب','اذكر مهنة','اذكر شي بغرفة النوم','اذكر شي بالحمام الله يكرمك','اذكر شي بالسيارة','اذكر شي بالمستشفى','اذكر شي بالمطار','اذكر شي تاخذه للبر','اذكر شي ينكسر','اذكر شي له عجلات','اذكر شي يشتغل بالكهرب','اذكر سورة من القرآن','اذكر نبي','اذكر جزء من الجسم','اذكر آلة موسيقية','اذكر سبب للتأخير','اذكر شي تشتريه من البقالة','اذكر شي يخوف'];
+const FREE=['اذكر نادي سعودي','اذكر لاعب برازيلي','اذكر عاصمة عربية','اذكر شي لونه أحمر','اذكر شي يطير','اذكر ماركة سيارات','اذكر أكلة سعودية','اذكر لاعب في الهلال أو النصر','اذكر مسلسل','اذكر شي في المطبخ','اذكر رياضة','اذكر تطبيق في جوالك','اذكر حيوان يعيش في البحر','اذكر دولة أوروبية','اذكر شي تلبسه','اذكر شي حار','اذكر مطعم','اذكر شخصية كرتون','اذكر فاكهة','اذكر شي تلقاه في المدرسة','اذكر مدينة سعودية','اذكر نادي إنجليزي','اذكر نادي إيطالي أو إسباني','اذكر حارس مرمى','اذكر مدرب','اذكر دولة آسيوية','اذكر دولة أفريقية','اذكر عاصمة أوروبية','اذكر شي لونه أصفر','اذكر شي لونه أخضر','اذكر شي لونه أبيض','اذكر شي بارد','اذكر شي ناعم','اذكر شي دائري','اذكر حشرة','اذكر طير','اذكر حيوان مفترس','اذكر خضار','اذكر حلا','اذكر مشروب','اذكر نكهة آيسكريم','اذكر ماركة جوال أو كمبيوتر','اذكر ماركة ملابس','اذكر لعبة فيديو','اذكر أنمي','اذكر بطل خارق','اذكر ممثل خليجي','اذكر مطرب','اذكر مهنة','اذكر شي بغرفة النوم','اذكر شي بالحمام الله يكرمك','اذكر شي بالسيارة','اذكر شي بالمستشفى','اذكر شي بالمطار','اذكر شي تاخذه للبر','اذكر شي ينكسر','اذكر شي له عجلات','اذكر شي يشتغل بالكهرب','اذكر سورة من القرآن','اذكر نبي','اذكر جزء من الجسم','اذكر آلة موسيقية','اذكر سبب للتأخير','اذكر شي تشتريه من البقالة','اذكر شي يخوف','اذكر شي تلقاه بالبحر','اذكر شي بالملاهي','اذكر شي يستخدمه الطباخ','اذكر شي يستخدمه الحلاق','اذكر شي له أزرار','اذكر شي يلمع','اذكر شي يذوب','اذكر شي له ذيل','اذكر شي تنفخ فيه','اذكر شي بالمزرعة','اذكر شي عند محطة البنزين','اذكر شي يقوله المعلق','اذكر شي يقوله المدرس','اذكر شي يقوله الأب دايم','اذكر كلمة تنتهي بحرف التاء المربوطة','اذكر كلمة من ثلاث حروف','اذكر اسم فيه حرف العين','اذكر أكلة إيطالية','اذكر أكلة لبنانية','اذكر صلصة','اذكر بهار','اذكر نوع خبز','اذكر نوع تمر','اذكر نوع جبن','اذكر لاعب فرنسي','اذكر لاعب أفريقي','اذكر لاعب إنجليزي','اذكر ملعب كورة','اذكر بطولة كورة','اذكر لاعب معتزل','اذكر دولة بأمريكا الجنوبية','اذكر دولة تتكلم عربي','اذكر مدينة أوروبية','اذكر مدينة أمريكية','اذكر جزيرة','اذكر نهر أو بحر','اذكر كوكب','اذكر عملة','اذكر لغة','اذكر شهر هجري','اذكر شهر ميلادي','اذكر صحابي','اذكر لون','اذكر شكل هندسي','اذكر مادة دراسية','اذكر لعبة ورق أو لوحة','اذكر لعبة كنتم تلعبونها بالحارة','اذكر شخصية من سبونج بوب','اذكر شخصية شريرة','اذكر فلم أكشن','اذكر أغنية','اذكر قناة تلفزيون','اذكر شي تقوله إذا عصبت','اذكر عذر للغياب','اذكر شي تنساه دايم'];
 const BOMB=`<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="58" cy="112" rx="34" ry="6" fill="#000" opacity=".35"/><circle cx="56" cy="70" r="38" fill="#121216"/><circle cx="56" cy="70" r="38" fill="url(#gl)"/><defs><radialGradient id="gl" cx=".35" cy=".3" r=".7"><stop offset="0" stop-color="#5a5a66"/><stop offset=".6" stop-color="#16161b" stop-opacity="0"/></radialGradient></defs><rect x="62" y="24" width="20" height="16" rx="4" transform="rotate(35 72 32)" fill="#2a2a32"/><path d="M80 22q10-14 22-8" stroke="#c9a46a" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="103" cy="14" r="7" fill="#ffb02e"/><circle cx="103" cy="14" r="3.5" fill="#fff3c4"/><ellipse cx="42" cy="54" rx="9" ry="5" fill="#fff" opacity=".18" transform="rotate(-30 42 54)"/></svg>`;
 const def=()=>({v:'setup',pl:[],mode:'mix',fuse:'mid',rounds:5,r:0,end:0,pr:null,count:0,loser:null});
 let S=def(),tmr;
-try{const n=JSON.parse(localStorage.getItem('qunbula-names'));if(Array.isArray(n))S.pl=n.map(x=>({n:String(x).slice(0,18),s:0}))}catch(e){}
+try{const n=Kit.get('jawal-players',null)||JSON.parse(localStorage.getItem('qunbula-names'));if(Array.isArray(n)&&n.length)S.pl=n.slice(0,14).map(x=>({n:String(x).slice(0,18),s:0}))}catch(e){}
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 function prompt(){const useFree=S.mode==='free'||(S.mode==='mix'&&Math.random()<.35);
   if(useFree)S.pr={c:Kit.take('bomb-free',FREE)[0],l:''};else{const[c,l]=Kit.take('bomb-letter',PAIRS)[0].split('/');S.pr={c,l}}S.count++}
-let ac=null;function beep(f,d,v=.12){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
-function boomSound(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const n=ac.createBufferSource(),b=ac.createBuffer(1,ac.sampleRate*.8,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);n.buffer=b;const g=ac.createGain();g.gain.value=.6;n.connect(g);g.connect(ac.destination);n.start()}catch(e){}try{navigator.vibrate?.([300,80,300])}catch(e){}}
+let ac=null;function beep(f,d,v=.12){if(Kit.muted())return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function boomSound(){if(!Kit.muted())try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const n=ac.createBufferSource(),b=ac.createBuffer(1,ac.sampleRate*.8,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);n.buffer=b;const g=ac.createGain();g.gain.value=.6;n.connect(g);g.connect(ac.destination);n.start()}catch(e){}try{navigator.vibrate?.([300,80,300])}catch(e){}}
 const FUSE={short:[12,25],mid:[20,45],long:[35,70]};
 const acts={
   add(){if(S.pl.length<14)S.pl.push({n:'لاعب '+(S.pl.length+1),s:0})},
   rm(e){S.pl.splice(+e.dataset.i,1)},
   mode(e){S.mode=e.dataset.val},fz(e){S.fuse=e.dataset.val},rn(e){S.rounds=+e.dataset.val},
-  begin(){S.r=0;S.pl.forEach(p=>p.s=0);acts.start()},
-  start(){S.r++;S.off=0;S.pl.forEach((p,i)=>p.n=p.n.trim()||'لاعب '+(i+1));try{localStorage.setItem('qunbula-names',JSON.stringify(S.pl.map(p=>p.n)))}catch(e){}
+  mixp(){S.pl=Kit.shuffle(S.pl)},
+  begin(){S.r=0;S.at=0;S.pl.forEach(p=>p.s=0);acts.start()},
+  start(){S.r++;S.off=0;S.pl.forEach((p,i)=>p.n=p.n.trim()||'لاعب '+(i+1));if(S.pl.length)Kit.set('jawal-players',S.pl.map(p=>p.n));S.at=S.at%S.pl.length||0;
     const [a,b]=FUSE[S.fuse];S.end=Date.now()+(a+Math.random()*(b-a))*1000;S.count=0;prompt();S.v='play';beep(440,.1)},
-  pass(){if(S.v!=='play')return;prompt();beep(700,.05)},
+  pass(){if(S.v!=='play')return;if(S.pl.length)S.at=(S.at+1)%S.pl.length;prompt();beep(700,.05)},
   change(){if(S.v!=='play')return;S.count--;prompt()},
-  lose(e){const i=+e.dataset.i;S.pl[i].s++;S.loser=i;S.v='after'},
+  lose(e){const i=+e.dataset.i;S.pl[i].s++;S.loser=i;S.at=i;S.v='after'},
   skiplose(){S.loser=null;S.v='after'},
   again(){acts.start()},
   setup(){S.v='setup'},
@@ -65,19 +66,19 @@ const FIN='<button class="bad" data-act="finish" data-sure>إنهاء اللعب
 const V={
   setup:()=>`<div class="bomb">${BOMB}</div><h2>جاهزين؟</h2>
     <h3>أسماء اللاعبين (اختياري، عشان نحسب الخسارات)</h3>
-    ${S.pl.map((p,i)=>`<div class="row"><input id="p${i}" data-pl="${i}" value="${esc(p.n)}" maxlength="18" aria-label="اسم اللاعب ${i+1}"><button class="x" data-act="rm" data-i="${i}" aria-label="حذف">×</button></div>`).join('')}
-    <button data-act="add">+ إضافة لاعب</button>
+    ${S.pl.map((p,i)=>`<div class="row"><input id="p${i}" data-pl="${i}" value="${esc(p.n)}" maxlength="300" aria-label="اسم اللاعب ${i+1}"><button class="x" data-act="rm" data-i="${i}" aria-label="حذف">×</button></div>`).join('')}
+    <button data-act="add">+ إضافة لاعب</button>${S.pl.length>2?' '+Kit.mix():''}<p class="meta" style="margin-top:8px">رتّبوا الأسماء مثل جلستكم بالدائرة، وتقدر تكتبها كلها بخانة وحدة وبينها فاصلة.</p>
     <h3>نوع الأسئلة</h3><div class="seg">${[['mix','خلطة'],['letter','فئة وحرف'],['free','فئات بدون حرف']].map(([v,t])=>`<button data-act="mode" data-val="${v}" aria-pressed="${S.mode===v}">${t}</button>`).join('')}</div>
     <h3>كم جولة؟</h3><div class="seg">${[3,5,8,10,15].map(v=>`<button data-act="rn" data-val="${v}" aria-pressed="${S.rounds===v}">${v}</button>`).join('')}</div>
     <h3>طول الفتيل</h3><div class="seg">${[['short','قصير'],['mid','متوسط'],['long','طويل']].map(([v,t])=>`<button data-act="fz" data-val="${v}" aria-pressed="${S.fuse===v}">${t}</button>`).join('')}</div>
     <div class="how">اجلسوا بدائرة. تطلع فئة وحرف، مثل "حيوان يبدأ بحرف الميم". اللي ماسك الجوال يقول جواب صح، ويضغط <b>مرّر</b> ويعطي الجوال للي جنبه، ويطلع له سؤال جديد. القنبلة تنفجر بوقت عشوائي ما أحد يعرفه، واللي تنفجر في يده يخسر.</div>
     <button class="pri big" data-act="begin">ولّع الفتيل</button>`,
-  play:()=>`<div class="meta">الجولة ${S.r} من ${S.rounds}</div><div class="bomb tick">${BOMB}</div>
+  play:()=>`<div class="meta">الجولة ${S.r} من ${S.rounds}</div>${S.pl.length>1?`<h2 style="text-align:center">الجوال عند <span class="who">${esc(S.pl[S.at].n)}</span></h2>`:''}<div class="bomb tick">${BOMB}</div>
     <div class="prompt"><div class="c">${esc(S.pr.c)}${S.pr.l?' يبدأ بحرف':''}</div>${S.pr.l?`<div class="l">${esc(S.pr.l)}</div>`:''}</div>
-    <button class="pri big" data-act="pass">قلت جوابي، مرّر</button>
+    <button class="pri big" data-act="pass">قلت جوابي، مرّر${S.pl.length>1?' لـ '+esc(S.pl[(S.at+1)%S.pl.length].n):''}</button>
     <div class="acts"><button data-act="change">سؤال صعب، غيّره</button></div>${hostBox(`<button data-act="cancel">وقّف الجولة، محد يخسر</button>${FIN}`)}`,
-  boom:()=>`<div class="boom" role="alert"><div><div class="w">بووووم!</div><p style="font-size:20px">اللي ماسك الجوال خسر</p>
-    ${S.pl.length?`<div class="pl">${S.pl.map((p,i)=>`<button data-act="lose" data-i="${i}" >${esc(p.n)}</button>`).join('')}</div><div class="acts" style="justify-content:center"><button data-act="skiplose" class="quiet">بدون تسجيل</button></div>`:`<button class="big" data-act="skiplose" >تمام</button>`}</div></div>`,
+  boom:()=>`<div class="boom" role="alert"><div><div class="w">بووووم!</div><p style="font-size:20px">${S.pl.length>1?'انفجرت عند '+esc(S.pl[S.at].n)+'. لو كان عند غيره اضغط اسمه':'اللي ماسك الجوال خسر'}</p>
+    ${S.pl.length?`<div class="pl">${S.pl.map((p,i)=>`<button data-act="lose" data-i="${i}"${i===S.at&&S.pl.length>1?' class="hit"':''}>${esc(p.n)}</button>`).join('')}</div><div class="acts" style="justify-content:center"><button data-act="skiplose" class="quiet">بدون تسجيل</button></div>`:`<button class="big" data-act="skiplose" >تمام</button>`}</div></div>`,
   after:()=>`<h2>${S.loser!=null?esc(S.pl[S.loser].n)+' انفجرت فيه':S.off?'وقفت الجولة':'انفجرت'}</h2><p class="meta">مرّرتوا الجوال ${S.count} مرة قبل الانفجار.</p>${score()}
     ${S.r>=S.rounds?'<button class="pri big" data-act="finish">النتيجة النهائية</button>':`<button class="pri big" data-act="again">الجولة ${S.r+1} من ${S.rounds}</button>${hostBox(FIN)}`}`,
   end:()=>{const m=S.pl.length?Math.min(...S.pl.map(p=>p.s)):0,w=S.pl.filter(p=>p.s===m),any=S.pl.some(p=>p.s);return `<div class="res"><div class="meta">${any?'أقل خسارات':'خلصت اللعبة'}</div>${any?`<div class="w" style="color:var(--c)">${w.map(p=>esc(p.n)).join(' و ')}</div>`:''}</div>${score()}<button class="pri big" data-act="begin">لعبة جديدة</button><div class="acts"><button data-act="setup">الإعدادات</button></div>`}
@@ -90,6 +91,7 @@ function draw(){clearInterval(tmr);$('app').innerHTML=V[S.v]();
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;acts[b.dataset.act](b);draw()});
 document.addEventListener('input',e=>{const i=e.target.dataset.pl;if(i!=null)S.pl[+i].n=e.target.value});
+document.addEventListener('change',e=>{const i=e.target.dataset.pl;if(i!=null&&Kit.fix(S.pl,+i,14,k=>({n:'لاعب '+(k+1),s:0})))setTimeout(draw,150)});
 const boot=d=>{if(d&&d.v&&V[d.v]){S=d;if(S.v==='play'){S.off=1;S.loser=null;S.v='after'}}draw()};
 Kit.resume('qunbula',()=>S,boot);
 }

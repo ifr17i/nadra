@@ -17,7 +17,8 @@ function take(key,list,n=1){
   set(k,[...used,...out]);return out}
 let ac=null;
 const ctx=()=>{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac};
-const beep=(f,d=.12,v=.13)=>{try{const c=ctx(),o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d)}catch(e){}};
+let mute=!!get('jawal-mute',0);
+const beep=(f,d=.12,v=.13)=>{if(mute)return;try{const c=ctx(),o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+d)}catch(e){}};
 const buzz=()=>{beep(300,.5,.2);try{navigator.vibrate?.([200,80,200])}catch(e){}};
 let lock=null;const awake=()=>{if(lock||!navigator.wakeLock||document.hidden)return;lock=1;navigator.wakeLock.request('screen').then(l=>{lock=l;l.addEventListener('release',()=>lock=null)}).catch(()=>lock=null)};
 
@@ -32,7 +33,16 @@ const base=()=>{const names=get(pkey(),null),mn=C.min||2,mx=C.max||4;let pl=Arra
   while(pl.length<(C.start||mn))pl.push(fresh(pl.length));return {v:'setup',pl,cfg:{...C.cfg,...get('jawal-cfg-'+C.id,{})},round:0,...C.def?.()}};
 
 const seg=(k,t,vals,f=v=>v)=>`<h3>${t}</h3><div class="seg">${vals.map(v=>`<button data-act="cfg" data-k="${k}" data-val="${esc(JSON.stringify(v))}" aria-pressed="${S.cfg[k]===v}">${esc(f(v))}</button>`).join('')}</div>`;
-const names=t=>`<h3>${t}</h3>${S.pl.map((p,i)=>`<div class="row">${C.teams?`<span class="sw" style="background:${col(i)}"></span>`:''}<input data-name="${i}" value="${esc(p.n)}" maxlength="18" autocomplete="off" aria-label="الاسم ${i+1}">${S.pl.length>(C.min||2)?`<button class="x" data-act="rm" data-i="${i}" aria-label="حذف ${esc(p.n)}">×</button>`:''}</div>`).join('')}${S.pl.length<(C.max||4)?`<button data-act="add">+ إضافة ${C.teams?'فريق':'لاعب'}</button>`:''}`;
+const fix=(pl,i,mx,mk)=>{const a=String(pl[i].n).split(/[،,\n]+/).map(x=>x.trim().slice(0,18)).filter(Boolean);if(a.length<2){pl[i].n=String(pl[i].n).slice(0,18);return false}
+  // أسماء مكتوبة ورا بعض بفاصلة: كل اسم ياخذ خانته، ونستبدل الخانات اللي ما تغير اسمها
+  pl[i].n=a.shift();for(let j=i+1;j<pl.length&&a.length;j++)if(/^لاعب \d+$/.test(pl[j].n)||!pl[j].n.trim())pl[j].n=a.shift();while(a.length&&pl.length<mx)pl.push({...mk(pl.length),n:a.shift()});return true};
+const mix=(b)=>`<button data-act="mixp">اخلط الترتيب</button>`;
+// توزيع الربع على الفرق عشوائي، ويطلع اسم اللي عليه الدور
+const real=()=>(get('jawal-members',null)||(get('jawal-players',null)||[]).filter(x=>!/^لاعب \d+$/.test(x))||[]);
+const teamBox=(st,tn)=>`<details class="inst2"${st.tm?' open':''}><summary>وزّع الربع على الفرق (اختياري)</summary><textarea id="tmn" rows="2" aria-label="أسماء الربع" placeholder="فهد، سعد، خالد، نواف">${esc(real().join('، '))}</textarea><div class="acts"><button data-act="deal">${st.tm?'وزّع من جديد':'وزّع عشوائي'}</button>${st.tm?'<button data-act="undeal" class="quiet">بدون أسماء</button>':''}</div>${st.tm?`<div class="score">${st.tm.map((m,i)=>`<span><b style="color:${COL[i]}">${esc(tn[i])}</b><i>${m.map(esc).join('، ')}</i></span>`).join('')}</div>`:'<p class="meta" style="margin-top:10px">اكتب الأسماء وبينها فاصلة، ونقسمكم، وكل دور نقول لكم مين عليه.</p>'}</details>`;
+const deal=(st,n)=>{const a=[...new Set((($('tmn')||{}).value||'').split(/[،,\n]+/).map(x=>x.trim().slice(0,18)).filter(Boolean))];if(a.length<n)return false;set('jawal-members',a);st.tm=Array.from({length:n},()=>[]);shuffle(a).forEach((x,i)=>st.tm[i%n].push(x))};
+const member=(st,t,k)=>st.tm&&st.tm[t]&&st.tm[t].length?st.tm[t][k%st.tm[t].length]:'';
+const names=t=>`<h3>${t}</h3>${S.pl.map((p,i)=>`<div class="row">${C.teams?`<span class="sw" style="background:${col(i)}"></span>`:''}<input data-name="${i}" value="${esc(p.n)}" maxlength="${C.teams?18:300}" autocomplete="off" aria-label="الاسم ${i+1}">${S.pl.length>(C.min||2)?`<button class="x" data-act="rm" data-i="${i}" aria-label="حذف ${esc(p.n)}">×</button>`:''}</div>`).join('')}${S.pl.length<(C.max||4)?`<button data-act="add">+ إضافة ${C.teams?'فريق':'لاعب'}</button>`:''}${C.teams?teamBox(S,S.pl.map(p=>p.n)):`<div class="acts">${mix()}</div><p class="meta" style="margin-top:8px">تقدر تكتب كل الأسماء بخانة وحدة وبينها فاصلة.</p>`}`;
 const host=b=>`<details class="host" id="hb"${HO?' open':''}><summary>تحكم الهوست</summary><div class="acts">${b||''}</div>
   <div class="adj">${S.pl.map((p,i)=>`<div><span>${esc(p.n)}</span><button data-act="adj" data-i="${i}" data-d="-1" aria-label="نقص نقاط ${esc(p.n)}">−</button><b>${p.s}</b><button data-act="adj" data-i="${i}" data-d="1" aria-label="زود نقاط ${esc(p.n)}">+</button></div>`).join('')}</div>
   <div class="acts"><button class="bad" data-act="finish" data-sure>إنهاء اللعبة وإعلان الفايز</button></div></details>`;
@@ -46,12 +56,16 @@ const timer=s=>{S.dur=s*1000;S.left=S.dur;S.end=s?Date.now()+S.dur:0};
 const stop=()=>{S.end=0;S.left=0};
 const clock=()=>S.left||S.end?`<div class="clock"><i id="tb"></i><b id="tm"></b></div>`:'';
 const keep=()=>{if(saved)return;S.v==='setup'||S.v==='end'?del('jawal-game-'+C.id):set('jawal-game-'+C.id,{t:Date.now(),S})};
+const hist=[];
+const snap=()=>{hist.push(JSON.stringify({S,l:S.end?S.end-Date.now():0}));if(hist.length>25)hist.shift()};
 const core={
-  add(){if(S.pl.length<(C.max||4))S.pl.push(fresh(S.pl.length))},
-  rm(e){if(S.pl.length>(C.min||2))S.pl.splice(+e.dataset.i,1)},
+  add(){if(S.pl.length<(C.max||4)){S.pl.push(fresh(S.pl.length));S.tm=null}},
+  mixp(){S.pl=shuffle(S.pl)},deal(){return deal(S,S.pl.length)},undeal(){S.tm=null},
+  undo(){if(!hist.length)return false;const h=JSON.parse(hist.pop());S=h.S;if(S.end)S.end=Date.now()+Math.max(1000,h.l);C.set(S);lastV=null},
+  rm(e){S.tm=null;if(S.pl.length>(C.min||2))S.pl.splice(+e.dataset.i,1)},
   cfg(e){S.cfg[e.dataset.k]=JSON.parse(e.dataset.val);set('jawal-cfg-'+C.id,S.cfg)},
   adj(e){S.pl[+e.dataset.i].s+=e.dataset.d*(C.step||1)},
-  begin(){clean();S.pl.forEach(p=>p.s=0);S.round=0;stop();C.begin(S)},
+  begin(){clean();hist.length=0;S.pl.forEach(p=>p.s=0);S.round=0;stop();C.begin(S)},
   finish(){stop();S.v='end'},setup(){stop();S.v='setup'},
   pause(){if(S.end){S.left=Math.max(500,S.end-Date.now());S.end=0}else if(S.left)S.end=Date.now()+S.left},
   resume(){S=saved;saved=null;if(S.end)S.end=Date.now()+Math.max(1000,S.left);C.set(S)},
@@ -59,7 +73,7 @@ const core={
 };
 function draw(){
   clearInterval(tmr);const v=saved?'resume':S.v;
-  $('app').innerHTML=saved?resumeView():v==='end'&&!C.V.end?endView():C.V[v](S);
+  $('app').innerHTML=(saved?resumeView():v==='end'&&!C.V.end?endView():C.V[v](S))+(!saved&&v!=='setup'&&hist.length?'<div class="undo"><button class="quiet" data-act="undo">تراجع عن آخر ضغطة</button></div>':'');
   $('sc').innerHTML=saved||v==='setup'||v==='end'||!C.teams?'':S.pl.map((p,i)=>`<span class="chip${C.on?.(S)===i?' on':''}" style="background:${col(i)}">${esc(p.n)} <b>${p.s}</b></span>`).join('');
   if(v!==lastV){if(lastV!==undefined){chg=Date.now();scrollTo(0,0)}lastV=v}
   keep();if(saved||!$('tm'))return;let was=null;
@@ -69,8 +83,11 @@ function draw(){
   tick();if(S.end)tmr=setInterval(tick,100)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!C)return;awake();
   const a=b.dataset.act;if(S.v!=='setup'&&Date.now()-chg<280)return; // ضغطتين بسرعة ما تضغط زر الشاشة الجديدة
-  const f=(C.acts||{})[a]||core[a];if(!f)return;if(f(b,S)===false)return;draw()});
+  const f=(C.acts||{})[a]||core[a];if(!f)return;const rec=!saved&&!['setup','end'].includes(S.v)&&!['undo','pause','setup'].includes(a);if(rec)snap();if(f(b,S)===false){if(rec)hist.pop();return}draw()});
 document.addEventListener('input',e=>{const i=e.target.dataset.name;if(i!=null&&S)S.pl[+i].n=e.target.value});
+document.addEventListener('change',e=>{const i=e.target.dataset.name;if(i!=null&&S&&C&&!C.teams&&fix(S.pl,+i,C.max||4,fresh))setTimeout(draw,150)});
+// زر الصوت فوق بكل لعبة
+{const h=document.querySelector('.head'),b=document.createElement('button');b.className='snd';const t=()=>{b.textContent=mute?'🔇':'🔊';b.setAttribute('aria-label','الصوت');b.setAttribute('aria-pressed',!mute)};t();b.onclick=()=>{mute=!mute;set('jawal-mute',mute?1:0);t();beep(700,.08)};h?.appendChild(b)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S&&S.v!=='setup')awake()});
 function run(c){C=c;S=base();C.set(S);const g=get('jawal-game-'+C.id,null);
   if(g&&g.S&&g.S.pl&&(C.V[g.S.v])&&Date.now()-g.t<12*3600e3)saved=g.S;draw()}
@@ -82,5 +99,5 @@ function resume(id,state,boot){const k='jawal-game-'+id,g=get(k,null);let live=f
   if(!g||!g.S||Date.now()-g.t>12*3600e3)return start();
   $('app').innerHTML='<h2>فيه لعبة ما خلصت</h2><p>تقدرون تكملون من نفس المكان.</p><button class="pri big" id="rs1">كمّل اللعبة</button><div class="acts"><button id="rs0">لعبة جديدة</button></div>';
   $('rs1').onclick=()=>start(g.S);$('rs0').onclick=()=>{del(k);start()}}
-return {$,esc,rnd,shuffle,take,beep,buzz,seg,names,host,pauseBtn,board,timer,stop,clock,run,resume,draw:()=>draw(),col,get,set,ROUNDS:[3,5,8,10,15]}
+return {fix,mix,teamBox,deal,member,muted:()=>mute,$,esc,rnd,shuffle,take,beep,buzz,seg,names,host,pauseBtn,board,timer,stop,clock,run,resume,draw:()=>draw(),col,get,set,ROUNDS:[3,5,8,10,15]}
 })();

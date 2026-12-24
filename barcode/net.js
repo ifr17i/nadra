@@ -37,10 +37,12 @@ function host(cb){ // cb: H, onView, onStroke, onStrokes, onNet, saved
       const pick=window.GT.shuffle(free).slice(0,n);if(wd)LS.set('sahra-words',JSON.stringify(ws.concat(pick.map(i=>wd(all[i]))).slice(-600)));LS.set(id,JSON.stringify(u.concat(pick)));return pick.map(i=>all[i])}
   };
   const GM=window.GAMES(E);
-  const view=p=>({room:H.room,ph:H.ph,me:pub(p),host:p===me,hx:pub(me),n:H.n,pace:H.pace||1,auto:H.auto?1:0,cat:H.cat||'',want:Object.keys(H.want).filter(online).map(q=>[pub(q),H.want[q]]),pick:H.pick,ban:p===me?Object.keys(H.ban).length:0,
-    pl:Object.keys(H.pl).map(q=>({x:H.pl[q].x,n:H.pl[q].n,f:H.pl[q].f,gs:H.pl[q].gs,on:online(q),out:H.pl[q].out?1:0,ok:!!(g&&g.ok&&g.ok.includes(q))})),
+  const view=p=>({room:H.room,ph:H.ph,me:pub(p),host:p===me,hx:pub(me),n:H.n,pace:H.pace||1,auto:H.auto?1:0,cat:H.cat||'',want:Object.keys(H.want).filter(online).map(q=>[pub(q),H.want[q]]),pick:H.pick,done:H.done||[],cnt:H.cnt||0,ban:p===me?Object.keys(H.ban).length:0,
+    pl:Object.keys(H.pl).map(q=>({x:H.pl[q].x,n:H.pl[q].n,f:H.pl[q].f,gs:H.pl[q].gs,win:H.pl[q].win||0,on:online(q),out:H.pl[q].out?1:0,ok:!!(g&&g.ok&&g.ok.includes(q))})),
     titles:H.ph==='over'?Object.keys(H.titles).filter(q=>H.pl[q]).map(q=>({x:pub(q),t:H.titles[q].slice(-3)})):[],
     g:g?{id:g.id,r:g.r,R:g.R,ph:g.ph,dur:g.dur,left:g.end?Math.max(0,g.end-Date.now()):0,inA:g.A.includes(p),wait:!!g.wait,n:g.wait?g.wait.filter(online).length:0,k:g.wait?g.ok.filter(online).length:0,v:GM[g.id].view(g,p)}:null});
+  // نهاية اللعبة: نسجل اللعبة والفايز فيها
+  const over=()=>{if(H.ph==='over')return;H.ph='over';H.done=[...(H.done||[]).filter(k=>k!==g.id),g.id];const m=Math.max(0,...Object.values(H.pl).filter(p=>!p.out).map(p=>p.gs));if(m>0)for(const p in H.pl)if(!H.pl[p].out&&H.pl[p].gs===m)H.pl[p].win=(H.pl[p].win||0)+1;H.cnt=(H.cnt||0)+1};
   let closed=false;
   function cast(){if(closed)return;H.g=g;LS.set('sahra-host',JSON.stringify({at:Date.now(),H}));
     for(const[c,x]of conns)if(x.p)raw(c,{t:'st',s:view(x.p)});cb.onView(view(me))}
@@ -51,18 +53,18 @@ function host(cb){ // cb: H, onView, onStroke, onStrokes, onNet, saved
     if(g.ph==='show'&&g.end&&p===me)rest();GM[g.id].act(g,p,a);settle();cast()}
   function nextRound(){if(g.r>0&&GM[g.id].leave)GM[g.id].leave(g);
     const A=Object.keys(H.pl).filter(online);
-    if(g.r>=g.R||A.length<2){H.ph='over';cast();return}
+    if(g.r>=g.R||A.length<2){over();cast();return}
     startRound(A)}
   function startRound(A){g.r++;g.A=A;g.snap=JSON.stringify([Object.fromEntries(Object.keys(H.pl).map(p=>[p,H.pl[p].gs])),H.titles]);GM[g.id].round(g);cast()}
   // سؤال غيره: نلغي نقاط الجولة ونعيدها بسؤال جديد
-  function swap(){const[s,t]=JSON.parse(g.snap);for(const p in s)if(H.pl[p])H.pl[p].gs=s[p];H.titles=t;const A=Object.keys(H.pl).filter(online);if(A.length<2){H.ph='over';return cast()}
+  function swap(){const[s,t]=JSON.parse(g.snap);for(const p in s)if(H.pl[p])H.pl[p].gs=s[p];H.titles=t;const A=Object.keys(H.pl).filter(online);if(A.length<2){over();return cast()}
     if(g.d.order&&A.includes(g.d.dr))g.d.order.unshift(g.d.order.pop());g.r--;startRound(A)}
   function reveal(){let n=0;if(GM[g.id].end)GM[g.id].end(g);while(g.ph!=='show'&&n++<12)GM[g.id].timeout(g);cast()}
   function kick(p,ban){const pl=H.pl[p];if(!pl||p===me)return;if(ban)H.ban[p]=1;
     for(const[c,x]of[...conns])if(x.p===p){if(ban)raw(c,{t:'kick'});x.p=null}
     pl.on=false;pl.out=1;if(H.ph!=='game'){if(H.ph==='lobby')delete H.pl[p];return cast()}
     g.A=g.A.filter(q=>q!==p);
-    if(g.ph!=='show'){if(g.A.length<2)H.ph='over';else if(GM[g.id].gone)GM[g.id].gone(g,p);else if(g.d.dr===p)return reveal();else if(g.d.odd===p)return swap();settle()}
+    if(g.ph!=='show'){if(g.A.length<2)over();else if(GM[g.id].gone)GM[g.id].gone(g,p);else if(g.d.dr===p)return reveal();else if(g.d.odd===p)return swap();settle()}
     cast()}
   function stroke(p,o){ // رسم مباشر: يوصل للكل بدون ما نعيد إرسال الحالة
     if(!g||g.id!=='draw'||g.ph!=='draw'||g.d.dr!==p||!o)return;
@@ -103,7 +105,7 @@ function host(cb){ // cb: H, onView, onStroke, onStrokes, onNet, saved
         for(const p in H.pl)if(H.pl[p].out)delete H.pl[p];else H.pl[p].gs=0;H.titles={};H.want={};H.pick=v;g={id:v,r:0,R:GM[v].one?1:H.n,A:[],d:{}};H.ph='game';nextRound()}
       else if(k==='next'&&H.ph==='game'&&g.ph==='show')nextRound();
       else if(k==='skip'&&H.ph==='game'&&g.ph!=='show'){GM[g.id].timeout(g);settle();cast()}
-      else if(k==='stop'&&H.ph==='game'){if(g.ph==='show'&&GM[g.id].leave)GM[g.id].leave(g);H.ph='over';cast()}
+      else if(k==='stop'&&H.ph==='game'){if(g.ph==='show'&&GM[g.id].leave)GM[g.id].leave(g);over();cast()}
       else if(k==='reveal'&&H.ph==='game')reveal();
       else if(k==='swap'&&H.ph==='game')swap();
       else if(k==='lobby'){H.ph='lobby';H.pick='';g=null;for(const p in H.pl)if(H.pl[p].out)delete H.pl[p];cast()}

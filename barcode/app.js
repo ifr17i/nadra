@@ -213,6 +213,9 @@ const board=()=>[...V.pl].sort((a,b)=>b.gs-a.gs).map((p,i)=>`<div class="row${i=
 const card=(k,tag,at,ex='')=>`<${tag} class="tile" ${at} style="--c:${ART[k][0]}">${ART[k][1]}<div><b>${META[k].name}</b><span>${META[k].desc}</span><em>من ${META[k].min} إلى 16</em>${ex}</div></${tag}>`;
 const invite=()=>`<div class="inv">${qr()}<div><p style="margin:0" class="soft">يصورون الباركود، أو يكتبون الكود</p><div class="code">${esc(V.room)}</div><button class="pri" data-l="share">أرسل الدعوة</button></div></div>`;
 const seg=(l,o,cur)=>`<div class="seg">${o.map(([v,t])=>`<button data-l="${l}" data-i="${v}" aria-pressed="${v===cur}">${t}</button>`).join('')}</div>`;
+// ألعاب يكفيها العدد الموجود وما لعبتوها الليلة
+const fit=()=>{const on=V.pl.filter(p=>p.on).length,a=ORDER.filter(k=>META[k].min<=on),b=a.filter(k=>!V.done.includes(k));return b.length?b:a};
+let sug=null;
 const S={
 home(){let sv=null;try{sv=JSON.parse(LS.get('sahra-host'))}catch(e){}
   return`<div class="site" style="padding-inline:0"><p class="logo"><img src="../icons/barcode-192.png" alt="">لمّة</p><h1>غرفة وحدة، و${ORDER.length} لعبة</h1><p>افتح غرفة وأرسل الباركود لربعك. يدخلون من جوالاتهم بدون تسجيل، وتختارون اللعبة وأنتم مع بعض.</p>
@@ -224,7 +227,7 @@ join:()=>`<h1>حياك، جهّز شكلك</h1><p class="soft">اكتب اسمك
 lobby(){const on=V.pl.filter(p=>p.on).length,g=META[V.pick],who=`<h3>الموجودين (${on})</h3><div class="ppl">${V.pl.map(p=>pp(p)).join('')}</div>`;
   if(!g){const w=k=>V.want.filter(v=>v[1]===k).map(v=>v[0]),my=(V.want.find(v=>v[0]===V.me)||[])[1];
     return(V.host?`<h1>غرفتك جاهزة</h1>${invite()}`:`<h1>حياك ${esc(P(V.me).n)}!</h1><p style="font-size:17px">شوف الألعاب، واضغط على اللي تبيها عشان ${nm(V.hx)} يعرف. هو اللي يختار ويبدأ.</p>`)
-    +who+`<button data-l="medit" style="margin-top:14px">غيّر شكلك</button><h2 style="margin-top:32px">${V.host?'اختار اللعبة':'الألعاب'}</h2>${tiles(k=>{const l=w(k),few=on<META[k].min;return card(k,'button',`data-l="${V.host?'pick':'want'}" data-i="${k}"${V.host?'':` aria-pressed="${my===k}"`}`,(V.host&&few?`<i class="need">تحتاجون ${META[k].min} لاعبين</i>`:'')+(l.length?`<i class="want">${faces(l)} ${V.host?'يبونها':my===k?'طلبتها':'يبونها'}</i>`:''))})}`}
+    +who+`<button data-l="medit" style="margin-top:14px">غيّر شكلك</button><h2 style="margin-top:32px">${V.host?'اختار اللعبة':'الألعاب'}</h2>${V.host&&fit().length?'<button data-l="rnd" style="margin:0 0 14px">اختر لنا لعبة</button>':''}${tiles(k=>{const l=w(k),few=on<META[k].min;return card(k,'button',`data-l="${V.host?'pick':'want'}" data-i="${k}"${V.host?'':` aria-pressed="${my===k}"`}`,(V.host&&few?`<i class="need">تحتاجون ${META[k].min} لاعبين</i>`:'')+(l.length?`<i class="want">${faces(l)} ${V.host?'يبونها':my===k?'طلبتها':'يبونها'}</i>`:''))})}`}
   return(V.host?'<button data-l="gallery" style="margin-bottom:14px">كل الألعاب</button>':'')
   +`<div class="hero">${ART[V.pick][1]}</div><h1>${g.name}</h1><p style="font-size:17px">${g.desc}</p>`
   +(V.host?`${g.one?'<div class="msg">لعبة وحدة كاملة بدون جولات. كل ما زدتوا صارت أحلى.</div>':`<h3>كم جولة؟</h3>${seg('n',[3,5,8,10,15].map(n=>[n,n]),V.n)}`}${V.pick==='race'?`<h3>الكاتيقوري</h3>${seg('cat',[['','خلطة'],...RACE.cats.map(c=>[c,c])],V.cat)}`:''}<h3>وقت الجواب</h3>${seg('pace',[[.7,'سريع'],[1,'عادي'],[1.6,'مريح']],V.pace)}${g.one?'':`<h3>الانتقال للجولة الجاية</h3>${seg('auto',[[0,'أنا أضغط'],[1,'لحاله بعد 15 ثانية']],V.auto)}`}`
@@ -232,6 +235,8 @@ lobby(){const on=V.pl.filter(p=>p.on).length,g=META[V.pick],who=`<h3>الموج�
 over(){const t=[...V.pl].sort((a,b)=>b.gs-a.gs),top=[t[1],t[0],t[2]],H=[70,110,48],w=t.filter(p=>p.gs&&p.gs===t[0].gs);
   return`<h2>${w.length>1?'تعادل: '+names(w.map(p=>p.x)):w.length?'الفايز في '+META[V.g.id].name+': '+nm(w[0].x):'خلصت اللعبة'}</h2><div class="pod">${top.map((p,i)=>p?`<div>${face(p.x)}${esc(p.n)}<i style="height:${H[i]}px">${p.gs}</i></div>`:'').join('')}</div>`
   +(t.length>3?`<div class="paper" style="padding-top:8px">${board()}</div>`:'')
+  +(V.host?`<h3>وش بعدها؟</h3><div class="seg">${(sug&&sug.k===V.cnt?sug:sug={k:V.cnt,l:GT.shuffle(fit().filter(k=>k!==V.g.id)).slice(0,3)}).l.map(k=>`<button data-l="go2" data-i="${k}">${META[k].name}</button>`).join('')}</div>`:'')
+  +(V.cnt>1&&V.pl.some(p=>p.win)?`<h3>كم لعبة فاز فيها كل واحد الليلة</h3><div class="paper" style="padding-top:8px">${[...V.pl].filter(p=>p.win).sort((a,b)=>b.win-a.win).map(p=>`<div class="row">${face(p.x)}<div>${nm(p.x)}</div><span class="n">${p.win}</span></div>`).join('')}</div>`:'')
   +(V.titles.length?`<h3>ألقاب الليلة</h3><div class="paper" style="padding-top:8px">${V.titles.map(o=>`<div class="row">${face(o.x)}<div>${nm(o.x)}<small>أكثر واحد ${o.t.map(esc).join('، و')}</small></div></div>`).join('')}</div>`:'')
   +(V.g.id==='draw'&&Object.keys(GAL).length?`<h3>معرض الرسامين</h3><div class="gal">${Object.keys(GAL).map(r=>`<figure><canvas width="400" height="300" data-gal="${r}"></canvas>${esc(GAL[r].w)}، ${nm(GAL[r].x)}</figure>`).join('')}</div>`:'')}
 };
@@ -240,6 +245,7 @@ function foot(){if(!V||V.ph==='lobby')return'';if(V.ph==='over')return V.host?''
   if(!g.inA)h+='<div class="msg">دخلت والجولة شغالة، بتلعب من الجولة الجاية.</div>';
   if(V.host&&g.ph==='talk')h+=`<h3>مؤقت النقاش</h3>${seg('talk',[[0,'بدون'],[60,'دقيقة'],[120,'دقيقتين'],[180,'3 دقايق']],g.dur)}<p class="soft" style="margin-top:8px">إذا خلص الوقت يفتح التصويت لحاله.</p>`;
   if(g.wait)h+=`<div class="ppl" style="margin-top:20px">${V.pl.filter(p=>p.on).map(p=>pp(p,p.ok?'<i>✓</i>':'')).join('')}</div>`;
+  if(g.ph==='show'&&g.R>1&&g.r>1&&V.pl.some(p=>p.gs))h+=`<h3>الترتيب الحين</h3><div class="paper" style="padding-top:8px">${board()}</div>`;
   return h+(!V.host&&g.ph==='show'&&!g.dur?'<p style="margin-top:14px" class="soft">الهوست ينقلكم للي بعدها.</p>':'')}
 // شريط الهوست: الزر الرئيسي حسب المرحلة، وجنبه لوحة التحكم
 function bar(){if(!V||!V.host)return'';const g=V.g,c='<button data-l="ctl">التحكم</button>';let b;
@@ -311,7 +317,7 @@ const act={
   share(b){const url=NET.url(V.room);if(navigator.share)navigator.share({title:'لمّة',text:'ادخل العب معنا في لمّة! كود الغرفة '+V.room,url}).catch(()=>{});else navigator.clipboard?.writeText(url).then(()=>{b.textContent='انتسخ الرابط';setTimeout(()=>{last.bar=last.m=last.sheet=null;draw()},1500)}).catch(()=>{})},
   ftab(b){ftab=b.dataset.i;studioDraw()},fset(b){my[FACE.KEY.indexOf(ftab)]=+b.dataset.i;keepFace();studioDraw()},nomask(){my[2]=0;keepFace();studioDraw()},frnd(){my=FACE.rnd();keepFace();studioDraw()},
   medit(){sheet='me';draw()},mesave(){saveName();sheet='';room.edit(LS.get('nadra-name')||'لاعب',my);draw()},
-  gallery(){room.ctl('pick','')},want(b){room.want(b.dataset.i)},
+  gallery(){room.ctl('pick','')},rnd(){room.ctl('pick',GT.shuffle(fit())[0]);scrollTo(0,0)},go2(b){room.ctl('lobby');room.ctl('pick',b.dataset.i);scrollTo(0,0)},want(b){room.want(b.dataset.i)},
   play(b){room.ctl('play',b.dataset.i)},next(){room.ctl('next')},skip(){room.ctl('skip')},stop(){sheet='';room.ctl('stop')},lobby(){sheet='';room.ctl('lobby')},pick(b){room.ctl('pick',b.dataset.i);scrollTo(0,0)},
   n(b){LS.set('sahra-n',b.dataset.i);room.ctl('n',+b.dataset.i)},pace(b){room.ctl('pace',+b.dataset.i)},kick(b){room.ctl('kick',+b.dataset.i)},unban(){room.ctl('unban')},
   reveal(){sheet='';room.ctl('reveal')},swap(){sheet='';pk='';room.ctl('swap')},close(){sheet='';room.ctl('close')},leave(){room.leave()},ctl(){sheet='ctl';draw()},x(){sheet='';draw()},

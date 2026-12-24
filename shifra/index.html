@@ -21,11 +21,17 @@
 <script src="../ui/ui.js"></script>
 <script src="../ui/art.js"></script>
 <script>document.getElementById('art').innerHTML=ART.shifra[1]</script>
+<script src="../vendor/qrcode.js"></script>
 <script src="../ui/kit.js"></script>
 <script src="../jawal/words.js"></script>
 <script>
 {
 const {esc,shuffle,take}=Kit;let S;
+// القائد يصور الباركود ويفتح خريطة الجولة بجواله
+const MAP=(new URLSearchParams(location.search).get('m')||'').match(/^[rbnk]{25}$/);
+const qr=()=>{try{const q=qrcode(0,'L');q.addData(location.origin+location.pathname+'?m='+S.keys.join(''));q.make();return `<div class="qrm">${q.createSvgTag({cellSize:5,margin:2,scalable:true})}</div>`}catch(e){return ''}};
+if(MAP)Kit.$('app').innerHTML=`<h2>خريطة القائد</h2><p>نفس ترتيب الكلمات على الجوال الثاني. لا تورّيها أحد.</p><div class="grid5">${[...MAP[0]].map(k=>`<span class="${k}">${{r:'أحمر',b:'أزرق',n:'عادي',k:'أسود'}[k]}</span>`).join('')}</div><p class="meta" style="margin-top:12px">هالخريطة لجولة وحدة. الجولة الجاية صوّروا الباركود الجديد.</p>`;
+else {
 const POOL=[...new Set(['أماكن','أكل','حيوانات','مهن','أغراض البيت','دول','أشياء بالبر والكشتة','رياضات','ملابس وأغراض شخصية'].flatMap(c=>WORDS[c]))].filter(w=>w.length<=13&&w.split(' ').every(x=>x.length<=7));
 const rest=t=>S.keys.filter((k,i)=>k==='rb'[t]&&!S.open[i]).length;
 function deal(){S.round++;S.first=S.first===0?1:0;S.turn=S.first;S.words=take('shifra',POOL,25);const a='rb'[S.first],b='rb'[1-S.first];
@@ -55,18 +61,18 @@ acts:{
 },
 V:{
 setup:()=>`<h2>الشفرة</h2>${Kit.names('الفريقين')}${Kit.seg('rounds','كم جولة؟',Kit.ROUNDS)}
-  <div class="how">25 كلمة على الشاشة، وكل فريق له كلمات سرية ما يعرفها إلا قائده. القائد يقول <b>كلمة وحدة ورقم</b>، مثل "بحر، 2"، يعني كلمتين لهم علاقة بالبحر. فريقه يضغط الكلمات اللي يتوقعها. كلمة الفريق الثاني أو كلمة عادية تنقل الدور، والكلمة السودا تخسّركم الجولة على طول.<br>أول الجولة القائدين بس يشوفون خريطة الألوان، ويقدرون يصورونها بجوالهم.</div>
+  <div class="how">25 كلمة على الشاشة، وكل فريق له كلمات سرية ما يعرفها إلا قائده. القائد يقول <b>كلمة وحدة ورقم</b>، مثل "بحر، 2"، يعني كلمتين لهم علاقة بالبحر. فريقه يضغط الكلمات اللي يتوقعها. كلمة الفريق الثاني أو كلمة عادية تنقل الدور، والكلمة السودا تخسّركم الجولة على طول.<br>أول الجولة القائدين بس يشوفون خريطة الألوان، ويقدرون يفتحونها بجوالاتهم بباركود.</div>
   <button class="pri big" data-act="begin">وزّع الكلمات</button>`,
-key:()=>`<div class="meta">الجولة ${S.round} من ${S.cfg.rounds}</div><h2>خريطة القادة</h2><p>الجوال عند القائدين بس، والباقين يلفون وجيههم.</p>
-  ${S.show?`<div class="grid5">${S.words.map((w,i)=>`<span class="${S.keys[i]}">${esc(w)}</span>`).join('')}</div><p class="meta" style="margin-top:12px">الأحمر لـ ${esc(S.pl[0].n)}، الأزرق لـ ${esc(S.pl[1].n)}، والسودا ممنوعة. صوروها بجوالكم إذا تبون.</p><button class="pri big" data-act="hide">حفظناها، خبّها</button>`
+key:()=>`<div class="meta">الجولة ${S.round} من ${S.cfg.rounds}</div><h2>خريطة القادة</h2>${S.tm?`<p>القادة هالجولة: <b class="who">${esc(Kit.member(S,0,S.round-1))}</b> و <b class="who">${esc(Kit.member(S,1,S.round-1))}</b></p>`:''}<p>الجوال عند القائدين بس، والباقين يلفون وجيههم.</p>
+  ${S.show?`<div class="grid5">${S.words.map((w,i)=>`<span class="${S.keys[i]}">${esc(w)}</span>`).join('')}</div><p class="meta" style="margin-top:12px">الأحمر لـ ${esc(S.pl[0].n)}، الأزرق لـ ${esc(S.pl[1].n)}، والسودا ممنوعة. </p><h3 style="text-align:center">أو كل قائد يصور هالباركود وتجيه الخريطة بجواله</h3>${qr()}<button class="pri big" data-act="hide">حفظناها، خبّها</button>`
   :`<button class="pri big" data-act="reveal">حنا القادة، ورّنا</button>`}${S.show?'':Kit.host('<button data-act="redo">كلمات غيرها</button>')}`,
-clue:()=>`${head()}<p>${S.note?`<b>${esc(S.note)}.</b> `:''}قائد <b>${esc(S.pl[S.turn].n)}</b> يقول كلمة وحدة، وكم كلمة تقصد:</p>
+clue:()=>`${head()}<p>${S.note?`<b>${esc(S.note)}.</b> `:''}${S.tm?`<b class="who">${esc(Kit.member(S,S.turn,S.round-1))}</b> قائد`:'قائد'} <b>${esc(S.pl[S.turn].n)}</b> يقول كلمة وحدة، وكم كلمة تقصد:</p>
   <div class="step"><button data-act="n" data-d="1" aria-label="زود">+</button><b>${S.num}</b><button data-act="n" data-d="-1" aria-label="نقص">−</button></div><button class="pri big" style="margin-top:0" data-act="go">قالها، نبدأ نخمّن</button>${grid(0)}${tools()}`,
 guess:()=>`${head()}<p>${S.note?`<b>${esc(S.note)}.</b> `:''}الرقم ${S.num}، وباقي لكم ${S.tries>2?S.tries+' محاولات':S.tries===2?'محاولتين':'محاولة وحدة'}.</p>${grid(1)}
   <button class="pri big" data-act="ok"${S.sel<0?' disabled':''}>${S.sel<0?'اختاروا كلمة':'اكشف: '+esc(S.words[S.sel])}</button><div class="acts"><button data-act="done"${S.got?'':' disabled'}>نكتفي، الدور عليهم</button></div>${tools()}`,
 over:()=>`<div class="res"><div class="meta">الجولة ${S.round} من ${S.cfg.rounds} · ${esc(S.why)}</div><div class="w" style="color:${Kit.col(S.won)}">الجولة لـ ${esc(S.pl[S.won].n)}</div></div>${grid(2)}<button class="pri big" data-act="next">${S.round>=S.cfg.rounds?'النتيجة النهائية':'الجولة الجاية'}</button>${S.round>=S.cfg.rounds?'':Kit.host('')}`
 }});
-}
+}}
 </script>
 <script src="../ui/live.js"></script>
 </body>
