@@ -61,3 +61,4 @@ form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:1
 .li{display:flex;justify-content:space-between;gap:10px;width:100%;margin-top:6px}
 
 details.inst{margin-top:20px}details.inst summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:600}details.inst p{margin:0 0 10px;line-height:1.8}@media(display-mode:standalone){.inst{display:none!important}}
+.site>.logo{display:flex;align-items:center;gap:12px;font-size:26px;font-weight:800;color:var(--ink);margin:0 0 18px}.logo img{width:52px;height:52px;border-radius:14px}
