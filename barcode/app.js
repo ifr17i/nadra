@@ -215,7 +215,7 @@ const invite=()=>`<div class="inv">${qr()}<div><p style="margin:0" class="soft">
 const seg=(l,o,cur)=>`<div class="seg">${o.map(([v,t])=>`<button data-l="${l}" data-i="${v}" aria-pressed="${v===cur}">${t}</button>`).join('')}</div>`;
 const S={
 home(){let sv=null;try{sv=JSON.parse(LS.get('sahra-host'))}catch(e){}
-  return`<div class="site" style="padding-inline:0"><p class="logo"><img src="../icons/barcode-192.png" alt="">هوشة</p><h1>غرفة وحدة، و${ORDER.length} لعبة</h1><p>افتح غرفة وأرسل الباركود لربعك. يدخلون من جوالاتهم بدون تسجيل، وتختارون اللعبة وأنتم مع بعض.</p>
+  return`<div class="site" style="padding-inline:0"><p class="logo"><img src="../icons/barcode-192.png" alt="">لقطة</p><h1>غرفة وحدة، و${ORDER.length} لعبة</h1><p>افتح غرفة وأرسل الباركود لربعك. يدخلون من جوالاتهم بدون تسجيل، وتختارون اللعبة وأنتم مع بعض.</p>
   <div class="paper" style="max-width:560px">${studio()}<button class="wide pri" data-l="create" style="margin-top:16px">افتح غرفة</button>
   ${sv&&sv.H&&Date.now()-sv.at<8*36e5?`<button class="wide" data-l="resume" style="margin-top:10px">كمّل الغرفة اللي كانت شغالة</button>`:''}
   <details class="all"><summary>عندك كود غرفة؟</summary><form data-f="code" style="margin:0"><input id="cd" inputmode="numeric" maxlength="6" aria-label="كود الغرفة، 6 أرقام" placeholder="6 أرقام"><button>ادخل</button></form></details><details class="all inst"><summary>حطها بجوالك كتطبيق</summary><p><b>آيفون:</b> افتح هالصفحة بسفاري، اضغط زر المشاركة، وبعدها «إضافة إلى الشاشة الرئيسية».</p><p><b>أندرويد:</b> افتحها بكروم، اضغط النقاط الثلاث، وبعدها «إضافة إلى الشاشة الرئيسية».</p></details></div>
@@ -308,7 +308,7 @@ const act={
   enter(){saveName();sessionStorage.setItem('sahra-in',NET.room);enter(NET.room)},
   home(){location.href=location.pathname},
   // قائمة المشاركة في الجوال (واتساب وغيره)، وإذا مو موجودة ننسخ الرابط
-  share(b){const url=NET.url(V.room);if(navigator.share)navigator.share({title:'هوشة',text:'ادخل العب معنا في هوشة! كود الغرفة '+V.room,url}).catch(()=>{});else navigator.clipboard?.writeText(url).then(()=>{b.textContent='انتسخ الرابط';setTimeout(()=>{last.bar=last.m=last.sheet=null;draw()},1500)}).catch(()=>{})},
+  share(b){const url=NET.url(V.room);if(navigator.share)navigator.share({title:'لقطة',text:'ادخل العب معنا في لقطة! كود الغرفة '+V.room,url}).catch(()=>{});else navigator.clipboard?.writeText(url).then(()=>{b.textContent='انتسخ الرابط';setTimeout(()=>{last.bar=last.m=last.sheet=null;draw()},1500)}).catch(()=>{})},
   ftab(b){ftab=b.dataset.i;studioDraw()},fset(b){my[FACE.KEY.indexOf(ftab)]=+b.dataset.i;keepFace();studioDraw()},nomask(){my[2]=0;keepFace();studioDraw()},frnd(){my=FACE.rnd();keepFace();studioDraw()},
   medit(){sheet='me';draw()},mesave(){saveName();sheet='';room.edit(LS.get('nadra-name')||'لاعب',my);draw()},
   gallery(){room.ctl('pick','')},want(b){room.want(b.dataset.i)},

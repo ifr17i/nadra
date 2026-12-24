@@ -1,7 +1,7 @@
 {
  "id": "../barcode/",
- "name": "هوشة",
- "short_name": "هوشة",
+ "name": "لقطة",
+ "short_name": "لقطة",
  "lang": "ar",
  "dir": "rtl",
  "start_url": "../barcode/",
