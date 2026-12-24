@@ -8,7 +8,7 @@
 <style>
 .story{font-size:18px;line-height:1.95;background:var(--bg);border-radius:20px;padding:18px;margin-top:10px}.tip{background:var(--s2);border-radius:14px;padding:11px 14px;margin-top:8px}
 
-</style>
+.ans{display:flex;gap:8px;margin:8px 0 14px}.ans span{flex:1;text-align:center;padding:10px 4px;border-radius:12px;border:1px solid var(--line,#8883);font-weight:700}</style>
 </head>
 <body>
 <div class="shell">
@@ -25,20 +25,23 @@
 {
 const {esc,take}=Kit;let S;
 const pts=()=>4-S.tips;
-const load=()=>{const p=SALFA.filter(x=>S.cfg.lv==='خلطة'||(S.cfg.lv==='سهلة'?x[1]<2:x[1]>1)).map(x=>x[0]);S.id=take('salfa',p)[0];S.tips=0;S.sol=0;S.v='play'};
+const load=()=>{const p=SALFA.filter(x=>S.cfg.lv==='خلطة'||(S.cfg.lv==='سهلة'?x[1]<2:x[1]>1)).map(x=>x[0]);S.id=take('salfa',p)[0];S.tips=0;S.sol=0;S.v='host'};
 const it=()=>SALFA.find(x=>x[0]===S.id);
 Kit.run({id:'salfa',min:2,max:12,start:3,cfg:{lv:'خلطة',rounds:5},set:s=>{S=s;S.sol=0},
 begin(){S.round=1;load()},timeup(){},
-acts:{tip(){if(S.tips<3)S.tips++},sol(){S.sol=S.sol?0:1},
+acts:{see(){S.sol=1},tell(){S.sol=0;S.v='play'},tip(){if(S.tips<3)S.tips++},sol(){S.sol=S.sol?0:1},
   got(e){const i=+e.dataset.i;S.got=i;S.pt=pts();if(i>=0)S.pl[i].s+=S.pt;S.v='over'},
   swap(){load()},next(){if(S.round>=S.cfg.rounds){S.v='end';return}S.round++;load()}},
 V:{
 setup:()=>`<h2>وش السالفة؟</h2>${Kit.names('اللي بيخمنون (بدون الهوست)')}${Kit.seg('lv','السوالف',['سهلة','أصعب','خلطة'])}${Kit.seg('rounds','كم سالفة؟',Kit.ROUNDS)}
-  <div class="how">الهوست يقرا سالفة غريبة بصوت عالي، والحل عنده لحاله. الباقين يسألونه أسئلة جوابها <b>نعم</b> أو <b>لا</b> أو <b>ما يهم</b> لين واحد يعرف وش صار. الحل بدون تلميح بـ 4 نقاط، وكل تلميح ينقص نقطة.</div><button class="pri big" data-act="begin">أول سالفة</button>`,
-play:()=>{const x=it();return `<div class="meta">السالفة ${S.round} من ${S.cfg.rounds} · ${['','سهلة','متوسطة','صعبة'][x[1]]} · الحين بـ ${pts()} ${pts()>2?'نقاط':pts()===2?'نقطتين':'نقطة'}</div><h2>${esc(x[0])}</h2><div class="story">${esc(x[2])}</div>
+  <h3>كيف تنلعب؟</h3><ol class="how"><li>اختاروا هوست. هو بس يشوف السالفة وحلها.</li><li>الهوست يقرا السالفة عليكم، والحل يخليه عنده.</li><li>اسألوه أسئلة جوابها <b>نعم</b> أو <b>لا</b> أو <b>ما يهم</b>، مثل: "كان لحاله؟"</li><li>اللي يقول الحل ياخذ 4 نقاط. وكل تلميح من الهوست ينقصها نقطة.</li></ol><button class="pri big" data-act="begin">أول سالفة</button>`,
+host:()=>{const x=it();return S.sol?`<div class="meta">الهوست بس يشوف هالشاشة</div><h2>${esc(x[0])}</h2><div class="story">${esc(x[2])}</div><div class="msg ok"><b>الحل:</b> ${esc(x[4])}</div><p style="margin:12px 0">افهم الحل زين، لأنهم بيسألونك عنه.</p><button class="pri big" data-act="tell">فهمته، خبّ الحل ونبدأ</button><div class="acts"><button data-act="swap">نعرفها، غيّرها</button></div>`
+  :`<div class="res"><div class="meta">السالفة ${S.round} من ${S.cfg.rounds}</div><div class="w" style="color:var(--c)">عط الجوال للهوست</div><p>لا أحد غيره يشوف الشاشة، لأن الحل بيطلع له.</p></div><button class="pri big" data-act="see">أنا الهوست، ورّني السالفة وحلها</button>${Kit.host('')}`},
+play:()=>{const x=it();return `<div class="meta">السالفة ${S.round} من ${S.cfg.rounds} · ${['','سهلة','متوسطة','صعبة'][x[1]]} · الحين بـ ${pts()} ${pts()>2?'نقاط':pts()===2?'نقطتين':'نقطة'}</div><h3>1. اقراها عليهم بصوت عالي</h3><div class="story">${esc(x[2])}</div>
+  <h3>2. يسألونك، وترد بوحدة من هذي بس</h3><div class="ans"><span>نعم</span><span>لا</span><span>ما يهم</span></div>
   ${x[3].slice(0,S.tips).map((t,i)=>`<div class="tip"><b>تلميح ${i+1}:</b> ${esc(t)}</div>`).join('')}
-  <div class="acts"><button data-act="tip"${S.tips>2?' disabled':''}>${S.tips>2?'خلصت التلميحات':'عطهم تلميح'}</button><button data-act="sol" aria-pressed="${!!S.sol}">${S.sol?'خبّ الحل':'للهوست بس: ورّني الحل'}</button><button data-act="swap">نعرفها، غيّرها</button></div>${S.sol?`<div class="msg ok">${esc(x[4])}</div>`:''}
-  <h3>مين عرفها؟</h3><div class="duo">${S.pl.map((p,i)=>`<button data-act="got" data-i="${i}">${esc(p.n)}</button>`).join('')}<button data-act="got" data-i="-1" class="quiet">محد عرفها</button></div>${Kit.host('')}`},
+  <div class="acts"><button data-act="tip"${S.tips>2?' disabled':''}>${S.tips>2?'خلصت التلميحات':'عطهم تلميح'}</button><button data-act="sol" aria-pressed="${!!S.sol}">${S.sol?'خبّ الحل':'نسيت الحل؟ شوفه'}</button><button data-act="swap">نعرفها، غيّرها</button></div>${S.sol?`<div class="msg ok">${esc(x[4])}</div>`:''}
+  <h3>3. مين قال الحل؟</h3><div class="duo">${S.pl.map((p,i)=>`<button data-act="got" data-i="${i}">${esc(p.n)}</button>`).join('')}<button data-act="got" data-i="-1" class="quiet">محد عرفها</button></div>${Kit.host('')}`},
 over:()=>{const x=it();return `<div class="res"><div class="meta">${S.got>=0?'عرفها':'محد عرفها'}</div>${S.got>=0?`<div class="w" style="color:var(--c)">${esc(S.pl[S.got].n)} +${S.pt}</div>`:''}</div><div class="story">${esc(x[4])}</div>${Kit.board()}<button class="pri big" data-act="next">${S.round>=S.cfg.rounds?'النتيجة النهائية':'السالفة الجاية'}</button>${Kit.host('')}`}
 }});
 }

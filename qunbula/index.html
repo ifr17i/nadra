@@ -71,7 +71,7 @@ const V={
     <h3>نوع الأسئلة</h3><div class="seg">${[['mix','خلطة'],['letter','فئة وحرف'],['free','فئات بدون حرف']].map(([v,t])=>`<button data-act="mode" data-val="${v}" aria-pressed="${S.mode===v}">${t}</button>`).join('')}</div>
     <h3>كم جولة؟</h3><div class="seg">${[3,5,8,10,15].map(v=>`<button data-act="rn" data-val="${v}" aria-pressed="${S.rounds===v}">${v}</button>`).join('')}</div>
     <h3>طول الفتيل</h3><div class="seg">${[['short','قصير'],['mid','متوسط'],['long','طويل']].map(([v,t])=>`<button data-act="fz" data-val="${v}" aria-pressed="${S.fuse===v}">${t}</button>`).join('')}</div>
-    <div class="how">اجلسوا بدائرة. تطلع فئة وحرف، مثل "حيوان يبدأ بحرف الميم". اللي ماسك الجوال يقول جواب صح، ويضغط <b>مرّر</b> ويعطي الجوال للي جنبه، ويطلع له سؤال جديد. القنبلة تنفجر بوقت عشوائي ما أحد يعرفه، واللي تنفجر في يده يخسر.</div>
+    <h3>كيف تنلعب؟</h3><ol class="how"><li>اجلسوا بدائرة، ويطلع لكم شي مثل "حيوان يبدأ بحرف الميم".</li><li>اللي معه الجوال يجاوب، يضغط <b>مرّر</b>، ويعطيه اللي جنبه.</li><li>القنبلة تنفجر فجأة، واللي تنفجر في يده يخسر.</li></ol>
     <button class="pri big" data-act="begin">ولّع الفتيل</button>`,
   play:()=>`<div class="meta">الجولة ${S.r} من ${S.rounds}</div>${S.pl.length>1?`<h2 style="text-align:center">الجوال عند <span class="who">${esc(S.pl[S.at].n)}</span></h2>`:''}<div class="bomb tick">${BOMB}</div>
     <div class="prompt"><div class="c">${esc(S.pr.c)}${S.pr.l?' يبدأ بحرف':''}</div>${S.pr.l?`<div class="l">${esc(S.pr.l)}</div>`:''}</div>

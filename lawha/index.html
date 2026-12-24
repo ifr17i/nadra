@@ -54,7 +54,7 @@ setup:()=>`<h2>لوحة التحدي</h2>${Kit.names('الفرق')}
   <h3>اختاروا الكاتيقوريات (${S.cfg.cats.length} من 6)</h3><div class="seg cats">${ALL.map(c=>`<button data-act="cat" data-c="${esc(c)}" aria-pressed="${S.cfg.cats.includes(c)}"${S.cfg.cats.length>=6&&!S.cfg.cats.includes(c)?' disabled':''}>${esc(c)}</button>`).join('')}</div>
   <div class="acts"><button data-act="luck">اختر لنا ست عشوائي</button></div>
   ${Kit.seg('sec','وقت السؤال',[30,45,60,0],v=>v?v+' ثانية':'بدون وقت')}
-  <div class="how">كل فريق بدوره يختار كاتيقوري ونقاط من 100 لين 500، والهوست يقرا السؤال. إذا ما عرفوا، الفرصة للفريق اللي بعدهم. كل فريق معه مرة وحدة: <b>دبل</b> (نقاط السؤال مضاعفة، تنضغط قبل ما تختارون) و<b>تغيير السؤال</b>. إذا ما اخترتوا كاتيقوري نختار لكم.</div>
+  <h3>كيف تنلعب؟</h3><ol class="how"><li>كل فريق بدوره يختار كاتيقوري ونقاط من 100 لين 500.</li><li>الهوست يقرا السؤال. إذا ما عرفوا، الفرصة للفريق اللي بعدهم.</li><li>كل فريق معه مرة وحدة <b>دبل</b> (تنضغط قبل ما تختارون) ومرة وحدة <b>تغيير السؤال</b>.</li><li>ما اخترتوا كاتيقوري؟ نختار لكم.</li></ol>
   <button class="pri big" data-act="begin">افتح اللوحة</button>`,
 board:()=>`<div class="turn"><h2>دور</h2><b style="background:${Kit.col(S.turn)}">${esc(S.pl[S.turn].n)}</b><span class="meta">باقي ${S.grid.reduce((a,g)=>a+g.done.filter(x=>!x).length,0)} سؤال</span>${S.dbl[S.turn]?`<button data-act="x2" aria-pressed="${!!S.x2}" class="${S.x2?'pri':''}">${S.x2?'دبل شغال على السؤال الجاي':'استخدم دبل'}</button>`:''}</div>
   ${S.grid.map((g,i)=>`<h3>${esc(g.c)}</h3><div class="cells">${g.done.map((d,l)=>`<button data-act="open" data-g="${i}" data-l="${l}"${d?' disabled':''} aria-label="${esc(g.c)} ${(l+1)*100}">${d?'':(l+1)*100}</button>`).join('')}</div>`).join('')}

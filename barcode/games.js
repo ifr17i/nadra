@@ -5,7 +5,9 @@ const D=window.D;
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const nz=s=>String(s??'').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(w=>w.length>3&&w.startsWith('ال')?w.slice(2):w).join('');
 function lev(a,b){let p=Array.from({length:b.length+1},(_,j)=>j);for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
-const same=(a,b)=>{a=nz(a);b=nz(b);return !!a&&(a===b||(Math.min(a.length,b.length)>=5&&lev(a,b)<=1))};
+const dg=s=>s.replace(/\D/g,'');
+// الأرقام لازم تتطابق بالضبط، والكلمات نسامح فيها بحرف
+const same=(a,b)=>{a=nz(a);b=nz(b);return !!a&&dg(a)===dg(b)&&(a===b||(Math.min(a.length,b.length)>=5&&lev(a,b)<=1))};
 const clean=(t,n=40)=>String(t??'').replace(/\s+/g,' ').trim().slice(0,n);
 // الدور يلف على اللاعبين بالترتيب
 const turn=g=>{const d=g.d;d.order=d.order||shuffle(g.A);g.A.forEach(p=>{if(!d.order.includes(p))d.order.push(p)});let p;for(let i=0;i<d.order.length;i++){p=d.order.shift();d.order.push(p);if(g.A.includes(p))break}return p};
@@ -38,8 +40,9 @@ draw:{name:'رسّام',min:2,desc:'واحد يرسم، والكل يشوف ال
   view(g,p){const d=g.d,k=p===d.dr||d.hit.includes(p)||g.ph==='show';
     return{dr:E.pub(d.dr),mine:p===d.dr,opts:g.ph==='pick'&&p===d.dr?d.opts:null,re:d.re,w:k?d.w:'',pat:g.ph==='draw'?[...d.w].map((c,i)=>c===' '?' ':d.rv.includes(i)?c:'').reduce((a,c)=>{c===' '?a.push([]):a[a.length-1].push(c);return a},[[]]):[],hit:d.hit.map(E.pub),iHit:d.hit.includes(p),near:d.near[p]||'',feed:d.feed}}},
 
-lie:{name:'كذّاب',min:2,desc:'معلومة غريبة ناقصة كلمة. اكتب كذبة تنصدق، وبعدها اكتشف الجواب الصحيح بين كذبات ربعك.',
-  round(g){const[q]=E.take('lie',1);g.d={q:q[0],real:q[1],house:q[2],more:q[3],lies:{},bad:{},opts:[],pick:{}};E.phase('write',75,g.A)},
+lie:{name:'كذّاب',min:2,desc:'سؤال غريب ما يعرف جوابه أحد. اكتب جواب كذاب ينصدق، وبعدها طلّع الجواب الصحيح من بين كذبات ربعك. ما عندك فكرة؟ اضغط «عطني كذبة».',
+  // أول ثلاث كذبات للمساعدة، والباقي نكمل فيه الخيارات
+  round(g){const[q]=E.take('kdb',1),h=shuffle(q[2]);g.d={q:q[0],real:q[1],sg:h.slice(0,3),house:[...h.slice(3),...h.slice(0,3)],more:q[3],ty:q[4],lies:{},bad:{},opts:[],pick:{}};E.phase('write',75,g.A)},
   timeout(g){const d=g.d;
     if(g.ph==='write'){const m=[{t:d.real,by:[],real:1}];
       for(const p in d.lies){const o=m.find(o=>same(o.t,d.lies[p]));o?o.by.push(p):m.push({t:d.lies[p],by:[p]})}
@@ -51,8 +54,8 @@ lie:{name:'كذّاب',min:2,desc:'معلومة غريبة ناقصة كلمة. 
     if(g.ph==='write'){const t=clean(a.t);if(!nz(t))return;if(same(t,d.real)){d.bad[p]=1;return}delete d.bad[p];d.lies[p]=t;E.done(p)}
     else if(g.ph==='pick'){const o=d.opts[a.i];if(!o||o.by.includes(p)||p in d.pick)return;d.pick[p]=a.i;E.done(p)}},
   ed(g,p){delete(g.ph==='write'?g.d.lies:g.d.pick)[p]},
-  view(g,p){const d=g.d,s=g.ph==='show';return{q:d.q,bad:!!d.bad[p],my:d.lies[p]||'',more:s?d.more:'',real:s?d.real:'',
-    opts:g.ph==='write'?[]:d.opts.map((o,i)=>({t:o.t,own:o.by.includes(p),...(s?{real:o.real?1:0,by:o.by.map(E.pub),pk:Object.keys(d.pick).filter(q=>d.pick[q]===i).map(E.pub)}:{})}))}}},
+  view(g,p){const d=g.d,s=g.ph==='show',k=g.A.indexOf(p);return{q:d.q,ty:d.ty,sg:g.ph==='write'?d.sg.map((_,i)=>d.sg[(i+Math.max(0,k))%d.sg.length]):[],bad:!!d.bad[p],my:d.lies[p]||'',more:s?d.more:'',real:s?d.real:'',
+    opts:g.ph==='write'?[]:d.opts.map((o,i)=>({t:o.t,own:o.by.includes(p),...(s?{real:o.real?1:0,by:o.by.map(E.pub),pk:Object.keys(d.pick).filter(q=>d.pick[q]===i).map(E.pub),mine:d.pick[p]===i}:{})}))}}},
 
 who:{name:'مين فينا',min:3,desc:'سؤال عن واحد فيكم، والكل يصوّت بالسر. وبالنهاية كل واحد يطلع بألقابه.',
   round(g){g.d={q:E.take('who',1)[0],vote:{}};E.phase('vote',30,g.A)},
