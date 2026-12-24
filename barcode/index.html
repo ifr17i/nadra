@@ -88,6 +88,13 @@ input[type=range]{padding:0;border:0;background:none;min-height:56px;max-width:4
 .ihj{grid-template-columns:auto minmax(0,1fr);align-items:center}.ihj label{font-weight:600}.ihj .wide{grid-column:1/-1}
 .anss{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.ans{display:flex;align-items:center;gap:8px;text-align:start;padding:8px 10px;background:var(--s1)}.ans:disabled{opacity:1}.ans svg{width:32px;height:32px;flex:none}.ans span{flex:1;overflow-wrap:anywhere}.ans b{display:block;line-height:1.4}.ans small{display:block;font-weight:400;font-size:12.5px;color:var(--mut)}.ans i{font-style:normal;font-weight:800;color:var(--c)}.ans.cut b{text-decoration:line-through;opacity:.55}.ans.on{border-color:var(--no);outline:2px solid var(--no)}
 .wrap.home #top:empty,.wrap.home #top:not(:has(*)){min-height:0}.wrap .mh{margin-top:max(4px,env(safe-area-inset-top,0px))}
+.paper+.soft,.g16w+.soft,.clues+.soft{margin-top:12px}.row.hot .gm{background:var(--bg);padding:4px;border-radius:6px}#m>.soft:first-child{margin:12px 0 8px}.clues{list-style:none;margin:0;padding:0;display:grid;gap:9px}.clues li{display:flex;gap:12px;align-items:center;background:var(--s1);border-radius:16px;padding:11px 13px;font-weight:600;line-height:1.6}.clues li>span{flex:none;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--bg);color:var(--c);font-weight:800}.clues .new{background:var(--ink);color:var(--dk)}
+.wd{display:grid;gap:6px;justify-content:center;margin:4px 0 12px}.wd>div{display:grid;grid-template-columns:repeat(5,min(50px,13vw));gap:6px}.wd i{font-style:normal;height:min(50px,13vw);display:grid;place-items:center;border-radius:11px;background:var(--s1);font-size:24px;font-weight:800;line-height:1}.wd .on{background:var(--s3)}.wd .g0,.kb .g0{background:var(--s2);color:var(--mut)}.g1{background:#d9b45f!important;color:#1a1816!important}.g2{background:#7fae83!important;color:#1a1816!important}
+.kb{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;margin-bottom:12px}.kb button{min-height:46px;padding:0;border-radius:9px;font-size:19px;font-weight:700;background:var(--s3)}.kb .g0{opacity:.5}
+.gm{display:grid;gap:2px}.gm b{display:grid;grid-template-columns:repeat(5,9px);gap:2px}.gm i{height:9px;border-radius:2px;background:var(--s3)}
+.g16w~.soft{margin:12px 0}.g16w{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.g16w button{min-height:62px;padding:3px;font-size:clamp(12.5px,3.7vw,17px);line-height:1.35;overflow-wrap:anywhere;font-weight:600}.g16w [aria-pressed=true]{background:var(--c);color:var(--dk);border-color:var(--c)}
+.fg{border-radius:16px;padding:10px 14px;margin-bottom:8px;color:#1a1816;display:grid}.fg b{font-weight:800}.k0{background:#d9b45f}.k1{background:#8db694}.k2{background:#8fb0c9}.k3{background:#c9a0bd}
+.die{width:38px;height:38px;vertical-align:middle}.die rect{fill:#f3ede1}.die circle{fill:#33302c}.die.hit rect{fill:#e0c083}.hand{display:flex!important;gap:5px;flex-wrap:wrap}.hand .die{width:27px;height:27px}.mine{gap:9px;justify-content:center;margin-bottom:12px}.mine .die{width:50px;height:50px}.say{display:inline-flex;align-items:center;gap:10px;font-size:26px;direction:ltr}.say b{font-size:40px;font-weight:800}.fcs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:12px 0}.fcs button{padding:5px 0;min-height:54px}.fcs [aria-pressed=true]{background:var(--c);border-color:var(--c)}
 </style>
 </head>
 <body>
@@ -96,7 +103,8 @@ input[type=range]{padding:0;border:0;background:none;min-height:56px;max-width:4
 <script src="../vendor/peerjs.min.js"></script>
 <script src="../vendor/qrcode.js"></script>
 <script src="../ui/ui.js"></script>
-<script src="../ui/art.js"></script>
+<script src="../ui/art.js?v=2"></script>
+<script src="../ui/match.js?v=1"></script>
 <script src="data.js?v=3"></script>
 <script src="ink.js?v=2"></script>
 <script src="face.js?v=2"></script>
@@ -107,13 +115,15 @@ input[type=range]{padding:0;border:0;background:none;min-height:56px;max-width:4
 <script src="more5.js?v=2"></script>
 <script src="kdb.js?v=2"></script>
 <script src="more6.js?v=1"></script>
-<script src="nadra.js?v=2"></script>
+<script src="fix.js?v=1"></script>
+<script src="new.js?v=1"></script>
+<script src="nadra.js?v=3"></script>
 <script src="../top10/data.js"></script>
 <script src="../top10/more.js"></script>
-<script src="race.js?v=2"></script>
-<script src="games.js?v=15"></script>
+<script src="race.js?v=3"></script>
+<script src="games.js?v=16"></script>
 <script src="net.js?v=10"></script>
-<script src="app.js?v=15"></script>
+<script src="app.js?v=16"></script>
 <script src="../ui/live.js"></script>
 </body>
 </html>

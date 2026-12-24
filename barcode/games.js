@@ -3,11 +3,9 @@
 {
 const D=window.D;
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const nz=s=>String(s??'').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(w=>w.length>3&&w.startsWith('ال')?w.slice(2):w).join('');
-function lev(a,b){let p=Array.from({length:b.length+1},(_,j)=>j);for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
-const dg=s=>s.replace(/\D/g,'');
-// الأرقام لازم تتطابق بالضبط، والكلمات نسامح فيها بحرف
-const same=(a,b)=>{a=nz(a);b=nz(b);return !!a&&dg(a)===dg(b)&&(a===b||(Math.min(a.length,b.length)>=5&&lev(a,b)<=1))};
+const{nz,same,close,learn}=window.MATCH;
+// كل كلمة بالألعاب معروفة، فما تنحسب وحدة منها خطأ إملائي للثانية
+D.draw.forEach(w=>learn(w));D.emoji.forEach(e=>{const w=e[1].split('|');learn(w[0],w)});D.clue.forEach(c=>learn(c[0][0],c[0]));D.sus.flat().forEach(w=>learn(w));D.fake.forEach(f=>learn(f[1]));D.four.flat().forEach(f=>f[1].forEach(w=>learn(w)));
 const clean=(t,n=40)=>String(t??'').replace(/\s+/g,' ').trim().slice(0,n);
 // الدور يلف على اللاعبين بالترتيب
 const turn=g=>{const d=g.d;d.order=d.order||shuffle(g.A);g.A.forEach(p=>{if(!d.order.includes(p))d.order.push(p)});let p;for(let i=0;i<d.order.length;i++){p=d.order.shift();d.order.push(p);if(g.A.includes(p))break}return p};
@@ -15,7 +13,7 @@ const turn=g=>{const d=g.d;d.order=d.order||shuffle(g.A);g.A.forEach(p=>{if(!d.o
 const count=v=>{const c={};Object.values(v).forEach(p=>c[p]=(c[p]||0)+1);const mx=Math.max(0,...Object.values(c)),top=Object.keys(c).filter(p=>c[p]===mx);return{c,mx,one:top.length===1?top[0]:null}};
 // جواب واحد أو أكثر بينها فاصلة: يضيف الصح للقائمة ويرجّع وش صار
 const many=(s,l,f)=>{const ts=String(s??'').split(/[،,\n]+/).map(t=>clean(t,40)).filter(nz).slice(0,20),r=ts.map(t=>{const n=RACE.find(t,l);if(n==='multi')return[2,t];if(!n)return[0,t];if(f.includes(n))return[3,n];f.push(n);return[1,n]});return r.length<2?r[0]:[4,r.filter(o=>o[0]===1).length,r.length,r.filter(o=>o[0]!==1).map(o=>o[1])]};
-const T={shuffle,nz,lev,same,clean};
+const T={shuffle,nz,same,clean};
 
 // E (المحرك) يوفر: phase(طور، ثواني، ننتظر مين) ، award(لاعب، نقاط) ، pub(لاعب) ، pid(رقم) ، take(قائمة، عدد) ، active(g) ، title(لاعب، لقب)
 const G=E=>({
@@ -34,7 +32,7 @@ draw:{name:'رسّام',min:2,desc:'واحد يرسم، والكل يشوف ال
     const t=clean(a.t,30);if(!t)return;
     if(same(t,d.w)){d.hit.push(p);E.award(p,[100,80,65,50,40][d.hit.length-1]||30);E.award(d.dr,25);d.feed.push({x:E.pub(p),ok:1});
       if(E.active(g).every(q=>q===d.dr||d.hit.includes(q)))E.phase('show')}
-    else if(lev(nz(t),nz(d.w))<=2&&nz(d.w).length>=4){d.near[p]=t;d.feed.push({x:E.pub(p),near:1})}
+    else if(close(t,d.w)){d.near[p]=t;d.feed.push({x:E.pub(p),near:1})}
     else{delete d.near[p];d.feed.push({x:E.pub(p),t})}
     d.feed=d.feed.slice(-8)},
   view(g,p){const d=g.d,k=p===d.dr||d.hit.includes(p)||g.ph==='show';
@@ -69,8 +67,7 @@ who:{name:'مين فينا',min:3,desc:'سؤال عن واحد فيكم، وال
 
 mind:{name:'توارد',min:3,desc:'يطلع سؤال مثل "اذكر فاكهة صفراء"، وتكتب الجواب اللي تتوقع ربعك بيكتبونه. كل ما تشابهت أجوبتكم زادت نقاطكم، واللي يجاوب لحاله ما ياخذ شي.',
   round(g){g.d={q:E.take('mind',1)[0],a:{},gr:[]};E.phase('write',35,g.A)},
-  timeout(g){if(g.ph!=='write')return;const d=g.d;for(const p in d.a){const o=d.gr.find(o=>same(o.t,d.a[p]));o?o.by.push(p):d.gr.push({t:d.a[p],by:[p]})}
-    d.gr.sort((a,b)=>b.by.length-a.by.length);E.phase('show')},
+  timeout(g){if(g.ph!=='write')return;const d=g.d;d.gr=window.MATCH.group(Object.entries(d.a),d.q);E.phase('show')},
   pts(g,o){const n=o.by.length,mx=Math.max(...g.d.gr.map(o=>o.by.length));return n<2?0:n*20+(n===mx?20:0)},
   act(g,p,a){const d=g.d;
     if(g.ph==='write'){const t=clean(a.t,25);if(!nz(t))return;d.a[p]=t;E.done(p)}
@@ -130,7 +127,7 @@ emoji:{name:'فك الإيموجي',min:2,desc:'إيموجيات ورا بعض،
   tick(g,l){if(g.ph!=='write'||g.d.tip||l>.5)return false;g.d.tip=1;return true},
   act(g,p,a){const d=g.d;if(g.ph!=='write'||d.hit.includes(p))return;const t=clean(a.t,30);if(!nz(t))return;
     if(d.a.some(w=>same(w,t))){d.hit.push(p);E.award(p,[100,80,65,50,40][d.hit.length-1]||30);if(E.active(g).every(q=>d.hit.includes(q)))E.phase('show')}
-    else{d.no[p]=t;d.near[p]=d.a.some(w=>nz(w).length>=4&&lev(nz(w),nz(t))<=2)}},
+    else{d.no[p]=t;d.near[p]=d.a.some(w=>close(t,w))}},
   view(g,p){const d=g.d;return{e:d.e,k:d.k,hit:d.hit.map(E.pub),iHit:d.hit.includes(p),no:d.no[p]||'',near:!!d.near[p],tip:d.tip?[d.a[0][0],d.a[0].split(' ').map(w=>w.length).join(' + ')]:null,a:g.ph==='show'||d.hit.includes(p)?d.a[0]:''}}},
 
 quiz:{name:'أسرع جواب',min:2,desc:'سؤال وأربع خيارات قدامك. ضغطة وحدة بس، واللي يجاوب صح وأسرع ياخذ أكثر.',
@@ -269,6 +266,56 @@ bid:{name:'المزاد',min:2,desc:'تطلع قائمة، وكل واحد يز�
   gone(g,p){if(p===g.d.w&&(g.ph==='bet'||g.ph==='go'))g.ph==='bet'?(this.timeout(g),this.timeout(g)):this.timeout(g)},
   view(g,p){const d=g.d,l=D.race[d.k],s=g.ph==='show';return{q:l.t,c:l.c,mx:l.names.length,my:d.b[p]||0,w:d.w?E.pub(d.w):0,mine:p===d.w,n:d.n||0,bt:p in d.bt?d.bt[p]:-1,yes:Object.values(d.bt).filter(x=>x===1).length,nob:Object.values(d.bt).filter(x=>x===0).length,f:d.f,last:d.last,
     ...(s?{ok:!!d.ok,res:g.A.map(q=>({x:E.pub(q),b:d.b[q]||0,i:q in d.bt?d.bt[q]:-1,pt:d.pt[q]||0})).sort((a,b)=>b.pt-a.pt),all:l.names.map(n=>({t:n,ok:d.f.includes(n)?1:0}))}:{})}}},
+
+clue:{name:'خمس أدلة',min:2,desc:'خمس أدلة تطلع وحدة وحدة، من الأصعب للأسهل، وكلها عن شي واحد. كل ما عرفته من دليل أبكر زادت نقاطك.',
+  PT:[100,80,60,40,20],
+  round(g){const[q]=E.take('clue',1);g.d={w:q[0],c:q[1],n:1,hit:{},no:{},lk:{}};E.phase('write',80)},
+  timeout(g){if(g.ph!=='write')return;for(const p in g.d.hit)E.award(p,this.PT[g.d.hit[p]-1]);E.phase('show')},
+  tick(g,l){if(g.ph!=='write')return false;const n=Math.max(1,Math.min(5,1+Math.floor((1-l)*5)));if(n<=g.d.n)return false;g.d.n=n;return true},
+  chk(g){const d=g.d,r=E.active(g).filter(p=>!d.hit[p]);if(!r.length)return this.timeout(g);if(r.every(p=>d.lk[p]===d.n))d.n<5?d.n++:this.timeout(g)},
+  act(g,p,a){const d=g.d;if(g.ph!=='write'||d.hit[p]||d.lk[p]===d.n)return;const t=clean(a.t,30);if(!nz(t))return;
+    if(d.w.some(w=>same(t,w))){d.hit[p]=d.n;delete d.no[p]}else{d.no[p]=t;d.lk[p]=d.n}this.chk(g)},
+  gone(g){this.chk(g)},
+  view(g,p){const d=g.d,s=g.ph==='show';return{c:s?d.c:d.c.slice(0,d.n),n:d.n,my:d.hit[p]||0,no:d.no[p]||'',lk:d.lk[p]===d.n,hit:Object.keys(d.hit).map(q=>({x:E.pub(q),n:d.hit[q],pt:this.PT[d.hit[q]-1]})).sort((a,b)=>b.pt-a.pt),a:s||d.hit[p]?d.w[0]:''}}},
+
+five:{name:'خمس حروف',min:2,desc:'كلمة سرية من خمس حروف، نفسها للكل. عندك ست محاولات، وبعد كل محاولة تعرف أي حرف صح وأي حرف مكانه غلط.',
+  PT:[150,120,100,80,60,40],
+  // 2 = بمكانه، 1 = موجود بمكان ثاني، 0 = مو موجود
+  mark(w,t){const r=[0,0,0,0,0],L=[...w];[...t].forEach((c,i)=>{if(c===w[i]){r[i]=2;L[i]=''}});[...t].forEach((c,i)=>{if(r[i])return;const k=L.indexOf(c);if(k>=0){r[i]=1;L[k]=''}});return r},
+  round(g){g.d={w:E.take('five',1)[0],t:{},ok:[],pt:{}};E.phase('write',150,g.A)},
+  timeout(g){if(g.ph!=='write')return;const d=g.d;d.ok.forEach((p,i)=>{d.pt[p]=this.PT[d.t[p].length-1]+(i?0:20);E.award(p,d.pt[p])});E.phase('show')},
+  act(g,p,a){const d=g.d;if(g.ph!=='write'||g.ok.includes(p))return;const t=clean(a.t,8).replace(/[أإآ]/g,'ا');if(!/^[ابتثجحخدذرزسشصضطظعغفقكلمنهويةى]{5}$/.test(t))return;
+    const l=d.t[p]=d.t[p]||[];if(l.includes(t))return;l.push(t);if(t===d.w){d.ok.push(p);E.done(p)}else if(l.length>=6)E.done(p)},
+  view(g,p){const d=g.d,s=g.ph==='show',m=q=>(d.t[q]||[]).map(t=>this.mark(d.w,t));return{t:(d.t[p]||[]).map((t,i)=>[t,m(p)[i]]),win:d.ok.includes(p),end:g.ok.includes(p),
+    al:g.A.filter(q=>q!==p||s).map(q=>({x:E.pub(q),n:(d.t[q]||[]).length,ok:d.ok.includes(q),pt:d.pt[q]||0,...(s?{m:m(q)}:{})})).sort((a,b)=>b.pt-a.pt),w:s||g.ok.includes(p)?d.w:''}}},
+
+four:{name:'أربع مجموعات',min:2,desc:'ستة عشر كلمة ملخبطة، وراها أربع مجموعات. طلّع كل أربع كلمات تجمعها فكرة وحدة، وانتبه من الغلط.',
+  round(g){const b=E.take('four',1)[0];g.d={b:shuffle(b),o:shuffle(b.flatMap(x=>x[1])),f:{},m:{},last:{},fin:[],pt:{}};E.phase('write',150,g.A)},
+  timeout(g){if(g.ph!=='write')return;const d=g.d;for(const p of g.A){const n=(d.f[p]||[]).length,i=d.fin.indexOf(p);d.pt[p]=n*20+(i<0?0:[40,25,15][i]||10);E.award(p,d.pt[p])}E.phase('show')},
+  act(g,p,a){const d=g.d;if(g.ph!=='write'||g.ok.includes(p)||!Array.isArray(a.s))return;const s=[...new Set(a.s)].filter(i=>Number.isInteger(i)&&i>=0&&i<16);if(s.length!==4)return;
+    const w=s.map(i=>d.o[i]),f=d.f[p]=d.f[p]||[],n=d.b.map(b=>w.filter(x=>b[1].includes(x)).length),k=n.indexOf(4);
+    if(f.some(i=>w.some(x=>d.b[i][1].includes(x))))return;
+    if(k>=0){f.push(k);d.last[p]=2;if(f.length===3)f.push([0,1,2,3].find(i=>!f.includes(i)));if(f.length===4){d.fin.push(p);E.done(p)}}
+    else{d.m[p]=(d.m[p]||0)+1;d.last[p]=n.includes(3)?1:0;if(d.m[p]>=4)E.done(p)}},
+  view(g,p){const d=g.d,s=g.ph==='show',f=d.f[p]||[],G=i=>[d.b[i][0],d.b[i][1]];return{o:d.o.map((w,i)=>[i,w]).filter(([i,w])=>!f.some(k=>d.b[k][1].includes(w))),f:f.map(i=>[i,...G(i)]),m:d.m[p]||0,l:p in d.last?d.last[p]:-1,end:g.ok.includes(p),win:d.fin.includes(p),
+    al:g.A.filter(q=>q!==p||s).map(q=>({x:E.pub(q),n:(d.f[q]||[]).length,m:d.m[q]||0,i:d.fin.indexOf(q),pt:d.pt[q]||0})).sort((a,b)=>b.pt-a.pt),...(s?{all:[0,1,2,3].map(i=>[i,...G(i)])}:{})}}},
+
+dice:{name:'تحت الكوب',min:2,desc:'لكل واحد خمس نرود ما يشوفها غيره. زايد على كم نرد من نفس الرقم موجود عند الكل، وإذا شكيت باللي قبلك قل له: كذاب.',
+  round(g){const s=turn(g),i=g.A.indexOf(s),o=[...g.A.slice(i),...g.A.slice(0,i)];g.d={...g.d,h:Object.fromEntries(o.map(p=>[p,[0,0,0,0,0].map(()=>1+Math.floor(Math.random()*6)).sort()])),o,i:0,b:null,log:[],pt:{}};delete g.d.win;delete g.d.dr;g.d.au=0;this.go(g)},
+  go(g){const d=g.d;d.now=d.o[d.i%d.o.length];E.phase('turn',40,[d.now])},
+  mx:g=>Object.keys(g.d.h).length*5,
+  // أقل زودة مسموحة
+  low(g){const b=g.d.b;return!b?{c:1,f:1}:b.f<6?{c:b.c,f:b.f+1}:{c:b.c+1,f:1}},
+  can(g,c,f){const b=g.d.b;return Number.isInteger(c)&&Number.isInteger(f)&&f>=1&&f<=6&&c>=1&&c<=this.mx(g)&&(!b||c>b.c||c===b.c&&f>b.f)},
+  raise(g,p,c,f){const d=g.d;d.b={p,c,f};d.log.push(d.b);d.i=d.o.indexOf(p)+1;this.go(g)},
+  call(g,p){const d=g.d,b=d.b;d.n=Object.values(d.h).flat().filter(x=>x===b.f).length;d.by=p;d.win=d.n>=b.c?b.p:p;d.los=d.n>=b.c?p:b.p;
+    for(const q of g.A){d.pt[q]=q===d.win?100:q===d.los?0:40;E.award(q,d.pt[q])}E.phase('show')},
+  timeout(g){if(g.ph!=='turn')return;const d=g.d,m=this.low(g),p=d.now;d.au=(d.au||0)+1;d.au<3&&this.can(g,m.c,m.f)?this.raise(g,p,m.c,m.f):this.call(g,p)},
+  act(g,p,a){const d=g.d;if(g.ph!=='turn'||p!==d.now)return;d.au=0;if(a.no){if(d.b)this.call(g,p);return}if(this.can(g,a.c,a.f))this.raise(g,p,a.c,a.f)},
+  gone(g,p){const d=g.d,w=d.o.indexOf(p),k=d.i%d.o.length;d.o=d.o.filter(q=>q!==p);if(d.b&&d.b.p===p){d.b=null;d.log=[]}d.i=w<k?k-1:k;if(g.ph==='turn'&&(d.now===p||!d.o.includes(d.now)))this.go(g)},
+  end(g){if(g.ph==='turn'&&!g.d.b){const p=g.d.now;g.d.b={p,c:1,f:1};g.d.i++;g.d.now=g.d.o[g.d.i%g.d.o.length]}if(g.ph==='turn')this.call(g,g.d.now)},
+  view(g,p){const d=g.d,s=g.ph==='show';return{my:d.h[p]||[],mx:this.mx(g),now:E.pub(d.now),me:p===d.now&&!s,b:d.b?{x:E.pub(d.b.p),c:d.b.c,f:d.b.f}:null,low:this.low(g),log:d.log.slice(-4,-1).map(b=>({x:E.pub(b.p),c:b.c,f:b.f})),cups:d.o.map(E.pub),
+    ...(s?{n:d.n,by:E.pub(d.by),win:E.pub(d.win),los:E.pub(d.los),all:Object.keys(d.h).filter(q=>g.A.includes(q)).map(q=>({x:E.pub(q),h:d.h[q],pt:d.pt[q]||0})).sort((a,b)=>b.pt-a.pt)}:{})}}},
 
 wolf:{name:'الذيب',min:5,one:1,desc:'بينكم ذيب ياكل واحد كل ليلة. الطبيب يحمي، والعرّاف يكشف، والباقين يتناقشون ويطردون اللي يشكون فيه.',
   round(g){const o=shuffle(g.A),n=o.length,w=n<=6?1:n<=10?2:3,r={};o.forEach((p,i)=>r[p]=i<w?'w':i===w?'d':i===w+1?'s':'v');g.d={r,al:[...g.A],day:0,pk:{},seen:{},log:[],out:null,win:''};E.phase('role',20,g.A)},
