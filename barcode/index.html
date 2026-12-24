@@ -77,6 +77,12 @@ input[type=range]{padding:0;border:0;background:none;min-height:56px;max-width:4
 .rail{position:relative;width:min(320px,76vw);height:56px;border-radius:16px;background:var(--s3)}.rail u{position:absolute;left:50%;top:-6px;bottom:-6px;width:4px;margin-left:-2px;background:var(--c);border-radius:4px}.rail i{position:absolute;top:6px;bottom:6px;width:8px;margin-left:-4px;border-radius:6px;background:var(--ink)}
 .moles{display:grid;grid-template-columns:repeat(3,88px);gap:10px}.moles button{height:88px;padding:0;font-size:46px;border-radius:50%;background:var(--bg)}
 .pads{display:grid;grid-template-columns:repeat(2,128px);gap:12px}.pads button{height:112px;border-radius:24px;opacity:.38;border:0}.pads .lit{opacity:1;outline:4px solid var(--ink)}.pads .bad3{outline:4px solid var(--no)}
+.cols.three button{min-height:84px;display:grid;place-items:center}.cols.dt{grid-template-columns:repeat(2,min(140px,37vw))}.cols.dt svg{max-width:100%}.cols.dt button{height:140px;padding:0;display:grid;place-items:center}
+.cols.lr button{display:grid;place-items:center;font-size:34px;min-height:72px}.keys{display:grid;grid-template-columns:repeat(5,min(54px,14vw));gap:8px;direction:ltr}.keys button{height:58px;padding:0;font-size:24px;font-weight:800}.keys .bad2{background:var(--no)}
+.mz{width:min(250px,66vw)}.cups{position:relative;width:276px;height:130px}.cups button{position:absolute;left:0;bottom:0;width:86px;height:92px;padding:0;background:none;border:0;opacity:1;transition:transform linear}.cups button::before{content:'';position:absolute;inset:0 6px;z-index:1;background:#c9785f;border-radius:12px 12px 6px 6px;clip-path:polygon(16% 0,84% 0,100% 100%,0 100%);transition:transform .2s}.cups b{position:absolute;left:29px;bottom:0;width:28px;height:28px;border-radius:50%}.cups .has.up b{background:#e6cc62}.cups .up::before{transform:translateY(-38px)}
+.bln{width:210px;height:190px;display:grid;place-items:center}.bln i{width:170px;height:180px;border-radius:50% 50% 48% 48%;background:#c9685f;display:grid;place-items:center;font-size:80px;font-style:normal;transition:transform .12s}
+.road{position:relative;width:240px;height:300px;overflow:hidden;border-radius:18px;background:repeating-linear-gradient(90deg,transparent 0 78px,var(--s3) 78px 80px),var(--bg)}.road i{position:absolute;top:0;width:33.33%;text-align:center;font-style:normal;font-size:40px;line-height:48px;pointer-events:none}.road .car{top:auto;bottom:10px;transition:left .09s;transform:scaleX(-1)}
+.mini .cols button>*{pointer-events:none}.mini{-webkit-touch-callout:none}
 .grid12 .lit{background:var(--s3)}.g16 button.lit{background:var(--c)}
 .opts .rt{background:var(--ok);border-color:var(--ok);color:var(--dk);opacity:1}.opts .wr{background:var(--no);border-color:var(--no);color:var(--dk);opacity:1}.opts .me2{border-color:var(--c);opacity:1;outline:2px solid var(--c)}
 .ihj{grid-template-columns:auto minmax(0,1fr);align-items:center}.ihj label{font-weight:600}.ihj .wide{grid-column:1/-1}
@@ -105,9 +111,9 @@ input[type=range]{padding:0;border:0;background:none;min-height:56px;max-width:4
 <script src="../top10/data.js"></script>
 <script src="../top10/more.js"></script>
 <script src="race.js?v=2"></script>
-<script src="games.js?v=12"></script>
+<script src="games.js?v=13"></script>
 <script src="net.js?v=10"></script>
-<script src="app.js?v=12"></script>
+<script src="app.js?v=13"></script>
 <script src="../ui/live.js"></script>
 </body>
 </html>

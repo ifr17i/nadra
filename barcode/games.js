@@ -80,10 +80,10 @@ mind:{name:'توارد',min:3,desc:'يطلع سؤال مثل "اذكر فاكه�
   leave(g){g.d.gr.forEach(o=>{const n=this.pts(g,o);if(n)o.by.forEach(p=>E.award(p,n))})},
   view(g,p){const d=g.d;return{q:d.q,my:d.a[p]||'',gr:g.ph==='show'?d.gr.map(o=>({t:o.t,by:o.by.map(E.pub),n:this.pts(g,o)})):[]}}},
 
-flash:{name:'برق',min:2,desc:'19 تحدي سريع، وكل جولة شكل: ردة فعل، وذاكرة، وحساب، وتركيز، وكلمات.',
-  round(g){const types=['react','stop','dots','color','order','tap','odd','math','memo','simon','pairs','mole','arrow','miss','count','bar','word','shade','gone'];if(!g.bag||!g.bag.length)g.bag=shuffle(types);
+flash:{name:'برق',min:2,desc:'31 تحدي سريع، وكل جولة شكل: ردة فعل، وذاكرة، وحساب، وتركيز، وكلمات.',
+  round(g){const types=['react','stop','dots','color','order','tap','odd','math','memo','simon','pairs','mole','arrow','miss','count','bar','word','shade','gone','hold','maze','fill','clock','digits','rps','cups','balloon','pattern','dodge','turn','more'];if(!g.bag||!g.bag.length)g.bag=shuffle(types);
     g.d={type:g.bag.pop(),seed:Math.floor(Math.random()*1e9),res:{}};E.phase('ready',7)},
-  timeout(g){const d=g.d;if(g.ph==='ready')return E.phase('go',{react:12,stop:16,dots:14,color:25,order:25,tap:9,odd:30,math:50,memo:25,simon:40,pairs:70,mole:13,arrow:35,miss:50,count:50,bar:25,word:60,shade:45,gone:50}[d.type],g.A);
+  timeout(g){const d=g.d;if(g.ph==='ready')return E.phase('go',{react:12,stop:16,dots:14,color:25,order:25,tap:9,odd:30,math:50,memo:25,simon:40,pairs:70,mole:13,arrow:35,miss:50,count:50,bar:25,word:60,shade:45,gone:50,hold:15,maze:60,fill:50,clock:50,digits:32,rps:35,cups:50,balloon:44,pattern:60,dodge:32,turn:45,more:35}[d.type],g.A);
     if(g.ph==='go'){d.rank=Object.keys(d.res).filter(p=>d.res[p]!=null).sort((a,b)=>d.res[a]-d.res[b]);
       let last=null,pos=0;d.pt={};d.rank.forEach((p,i)=>{if(d.res[p]!==last){pos=i;last=d.res[p]}d.pt[p]=[100,80,60,45,35,25][pos]||15;E.award(p,d.pt[p])});E.phase('show')}},
   act(g,p,a){if(g.ph!=='go'||p in g.d.res)return;let v=a.v;v=typeof v==='number'&&isFinite(v)?v:null;
