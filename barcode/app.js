@@ -218,7 +218,7 @@ home(){let sv=null;try{sv=JSON.parse(LS.get('sahra-host'))}catch(e){}
   return`<div class="site" style="padding-inline:0"><h1>غرفة وحدة، و${ORDER.length} لعبة</h1><p>افتح غرفة وأرسل الباركود لربعك. يدخلون من جوالاتهم بدون تسجيل، وتختارون اللعبة وأنتم مع بعض.</p>
   <div class="paper" style="max-width:560px">${studio()}<button class="wide pri" data-l="create" style="margin-top:16px">افتح غرفة</button>
   ${sv&&sv.H&&Date.now()-sv.at<8*36e5?`<button class="wide" data-l="resume" style="margin-top:10px">كمّل الغرفة اللي كانت شغالة</button>`:''}
-  <details class="all"><summary>عندك كود غرفة؟</summary><form data-f="code" style="margin:0"><input id="cd" inputmode="numeric" maxlength="6" aria-label="كود الغرفة، 6 أرقام" placeholder="6 أرقام"><button>ادخل</button></form></details></div>
+  <details class="all"><summary>عندك كود غرفة؟</summary><form data-f="code" style="margin:0"><input id="cd" inputmode="numeric" maxlength="6" aria-label="كود الغرفة، 6 أرقام" placeholder="6 أرقام"><button>ادخل</button></form></details><details class="all inst"><summary>حطها بجوالك كتطبيق</summary><p><b>آيفون:</b> افتح هالصفحة بسفاري، اضغط زر المشاركة، وبعدها «إضافة إلى الشاشة الرئيسية».</p><p><b>أندرويد:</b> افتحها بكروم، اضغط النقاط الثلاث، وبعدها «إضافة إلى الشاشة الرئيسية».</p></details></div>
   <h2 style="margin-top:36px">الألعاب اللي بتلقونها داخل</h2>${tiles(k=>card(k,'div',''))}</div>`},
 join:()=>`<h1>حياك، جهّز شكلك</h1><p class="soft">اكتب اسمك وركّب شخصيتك، وادخل على ربعك.</p><div class="paper">${studio()}<button class="wide pri" data-l="enter" style="margin-top:16px">ادخل الغرفة</button></div>`,
 lobby(){const on=V.pl.filter(p=>p.on).length,g=META[V.pick],who=`<h3>الموجودين (${on})</h3><div class="ppl">${V.pl.map(p=>pp(p)).join('')}</div>`;

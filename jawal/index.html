@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1a1816">
+<link rel="manifest" href="../icons/jawal.json"><link rel="apple-touch-icon" href="../icons/jawal-180.png"><link rel="icon" href="../icons/jawal-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ألعاب الاستراحة"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>ألعاب على جوال واحد</title>
 <link rel="stylesheet" href="../ui/ui.css">
 </head>
@@ -10,6 +11,7 @@
   <h1>جوال واحد يكفي</h1>
   <p>الهوست يفتح اللعبة من جواله، والباقين يلعبون بدون ما يفتحون شي.</p>
   <div class="tiles" id="t"></div>
+<details class="all inst"><summary>حطها بجوالك كتطبيق</summary><p><b>آيفون:</b> افتح هالصفحة بسفاري، اضغط زر المشاركة، وبعدها «إضافة إلى الشاشة الرئيسية».</p><p><b>أندرويد:</b> افتحها بكروم، اضغط النقاط الثلاث، وبعدها «إضافة إلى الشاشة الرئيسية».</p></details>
 </main>
 <script src="../ui/art.js"></script>
 <script>
@@ -26,5 +28,6 @@ document.getElementById('t').innerHTML=[
  ['salfa','وش السالفة؟','سالفة غريبة، واسألوا الهوست أسئلة نعم ولا لين تعرفون وش صار.','هوست ومن 2 إلى 12 لاعب']
 ].map(([k,n,d,p])=>`<a class="tile" href="../${k}/" style="--c:${ART[k][0]}">${ART[k][1]}<div><b>${n}</b><span>${d}</span><em>${p}</em></div></a>`).join('');
 </script>
+<script src="../ui/live.js"></script>
 </body>
 </html>
