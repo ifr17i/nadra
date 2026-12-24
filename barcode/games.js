@@ -40,9 +40,9 @@ draw:{name:'رسّام',min:2,desc:'واحد يرسم، والكل يشوف ال
   view(g,p){const d=g.d,k=p===d.dr||d.hit.includes(p)||g.ph==='show';
     return{dr:E.pub(d.dr),mine:p===d.dr,opts:g.ph==='pick'&&p===d.dr?d.opts:null,re:d.re,w:k?d.w:'',pat:g.ph==='draw'?[...d.w].map((c,i)=>c===' '?' ':d.rv.includes(i)?c:'').reduce((a,c)=>{c===' '?a.push([]):a[a.length-1].push(c);return a},[[]]):[],hit:d.hit.map(E.pub),iHit:d.hit.includes(p),near:d.near[p]||'',feed:d.feed}}},
 
-lie:{name:'كذّاب',min:2,desc:'سؤال غريب ما يعرف جوابه أحد. اكتب جواب كذاب ينصدق، وبعدها طلّع الجواب الصحيح من بين كذبات ربعك. ما عندك فكرة؟ اضغط «عطني كذبة».',
-  // أول ثلاث كذبات للمساعدة، والباقي نكمل فيه الخيارات
-  round(g){const[q]=E.take('kdb',1),h=shuffle(q[2]);g.d={q:q[0],real:q[1],sg:h.slice(0,3),house:[...h.slice(3),...h.slice(0,3)],more:q[3],ty:q[4],lies:{},bad:{},opts:[],pick:{}};E.phase('write',75,g.A)},
+lie:{name:'كذّاب',min:2,desc:'سؤال غريب ما يعرف جوابه أحد. اكتب جواب كذاب ينصدق، وبعدها طلّع الجواب الصحيح من بين كذبات ربعك.',
+  // إذا كان عددكم قليل نكمل الخيارات من house
+  round(g){const[q]=E.take('kdb',1),h=shuffle(q[2]);g.d={q:q[0],real:q[1],house:h,more:q[3],ty:q[4],lies:{},bad:{},opts:[],pick:{}};E.phase('write',75,g.A)},
   timeout(g){const d=g.d;
     if(g.ph==='write'){const m=[{t:d.real,by:[],real:1}];
       for(const p in d.lies){const o=m.find(o=>same(o.t,d.lies[p]));o?o.by.push(p):m.push({t:d.lies[p],by:[p]})}
@@ -54,7 +54,7 @@ lie:{name:'كذّاب',min:2,desc:'سؤال غريب ما يعرف جوابه أ
     if(g.ph==='write'){const t=clean(a.t);if(!nz(t))return;if(same(t,d.real)){d.bad[p]=1;return}delete d.bad[p];d.lies[p]=t;E.done(p)}
     else if(g.ph==='pick'){const o=d.opts[a.i];if(!o||o.by.includes(p)||p in d.pick)return;d.pick[p]=a.i;E.done(p)}},
   ed(g,p){delete(g.ph==='write'?g.d.lies:g.d.pick)[p]},
-  view(g,p){const d=g.d,s=g.ph==='show',k=g.A.indexOf(p);return{q:d.q,ty:d.ty,sg:g.ph==='write'?d.sg.map((_,i)=>d.sg[(i+Math.max(0,k))%d.sg.length]):[],bad:!!d.bad[p],my:d.lies[p]||'',more:s?d.more:'',real:s?d.real:'',
+  view(g,p){const d=g.d,s=g.ph==='show';return{q:d.q,ty:d.ty,bad:!!d.bad[p],my:d.lies[p]||'',more:s?d.more:'',real:s?d.real:'',
     opts:g.ph==='write'?[]:d.opts.map((o,i)=>({t:o.t,own:o.by.includes(p),...(s?{real:o.real?1:0,by:o.by.map(E.pub),pk:Object.keys(d.pick).filter(q=>d.pick[q]===i).map(E.pub),mine:d.pick[p]===i}:{})}))}}},
 
 who:{name:'مين فينا',min:3,desc:'سؤال عن واحد فيكم، والكل يصوّت بالسر. وبالنهاية كل واحد يطلع بألقابه.',
