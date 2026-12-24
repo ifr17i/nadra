@@ -343,8 +343,15 @@ const seg=(l,o,cur)=>`<div class="seg">${o.map(([v,t])=>`<button data-l="${l}" d
 // ألعاب يكفيها العدد الموجود وما لعبتوها الليلة
 const fit=()=>{const on=V.pl.filter(p=>p.on).length,a=ORDER.filter(k=>META[k].min<=on),b=a.filter(k=>!V.done.includes(k));return b.length?b:a};
 let sug=null;
+// القفل: فتح الغرف بالرمز بس. اللي يدخل بباركود غرفة ما يحتاجه
+const LOCK={s:'8cce3ad9364e28250d0656f4',k:'b3a8035a240c7c63bf57cfe17908cd6c9e2f739f334e95fef72243934dfa8bbf',ok:()=>LS.get('lamma-key')===LOCK.k,
+  async open(t){const c=GT.clean(t,40).replace(/[٠-٩]/g,x=>'٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/\D/g,''),b=await crypto.subtle.importKey('raw',new TextEncoder().encode(c),'PBKDF2',false,['deriveBits']);
+    const h=[...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:Uint8Array.from(LOCK.s.match(/../g),x=>parseInt(x,16)),iterations:3e5},b,256))].map(x=>x.toString(16).padStart(2,'0')).join('');
+    if(h===LOCK.k)LS.set('lamma-key',h);return h===LOCK.k}};
+const codeForm='<form data-f="code" style="margin:0"><input id="cd" inputmode="numeric" maxlength="6" aria-label="كود الغرفة، 6 أرقام" placeholder="6 أرقام"><button>ادخل</button></form>';
 const S={
-home(){let sv=null;try{sv=JSON.parse(LS.get('sahra-host'))}catch(e){}
+home(){if(!LOCK.ok())return`<header class="mh"><img src="../icons/barcode-192.png" alt=""><b>لمّة</b></header><div class="paper" style="max-width:460px"><h2>الدخول بالرمز</h2><p class="soft" style="margin:4px 0 14px">فتح الغرف لصاحب الموقع بس.</p><form data-f="lock" style="margin:0"><input id="lk" type="password" inputmode="numeric" autocomplete="off" maxlength="20" aria-label="الرمز السري" placeholder="الرمز السري"><button class="pri">افتح</button></form><div id="lm" role="status"></div></div><div class="paper" style="max-width:460px;margin-top:14px"><h3 style="margin-top:0">معزوم على غرفة؟</h3><p class="soft" style="margin:4px 0 14px">صوّر الباركود، أو اكتب كود الغرفة.</p>${codeForm}</div>`;
+  let sv=null;try{sv=JSON.parse(LS.get('sahra-host'))}catch(e){}
   return`<div class="site menu" style="padding-inline:0"><header class="mh"><img src="../icons/barcode-192.png" alt=""><b>لمّة</b></header>
   <div class="paper" style="max-width:560px">${studio()}<button class="wide pri" data-l="create" style="margin-top:16px">افتح غرفة</button>
   ${sv&&sv.H&&Date.now()-sv.at<8*36e5?`<button class="wide" data-l="resume" style="margin-top:10px">كمّل الغرفة اللي كانت شغالة</button>`:''}
@@ -469,7 +476,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){
   else if(b.dataset.tool){pen.t=+b.dataset.tool;tools()}else if(b.dataset.col){pen.c=+b.dataset.col;if(pen.t<0)pen.t=0;tools()}else if(b.dataset.wid){pen.w=+b.dataset.wid;tools()}});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.dataset.f;
   if(f==='t'){const i=$('t'),v=i.value.trim();if(v){room.act(V.g.id==='code'?{t:v,n:cnN}:{t:v});if(['draw','race','emoji','clue'].includes(V.g.id)||V.g.id==='bid'||V.g.id==='hint'){i.value='';i.focus()}}}
-  if(f==='ihj')return room.act({w:hAll(),done:1});if(f==='code'){const c=GT.nz($('cd').value).replace(/\D/g,'');if(c.length!==6){$('cd').focus();return}saveName();history.replaceState(null,'','?r='+c);enter(c)}});
+  if(f==='lock'){const m=$('lm'),v=$('lk').value;if(!v.trim())return;m.innerHTML='<p class="soft" style="margin-top:10px">لحظة…</p>';LOCK.open(v).then(ok=>{if(ok){last.m=null;draw();scrollTo(0,0)}else{m.innerHTML='<div class="msg no">الرمز غلط</div>';$('lk').value='';$('lk').focus()}}).catch(()=>{m.innerHTML='<div class="msg no">ما ضبط، حدّث الصفحة وجرّب</div>'});return}
+  if(f==='ihj')return room.act({w:hAll(),done:1});if(f==='code'){const c=GT.nz($('cd').value).replace(/\D/g,'');if(c.length!==6){$('cd').focus();return}if(!LOCK.ok()&&!$('nm')){location.href=location.pathname+'?r='+c;return}saveName();history.replaceState(null,'','?r='+c);enter(c)}});
 document.addEventListener('visibilitychange',()=>{if(room&&document.visibilityState==='visible')wake()});
 draw();
 if(NET.room&&sessionStorage.getItem('sahra-in')===NET.room)enter(NET.room);
