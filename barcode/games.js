@@ -2,6 +2,7 @@
 // كل لعبة: round(g) تبدأ جولة ، act(g,لاعب,رسالة) ، timeout(g) ، view(g,لاعب)
 {
 const D=window.D;
+D.code=[...new Set(D.hint)].filter(w=>w.length<=9&&!w.includes(' '));
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const{nz,same,close,learn}=window.MATCH;
 // كل كلمة بالألعاب معروفة، فما تنحسب وحدة منها خطأ إملائي للثانية
@@ -285,7 +286,7 @@ five:{name:'خمس حروف',min:2,desc:'كلمة سرية من خمس حروف�
   round(g){g.d={w:E.take('five',1)[0],t:{},ok:[],pt:{}};E.phase('write',150,g.A)},
   timeout(g){if(g.ph!=='write')return;const d=g.d;d.ok.forEach((p,i)=>{d.pt[p]=this.PT[d.t[p].length-1]+(i?0:20);E.award(p,d.pt[p])});E.phase('show')},
   act(g,p,a){const d=g.d;if(g.ph!=='write'||g.ok.includes(p))return;const t=clean(a.t,8).replace(/[أإآ]/g,'ا');if(!/^[ابتثجحخدذرزسشصضطظعغفقكلمنهويةى]{5}$/.test(t))return;
-    const l=d.t[p]=d.t[p]||[];if(l.includes(t))return;l.push(t);if(t===d.w){d.ok.push(p);E.done(p)}else if(l.length>=6)E.done(p)},
+    if(t!==d.w&&!window.WORDS5.has(t))return;const l=d.t[p]=d.t[p]||[];if(l.includes(t))return;l.push(t);if(t===d.w){d.ok.push(p);E.done(p)}else if(l.length>=6)E.done(p)},
   view(g,p){const d=g.d,s=g.ph==='show',m=q=>(d.t[q]||[]).map(t=>this.mark(d.w,t));return{t:(d.t[p]||[]).map((t,i)=>[t,m(p)[i]]),win:d.ok.includes(p),end:g.ok.includes(p),
     al:g.A.filter(q=>q!==p||s).map(q=>({x:E.pub(q),n:(d.t[q]||[]).length,ok:d.ok.includes(q),pt:d.pt[q]||0,...(s?{m:m(q)}:{})})).sort((a,b)=>b.pt-a.pt),w:s||g.ok.includes(p)?d.w:''}}},
 
@@ -316,6 +317,77 @@ dice:{name:'تحت الكوب',min:2,desc:'لكل واحد خمس نرود ما 
   end(g){if(g.ph==='turn'&&!g.d.b){const p=g.d.now;g.d.b={p,c:1,f:1};g.d.i++;g.d.now=g.d.o[g.d.i%g.d.o.length]}if(g.ph==='turn')this.call(g,g.d.now)},
   view(g,p){const d=g.d,s=g.ph==='show';return{my:d.h[p]||[],mx:this.mx(g),now:E.pub(d.now),me:p===d.now&&!s,b:d.b?{x:E.pub(d.b.p),c:d.b.c,f:d.b.f}:null,low:this.low(g),log:d.log.slice(-4,-1).map(b=>({x:E.pub(b.p),c:b.c,f:b.f})),cups:d.o.map(E.pub),
     ...(s?{n:d.n,by:E.pub(d.by),win:E.pub(d.win),los:E.pub(d.los),all:Object.keys(d.h).filter(q=>g.A.includes(q)).map(q=>({x:E.pub(q),h:d.h[q],pt:d.pt[q]||0})).sort((a,b)=>b.pt-a.pt)}:{})}}},
+
+tug:{name:'شد الحبل',min:4,desc:'فريقين يتقسمون لحالهم، وكل واحد تجيه أسئلة سريعة بجواله. كل جواب صح يسحب الحبل لفريقك، وكل غلط يرخيه.',
+  END:7,
+  ask(g,p){const d=g.d,k=d.k[p]=(d.k[p]||0)+1;let q;
+    if(k%3===0){const R=n=>Math.floor(Math.random()*n),t=R(3),a=3+R(t===2?7:16),b=2+R(t===2?8:9),x=Math.max(a,b),y=Math.min(a,b),v=t===0?a+b:t===1?x-y:a*b,o=new Set([v]);while(o.size<3)o.add(Math.max(0,v+[-10,-2,-1,1,2,10][R(6)]));q=['كم '+(t===0?`${a} + ${b}`:t===1?`${x} − ${y}`:`${a} × ${b}`)+'؟',...[...o].map(String)]}
+    else q=window.RAS[d.ix[p][k%d.ix[p].length]];
+    const o=shuffle([0,1,2]);d.q[p]={t:q[0],o:o.map(i=>q[1+i]),a:o.indexOf(0)}},
+  round(g){const A=shuffle(g.A),ix=window.RAS.map((_,i)=>i);g.d={T:{},q:{},k:{},c:{},l:{},ix:{},n:[0,0]};const d=g.d,f=Math.floor(Math.random()*2);A.forEach((p,i)=>{d.T[p]=(i+f)%2;d.c[p]=0;d.ix[p]=shuffle(ix).slice(0,60);this.ask(g,p)});E.phase('go',60)},
+  // الفرق بالمتوسط، عشان لو فريق زايد واحد ما يظلم الثاني
+  pull(g){const d=g.d,m=[0,1].map(t=>{const a=g.A.filter(p=>d.T[p]===t);return a.length?a.reduce((x,p)=>x+d.c[p],0)/a.length:0});return m[0]-m[1]},
+  timeout(g){if(g.ph!=='go')return;const d=g.d,v=this.pull(g);d.win=Math.abs(v)<.01?-1:v>0?0:1;d.pt={};for(const p of g.A){d.pt[p]=d.c[p]*5+(d.win<0?30:d.T[p]===d.win?60:0);E.award(p,d.pt[p])}E.phase('show')},
+  act(g,p,a){const d=g.d;if(g.ph!=='go'||a.k!==d.k[p]||![0,1,2].includes(a.i))return;const ok=a.i===d.q[p].a;d.c[p]=Math.max(0,d.c[p]+(ok?1:-1));d.l[p]=ok?1:0;this.ask(g,p);if(Math.abs(this.pull(g))>=this.END)this.timeout(g)},
+  gone(g,p){delete g.d.T[p];if([0,1].some(t=>!g.A.some(q=>g.d.T[q]===t)))this.timeout(g)},
+  view(g,p){const d=g.d,s=g.ph==='show',q=d.q[p];return{t:d.T[p]??-1,tm:[0,1].map(t=>g.A.filter(q=>d.T[q]===t).map(E.pub)),v:Math.max(-1,Math.min(1,this.pull(g)/this.END)),l:p in d.l?d.l[p]:-1,c:d.c[p]||0,...(q&&!s?{q:q.t,o:q.o,k:d.k[p]}:{}),...(s?{win:d.win,res:g.A.map(q=>({x:E.pub(q),t:d.T[q],c:d.c[q],pt:d.pt[q]||0})).sort((a,b)=>b.pt-a.pt)}:{})}}},
+
+last:{name:'آخر واحد',min:3,one:1,desc:'الكل يجاوب نفس السؤال. كل غلطة تنقص قلب من قلوبك الثلاثة، وآخر واحد يبقى هو الفايز.',
+  MAX:20,
+  live:g=>g.A.filter(p=>g.d.h[p]>0),
+  round(g){g.d={h:Object.fromEntries(g.A.map(p=>[p,3])),n:0,st:{},bk:{},rt:{},o:[],a:{},pt:{}};this.ask(g)},
+  ask(g){const d=g.d;d.n++;d.a={};if(d.n%2){const q=E.take('quiz',1)[0],o=shuffle([q[1],...q[2]]);d.q={t:q[0],o,a:o.indexOf(q[1]),x:''}}else{const q=E.take('tf',1)[0];d.q={t:q[0],o:['صح','خطأ'],a:q[1]?0:1,x:q[2]||''}}E.phase('a'+d.n,Math.max(9,17-Math.floor(d.n/2)),this.live(g))},
+  fin(g){const d=g.d;if(g.ph==='show')return;const L=this.live(g),m=Math.max(0,...L.map(p=>d.h[p])),w=L.filter(p=>d.h[p]===m),R=[...L.filter(p=>d.h[p]<m).sort((a,b)=>d.h[b]-d.h[a]),...d.o.filter(p=>g.A.includes(p)&&!d.h[p]).reverse()];
+    d.w=w;for(const p of g.A){const i=R.indexOf(p);d.pt[p]=(w.includes(p)?150:[80,50,30][i]||10)+(d.rt[p]||0)*5;E.award(p,d.pt[p])}E.phase('show')},
+  end(g){this.fin(g)},
+  timeout(g){const d=g.d;if(g.ph[0]==='s'){if(g.ph==='show')return;return this.live(g).length<2||d.n>=this.MAX?this.fin(g):this.ask(g)}
+    if(g.ph[0]!=='a')return;const L=this.live(g),bad=L.filter(p=>d.a[p]!==d.q.a);
+    // إذا السؤال بيطلع الكل مرة وحدة ما ينقص أحد
+    d.sp=bad.length===L.length&&bad.every(p=>d.h[p]===1)?1:0;d.ch={};
+    if(!d.sp)bad.forEach(p=>{d.h[p]--;d.ch[p]=-1;if(!d.h[p]){d.o=d.o.filter(q=>q!==p);d.o.push(p);d.st[p]=0}});
+    L.forEach(p=>{if(!bad.includes(p))d.rt[p]=(d.rt[p]||0)+1});
+    // اللي طلع يقدر يرجع مرة وحدة: ثلاث أجوبة صح ورا بعض
+    g.A.filter(p=>!L.includes(p)&&!d.bk[p]).forEach(p=>{d.st[p]=d.a[p]===d.q.a?(d.st[p]||0)+1:0;if(d.st[p]>=3&&this.live(g).length>1){d.h[p]=1;d.bk[p]=1;d.ch[p]=1;d.o=d.o.filter(q=>q!==p)}});
+    E.phase('s'+d.n,d.q.x?8:6)},
+  act(g,p,a){const d=g.d;if(g.ph[0]!=='a'||p in d.a||!Number.isInteger(a.i)||a.i<0||a.i>=d.q.o.length)return;d.a[p]=a.i;if(d.h[p]>0)E.done(p)},
+  gone(g){if(this.live(g).length<2)this.fin(g)},
+  view(g,p){const d=g.d,s=g.ph[0]==='s',e=g.ph==='show';return{t:d.q.t,o:d.q.o,n:d.n,my:p in d.a?d.a[p]:-1,h:d.h[p]??-1,st:d.st[p]||0,bk:!!d.bk[p],al:g.A.map(q=>({x:E.pub(q),h:d.h[q]||0,c:s&&d.ch?d.ch[q]||0:0})).sort((a,b)=>b.h-a.h),...(s?{a:d.q.a,x:d.q.x,sp:d.sp||0}:{}),...(e?{w:(d.w||[]).map(E.pub),res:g.A.map(q=>({x:E.pub(q),rt:d.rt[q]||0,h:d.h[q],pt:d.pt[q]||0})).sort((a,b)=>b.pt-a.pt)}:{})}}},
+
+few:{name:'عكس التيار',min:3,desc:'هنا الفوز للي يختار غير الناس. كل جولة تحدي: الجهة الأقل عدد، أو أصغر رقم ما كرره أحد، أو صندوق تتقاسمه مع اللي اختاره.',
+  round(g){if(!g.bag||!g.bag.length)g.bag=shuffle(['two','uniq','box']);const k=g.bag.pop(),n=g.A.length;let o;
+    if(k==='two')o=[...E.take('know',1)[0]];else if(k==='uniq')o=Array.from({length:Math.max(5,Math.min(12,n+1))},(_,i)=>String(i+1));else o=shuffle([[150,90,60],[120,100,40],[180,80,50]])[0].map(String);
+    if(k==='box')o=shuffle(o);g.d={k,o,a:{},pt:{}};E.phase('pick',30,g.A)},
+  timeout(g){if(g.ph!=='pick')return;const d=g.d,c=d.o.map((_,i)=>g.A.filter(p=>d.a[p]===i)),has=c.filter(x=>x.length);
+    if(d.k==='two'){if(has.length===2){const m=Math.min(c[0].length,c[1].length);c.forEach(x=>x.forEach(p=>d.pt[p]=c[0].length===c[1].length?30:x.length===m?70:0))}}
+    else if(d.k==='uniq'){const u=c.findIndex(x=>x.length===1);d.u=u;c.forEach((x,i)=>{if(x.length===1)d.pt[x[0]]=i===u?100:30})}
+    else c.forEach((x,i)=>x.forEach(p=>d.pt[p]=Math.floor(+d.o[i]/x.length/5)*5));
+    for(const p in d.pt)E.award(p,d.pt[p]);E.phase('show')},
+  act(g,p,a){const d=g.d;if(g.ph!=='pick'||p in d.a||!Number.isInteger(a.i)||a.i<0||a.i>=d.o.length)return;d.a[p]=a.i;E.done(p)},
+  ed(g,p){if(g.ph!=='pick')return false;delete g.d.a[p]},
+  view(g,p){const d=g.d,s=g.ph==='show';return{k:d.k,o:d.o,my:p in d.a?d.a[p]:-1,...(s?{by:d.o.map((_,i)=>g.A.filter(q=>d.a[q]===i).map(E.pub)),pt:d.o.map((_,i)=>{const q=g.A.find(q=>d.a[q]===i);return q?d.pt[q]||0:0}),me:d.pt[p]||0,u:d.u??-1}:{})}}},
+
+code:{name:'كلمة السر',min:4,one:1,desc:'فريقين ولكل فريق كابتن يشوف كلمات فريقه. يعطيهم كلمة وحدة تدل على أكثر من كلمة، وهم يخمنون. وانتبهوا من القنبلة.',
+  round(g){const A=shuffle(g.A),w=E.take('code',20).map(x=>x),f=Math.floor(Math.random()*2),k=shuffle([...Array(7).fill(f),...Array(6).fill(1-f),...Array(6).fill(2),3]);
+    g.d={T:Object.fromEntries(A.map((p,i)=>[p,i%2])),cap:[A[0],A[1]],b:w.map((x,i)=>({w:x,k:k[i],o:0})),t:f,n:0,v:{},log:[],pt:{},hn:null};this.turn(g)},
+  tm:(g,t)=>g.A.filter(p=>g.d.T[p]===t),
+  left:(g,t)=>g.d.b.filter(x=>x.k===t&&!x.o).length,
+  turn(g){const d=g.d;d.n++;d.v={};d.hn=null;if(d.n>14)return this.fin(g,this.left(g,0)===this.left(g,1)?-1:this.left(g,0)<this.left(g,1)?0:1,'n');E.phase('h'+d.n,90)},
+  pass(g){g.d.t=1-g.d.t;this.turn(g)},
+  fin(g,w,why){const d=g.d;if(g.ph==='show')return;d.win=w;d.why=why;for(const p of g.A){const t=d.T[p];d.pt[p]=(w===t?120:w<0?50:0)+d.b.filter(x=>x.k===t&&x.o).length*10;E.award(p,d.pt[p])}E.phase('show')},
+  end(g){const a=this.left(g,0),b=this.left(g,1);this.fin(g,a===b?-1:a<b?0:1,'n')},
+  timeout(g){if(g.ph!=='show')this.pass(g)},
+  // تنفتح الكلمة إذا اختارها أكثر من نص المخمنين الموجودين
+  chk(g){const d=g.d;if(g.ph[0]!=='g')return;const G=E.active(g).filter(p=>d.T[p]===d.t&&p!==d.cap[d.t]),c=count(Object.fromEntries(G.filter(p=>p in d.v).map(p=>[p,d.v[p]])));if(!G.length||!c.one||c.mx*2<=G.length)return;
+    const i=+c.one;d.v={};if(i<0)return this.pass(g);const x=d.b[i];x.o=1;d.hn.g++;d.log.push([d.t,x.w,x.k]);
+    if(x.k===3)return this.fin(g,1-d.t,'b');for(const t of[d.t,1-d.t])if(!this.left(g,t))return this.fin(g,t,'w');
+    if(x.k!==d.t||d.hn.g>d.hn.n)this.pass(g)},
+  act(g,p,a){const d=g.d;
+    if(g.ph[0]==='h'&&p===d.cap[d.t]){const t=clean(a.t,20),z=nz(t);if(!z||!Number.isInteger(a.n)||a.n<1||a.n>7)return;d.bad='';if(t.includes(' ')){d.bad='كلمة وحدة بس';return}if(d.b.some(x=>!x.o&&(same(t,x.w)||nz(x.w).includes(z)&&z.length>2||z.includes(nz(x.w))))){d.bad='هالكلمة موجودة باللوحة، غيّرها';return}
+      d.hn={w:t,n:a.n,g:0};d.v={};E.phase('g'+d.n,100)}
+    else if(g.ph[0]==='g'&&d.T[p]===d.t&&p!==d.cap[d.t]&&Number.isInteger(a.i)&&a.i>=-1&&a.i<20&&!(a.i>=0&&d.b[a.i].o)){if(a.i<0&&!d.hn.g)return;if(d.v[p]===a.i)delete d.v[p];else d.v[p]=a.i;this.chk(g)}},
+  gone(g,p){const d=g.d,t=d.T[p];delete d.v[p];const L=this.tm(g,t);if(L.length<2)return this.fin(g,1-t,'q');if(d.cap[t]===p){d.cap[t]=L[0];delete d.v[L[0]]}this.chk(g)},
+  view(g,p){const d=g.d,s=g.ph==='show',t=g.A.includes(p)?d.T[p]:-1,cap=t>=0&&d.cap[t]===p;return{b:d.b.map((x,i)=>({w:x.w,k:x.o||cap||s?x.k:-1,o:x.o,v:t===d.t?Object.keys(d.v).filter(q=>d.v[q]===i).map(E.pub):[]})),t,cap,on:d.t,caps:d.cap.map(E.pub),tm:[0,1].map(x=>this.tm(g,x).map(E.pub)),lf:[this.left(g,0),this.left(g,1)],h:d.hn,bad:cap&&t===d.t?d.bad||'':'',ps:t===d.t?Object.keys(d.v).filter(q=>d.v[q]===-1).map(E.pub):[],my:p in d.v?d.v[p]:-2,
+    ...(s?{win:d.win,why:d.why,res:g.A.map(q=>({x:E.pub(q),t:d.T[q],pt:d.pt[q]||0})).sort((a,b)=>b.pt-a.pt)}:{})}}},
 
 wolf:{name:'الذيب',min:5,one:1,desc:'بينكم ذيب ياكل واحد كل ليلة. الطبيب يحمي، والعرّاف يكشف، والباقين يتناقشون ويطردون اللي يشكون فيه.',
   round(g){const o=shuffle(g.A),n=o.length,w=n<=6?1:n<=10?2:3,r={};o.forEach((p,i)=>r[p]=i<w?'w':i===w?'d':i===w+1?'s':'v');g.d={r,al:[...g.A],day:0,pk:{},seen:{},log:[],out:null,win:''};E.phase('role',20,g.A)},
