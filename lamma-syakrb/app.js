@@ -41,7 +41,7 @@ const form=(ph,btn='أرسل',max=40)=>`<form data-f="t"><input id="t" name="t" 
 const ED={mine:'wg',few:'p',lie:'wp',who:'v',mind:'w',sus:'v',near:'w',order:'p',know:'v',quip:'wv',wave:'p',fake:'v',hint:'w',bid:'b',wolf:'nv',ihj:'w'}; // المراحل اللي ينفع تعدّل فيها جوابك
 const wait=t=>`<div class="paper"><h2>${t}</h2><p style="margin:6px 0 0">ننتظر الباقين.</p>${V.g&&(ED[V.g.id]||'').includes(V.g.ph[0])?'<button data-l="ed" style="margin-top:14px">أغيّر جوابي</button>':''}</div>`;
 const okd=()=>!!V.pl.find(p=>p.x===V.me)?.ok;
-let bidN=3;
+let bidN=3,tgK=-1,tgT=0;
 const canVote=(l)=>`<div class="pick">${l.map(x=>`<button data-a='${JSON.stringify({x})}'>${face(x)}${nm(x)}</button>`).join('')}</div>`;
 
 // ---------- شاشات الألعاب: [فوق متغير، الثابت، تحت متغير] ----------
@@ -451,6 +451,8 @@ function onView(v){V=v;ALL=v.pl;v.pl=v.pl.filter(p=>!p.out);const g=v.g;if(v.ph=
     if(k!==pk){pk=k;seq=[];typed='';fbad='';cnN=2;sel=[];rb=null;bidN=3;if(g.id==='tel')K=[];if(g.id==='fake')K=g.v.st.map(s=>({...s,p:[...s.p]}));if(sheet&&(g.ph==='show'||sheet==='me'))sheet='';merge=null;scrollTo(0,0);snd(g.ph==='show'?520:g.ph==='go'?990:740,.1);
       if(g.id==='draw'){if(g.ph==='pick'){K=[];if(g.r===1)GAL={}}if(g.ph==='show')GAL[g.r]={k:K.filter(Boolean).map(s=>({...s,p:[...s.p]})),w:g.v.w,x:g.v.dr}}}}
   else if(pk!==v.ph){pk=v.ph;scrollTo(0,0)}
+  // شد الحبل: الضغطة المزدوجة ما تجاوب السؤال اللي بعده
+  if(g&&g.id==='tug'&&g.v.k!==tgK){tgK=g.v.k;tgT=Date.now()}
   draw()}
 const cbs=()=>({name:LS.get('nadra-name')||'لاعب',face:my,onView,onStroke,onNet:n=>{net=n;draw()},onEnd:m=>{V=null;scr='wait';err=m;net='';sheet='';room=null;sessionStorage.removeItem('sahra-in');draw()}});
 function saveName(){LS.set('nadra-name',GT.clean($('nm')?.value,14));keepFace()}
@@ -502,7 +504,7 @@ const act={
   merge(b){const i=+b.dataset.i;if(merge===null)merge=i;else{const m=merge;merge=null;if(m!==i)return room.act({m:[m,i]})}draw()}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.target.classList.contains('veil'))act.x();return}if(b.disabled)return;
-  if(b.dataset.l)act[b.dataset.l](b);else if(b.dataset.a)room.act(JSON.parse(b.dataset.a));
+  if(b.dataset.l)act[b.dataset.l](b);else if(b.dataset.a){if(V&&V.ph==='game'&&V.g.id==='tug'&&Date.now()-tgT<250)return;room.act(JSON.parse(b.dataset.a))}
   else if(b.dataset.tool){pen.t=+b.dataset.tool;tools()}else if(b.dataset.col){pen.c=+b.dataset.col;if(pen.t<0)pen.t=0;tools()}else if(b.dataset.wid){pen.w=+b.dataset.wid;tools()}});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.dataset.f;
   if(f==='t'){const i=$('t'),v=i.value.trim();if(v){const w=['draw','race','emoji','clue','mathal','bid','hint','nadra'].includes(V.g.id);if(w)i.value='';room.act(V.g.id==='code'?{t:v,n:cnN}:{t:v});if(w)$('t')?.focus()}}
