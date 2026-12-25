@@ -141,7 +141,7 @@ dice(v,g){const D=die;
 tug(v,g){const TN2=['الأحمر','الأزرق'],rope=`<div class="rope"><div class="rt0">${v.tm[0].map(face).join('')}</div><div class="rl"><i style="left:${50-v.v*44}%"></i></div><div class="rt1">${v.tm[1].map(face).join('')}</div></div>`;
   if(g.ph==='show')return[rope,`<h2 style="margin-top:16px">${v.win<0?'تعادل!':`<span class="tc${v.win}">الفريق ${TN2[v.win]}</span> سحب الحبل!`}</h2>`+v.res.map((o,i)=>line1(o,`الفريق ${TN2[o.t]}، ${o.c} سحبات`,!i&&o.pt)).join(''),''];
   return[rope+(v.t>=0?`<p class="soft" style="text-align:center;margin:6px 0 12px">أنت بالفريق <b class="tc${v.t}">${TN2[v.t]}</b>، سحبت ${v.c}</p>`:''),v.q&&g.inA?`<div class="paper q">${esc(v.q)}</div><div class="opts big3 abc">${v.o.map((t,i)=>`<button data-a='{"i":${i},"k":${v.k}}'>${esc(t)}</button>`).join('')}</div>`:'',v.l>=0?`<div class="msg ${v.l?'ok':'no'}">${v.l?'صح، سحبت!':'غلط، ارتخى الحبل'}</div>`:'']},
-last(v,g){const hs=n=>HEART.repeat(Math.max(0,n))||'طلع',al=`<div class="ppl lv">${v.al.map(o=>`<div class="pp${o.h?'':' off'}">${face(o.x)}<span>${esc(P(o.x).n)}</span><small>${o.h?hs(o.h):'طلع'}${o.c<0?' <b>−1</b>':o.c>0?' <b>رجع!</b>':''}</small></div>`).join('')}</div>`;
+last(v,g){const hs=n=>HEART.repeat(Math.max(0,n))||'طلع',al=`<div class="ppl lv">${v.al.map(o=>`<div class="pp${o.h?'':' off'}">${face(o.x)}<span>${esc(P(o.x).n)}</span>${o.h&&g.ph[0]==='a'&&P(o.x).ok?'<i>✓</i>':''}<small>${o.h?hs(o.h):'طلع'}${o.c<0?' <b>−1</b>':o.c>0?' <b>رجع!</b>':''}</small></div>`).join('')}</div>`;
   if(g.ph==='show')return['',`<div class="paper mid">${faces(v.w)}<h2>${v.w.length?names(v.w)+(v.w.length>1?' بقوا للآخر!':' آخر واحد!'):'ما بقى أحد'}</h2></div>`+v.res.map((o,i)=>line1(o,`${o.rt} أجوبة صح`,!i&&o.pt)).join(''),''];
   const s=g.ph[0]==='s',dead=v.h===0;
   return[`<p class="meta" style="margin:0 0 8px">السؤال ${v.n}، ${dead?(v.bk?'طلعت، تفرّج عليهم':'طلعت. ثلاث صح ورا بعض وترجع: '+v.st+' من 3'):v.h>0?'قلوبك '+hs(v.h):''}</p><div class="paper q">${esc(v.t)}</div>`,`<div class="${v.o.length===2?'two':'opts abc'}">${v.o.map((t,i)=>`<button data-a='{"i":${i}}'${s||v.my>=0||!g.inA||dead&&v.bk?' disabled':''} class="${s&&i===v.a?'rt':i===v.my?(s?'wr':'me2'):''}">${esc(t)}</button>`).join('')}</div>`,(s?(v.x?`<div class="msg info">${esc(v.x)}</div>`:'')+(v.sp?'<div class="msg info">كلكم غلطتوا، فما نقص أحد.</div>':''):v.my>=0?'<p class="soft" style="margin-top:12px">وصل جوابك.</p>':'')+al]},
@@ -401,7 +401,7 @@ function foot(){if(!V||V.ph==='lobby')return'';if(V.ph==='over')return V.host?''
   if(g.off&&g.off.length)h+=`<div class="msg" style="margin-top:14px">انقطع ${names(g.off)}. ننتظره 15 ثانية ونكمل.</div>`;
   if(!g.inA)h+='<div class="msg">دخلت والجولة شغالة، بتلعب من الجولة الجاية.</div>';
   if(V.host&&g.ph==='talk')h+=`<h3>مؤقت النقاش</h3>${seg('talk',[[0,'بدون'],[60,'دقيقة'],[120,'دقيقتين'],[180,'3 دقايق']],g.dur)}<p class="soft" style="margin-top:8px">إذا خلص الوقت يفتح التصويت لحاله.</p>`;
-  if(g.wait)h+=`<div class="ppl" style="margin-top:20px">${V.pl.filter(p=>p.on).map(p=>pp(p,p.ok?'<i>✓</i>':'')).join('')}</div>`;
+  if(g.wait&&g.id!=='last')h+=`<div class="ppl" style="margin-top:20px">${V.pl.filter(p=>p.on).map(p=>pp(p,p.ok?'<i>✓</i>':'')).join('')}</div>`;
   if(g.ph==='show'&&g.R>1&&g.r>1&&V.pl.some(p=>p.gs))h+=`<h3>الترتيب الحين</h3><div class="paper" style="padding-top:8px">${board()}</div>`;
   return h+(!V.host&&g.ph==='show'&&!g.dur?'<p style="margin-top:14px" class="soft">الهوست ينقلكم للي بعدها.</p>':'')}
 // شريط الهوست: الزر الرئيسي حسب المرحلة، وجنبه لوحة التحكم
