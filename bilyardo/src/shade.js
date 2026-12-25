@@ -18,18 +18,22 @@ export const clothMat = () => new T.ShaderMaterial({ uniforms: { ...U }, vertexS
 uniform sampler2D uFelt;varying vec3 vW,vN;
 void main(){vec3 n=normalize(vN),v=normalize(cameraPosition-vW);float bed=step(vW.y,.0008)*step(.9,n.y);
  vec2 uv=abs(n.y)>.5?vW.xz:(abs(n.x)>abs(n.z)?vW.zy:vW.xy);float dist=distance(cameraPosition,vW);
- float f1=texture2D(uFelt,uv*4.6).r,f2=texture2D(uFelt,uv.yx*1.7+.31).r,f3=texture2D(uFelt,uv*.37).r;
- float fib=mix(1.,.08+f1*1.95,clamp(1.5-dist*.42,.3,.95))*(.82+.36*f2)*(.93+.14*f3);
+ // r ارتفاع الشعيرات، وg وb ميلها (مطبوعة وقت التحميل)، فقراءة وحدة تكفي للاثنين
+ vec3 t1=texture2D(uFelt,uv*4.6).rgb,t2=texture2D(uFelt,uv.yx*1.7+.31,.8).rgb;float f1=t1.r,f2=t2.r,f3=texture2D(uFelt,uv*.37).r;
+ float fib=mix(1.,.35+f1*1.35,clamp(1.5-dist*.42,.3,.95))*(.82+.36*f2)*(.93+.14*f3);
+ // الحبيبات الكبيرة تبان من مسافة اللعب، والاثنين يخفون مع البعد عشان ما ترمش
+ vec2 gr=(t1.gb-.502)*clamp(1.7-dist*.8,0.,1.)*.85+(t2.bg-.502)*clamp(2.3-dist*.62,0.,1.)*1.0;
+ vec3 gn=bed>.5?normalize(n-vec3(gr.x,0.,gr.y)*1.5):n;float nap=1.+dot(gr,normalize(vec2(.8,.55)))*1.9;
  vec3 dif=vec3(0.),sh=vec3(0.);vec4 ba=ballAll(vW,n);
- for(int i=0;i<3;i++){vec3 l=uLp[i]-vW;float d2=dot(l,l);l/=sqrt(d2);float w=max(0.,dot(n,l));float cone=smoothstep(.28,.75,l.y);float s=i==0?ba.x:i==1?ba.y:ba.z;dif+=uLc*w*cone*s/d2;sh+=uLc*cone*s/d2;}
+ for(int i=0;i<3;i++){vec3 l=uLp[i]-vW;float d2=dot(l,l);l/=sqrt(d2);float w=max(0.,dot(gn,l));float cone=smoothstep(.28,.75,l.y);float s=i==0?ba.x:i==1?ba.y:ba.z;dif+=uLc*w*cone*s/d2;sh+=uLc*cone*s/d2;}
  float ao=ba.w;
  float dx=L_-abs(vW.x),dz=W_-abs(vW.z);float rail=1.;
  if(bed>.5){float pk=1.;for(int i=0;i<6;i++)pk=min(pk,smoothstep(uPk[i].z-.004,uPk[i].z+.05,distance(vW.xz,uPk[i].xy)));
   float e=min(dx,dz);rail=mix(.3,1.,smoothstep(-.012,.05,e))*mix(.72,1.,smoothstep(0.,.16,e));rail*=mix(.35,1.,pk);
   float r=1.-smoothstep(uPk[0].z,uPk[0].z+.006,0.);} else rail=mix(.35,1.,smoothstep(.0,.034,vW.y));
  float fr=pow(1.-max(0.,dot(n,v)),3.);
- vec3 c=uCl*fib*(dif*rail+uAm*ao*rail)+mix(uCl,vec3(dot(uCl,vec3(.33))),.25)*fr*.55*fib*(sh*rail+uAm*ao);
- c*=mix(.55,1.,ao);
+ vec3 c=uCl*fib*(dif*rail+uAm*ao*rail)+mix(uCl,vec3(dot(uCl,vec3(.33))),.25)*fr*.95*fib*(sh*rail+uAm*ao);
+ c*=mix(.55,1.,ao)*clamp(nap,.62,1.6);
  gl_FragColor=vec4(c,1.);}`.replace(/L_/g, L.toFixed(4)).replace(/W_/g, W.toFixed(4)) });
 
 // انعكاس الكور على بعضها: أول كورة يضربها الشعاع، ولونها بإضاءة اللمبات. x..z لون، w تغطية ناعمة الحافة. ao تظليم الشعاع نفسه
@@ -69,7 +73,7 @@ export class Post {
     this.blur = m({ t: null, px: new T.Vector2(), r: 9 }, 'uniform sampler2D t;uniform vec2 px;uniform float r;void main(){vec4 c=texture2D(t,vU);float R=c.a*r;vec3 s=c.rgb;float w=1.;if(R>.4)for(int i=1;i<20;i++){float k=float(i),q=sqrt(k/20.)*R,a=k*2.39996;vec4 e=texture2D(t,vU+vec2(cos(a),sin(a))*q*px);float g=smoothstep(q-1.5,q+.5,e.a*r);s+=e.rgb*g;w+=g;}gl_FragColor=vec4(s/w,c.a);}');
     this.bright = m({ t: null }, 'uniform sampler2D t;void main(){vec3 c=texture2D(t,vU).rgb;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(1.1,2.6,l)*min(1.,5./max(l,.01)),1.);}');
     this.gauss = m({ t: null, d: new T.Vector2() }, 'uniform sampler2D t;uniform vec2 d;void main(){vec3 s=texture2D(t,vU).rgb*.196;s+=(texture2D(t,vU+d*1.41).rgb+texture2D(t,vU-d*1.41).rgb)*.297;s+=(texture2D(t,vU+d*3.29).rgb+texture2D(t,vU-d*3.29).rgb)*.0945;s+=(texture2D(t,vU+d*5.2).rgb+texture2D(t,vU-d*5.2).rgb)*.0104;gl_FragColor=vec4(s,1.);}');
-    this.fin = m({ t: null, tB: null, tG: null, tH: null, tD: null, n: 0, f: 0, zf: 0, zr: 1, ex: 1, tm: 0, sat: 1.16 }, Z + `uniform sampler2D t,tB,tG,tH;uniform float ex,tm,sat;
+    this.fin = m({ t: null, tB: null, tG: null, tH: null, tD: null, n: 0, f: 0, zf: 0, zr: 1, ex: 1, tm: 0, sat: 1.0 }, Z + `uniform sampler2D t,tB,tG,tH;uniform float ex,tm,sat;
 float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+tm)*43758.5453);}
 vec3 aces(vec3 x){x=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*x;vec3 a=x*(x+.0245786)-.000090537,b=x*(.983729*x+.4329510)+.238081;return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b),0.,1.);}
 void main(){vec3 c=texture2D(t,vU).rgb;vec4 b=texture2D(tB,vU);vec2 e=vec2(dFdx(vU.x),dFdy(vU.y))*.9;float k=0.;for(int i=0;i<4;i++){k+=smoothstep(.02,.2,coc(vU+(i==1?vec2(-1.,.4)*e:i==2?vec2(.4,1.)*e:i==0?vec2(-.4,-1.)*e:vec2(1.,-.4)*e)));}c=mix(c,b.rgb,k*.25);c+=texture2D(tG,vU).rgb*.1+texture2D(tH,vU).rgb*.16;
@@ -87,3 +91,6 @@ void main(){vec3 c=texture2D(t,vU).rgb;vec4 b=texture2D(tB,vU);vec2 e=vec2(dFdx(
 export function envFrom(gl, img, cl, wb) { const w = img.width, h = img.height, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); const s = g.getImageData(0, 0, w, h).data, o = new Float32Array(w * h * 4), lut = Float32Array.from({ length: 256 }, (_, i) => i ? Math.pow(2, i / 255 * 16 - 9) : 0);
   for (let y = 0; y < h; y++) { const el = (0.5 - (y + 0.5) / h) * Math.PI, dy = Math.sin(el), ce = Math.cos(el); for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, j = ((h - 1 - y) * w + x) * 4; let r = lut[s[i]], gg = lut[s[i + 1]], b = lut[s[i + 2]]; if (dy < 0) { const a = ((x + 0.5) / w - 0.5) * 2 * Math.PI, t = 0.147 / -dy, X = Math.cos(a) * ce * t, Z = Math.sin(a) * ce * t; if (Math.abs(X) < L && Math.abs(Z) < W) { r *= cl.r * 4; gg *= cl.g * 4; b *= cl.b * 4; } } o[j] = r * wb[0]; o[j + 1] = gg * wb[1]; o[j + 2] = b * wb[2]; o[j + 3] = 1; } }
   const t = new T.DataTexture(o, w, h, T.RGBAFormat, T.FloatType); t.mapping = T.EquirectangularReflectionMapping; t.colorSpace = T.LinearSRGBColorSpace; t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; const p = new T.PMREMGenerator(gl), e = p.fromEquirectangular(t); p.dispose(); t.dispose(); return e; }
+
+// ميل شعيرات القماش بالقناتين الثانية والثالثة، ينحسب مرة وحدة
+export const nap = im => { const n = im.width, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, n, n), p = d.data, h = new Uint8Array(n * n), g = 4; for (let i = 0; i < n * n; i++) h[i] = p[i * 4]; for (let y = 0, i = 0; y < n; y++) for (let k = 0; k < n; k++, i++) { p[i * 4 + 1] = 128 + h[y * n + (k + g) % n] - h[i]; p[i * 4 + 2] = 128 + h[(y - g + n) % n * n + k] - h[i]; } x.putImageData(d, 0, 0); return c; };

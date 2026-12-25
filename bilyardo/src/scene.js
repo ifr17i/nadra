@@ -2,9 +2,9 @@
 import * as T from 'three';
 import { R, L, W, table, STRIDE, FPS } from './physics.js';
 import { people } from './men.js';
-import { U, clothMat, ballMat, woodMat, Post, envFrom } from './shade.js';
+import { U, nap, clothMat, ballMat, woodMat, Post, envFrom } from './shade.js';
 const FLOOR = -0.8, B = 0.05, V = (x, y, z) => new T.Vector3(x, y, z);
-export const CLOTH = { green: 0x0b6b38, blue: 0x0a4fc0, wine: 0x8c1129, camel: 0xa8763a };
+export const CLOTH = { green: 0x2d6829, blue: 0x2459a6, wine: 0x80283a, camel: 0xa8763a };
 const BALL = [0xf7f1e0, 0xf2ad00, 0x0b3fae, 0xd31712, 0x4d1b8c, 0xf25a00, 0x006b38, 0x7a0a18, 0x0a0a0c];
 const AR = '٠١٢٣٤٥٦٧٨٩', ar = n => String(n).replace(/\d/g, d => AR[d]);
 const hex = c => '#' + c.toString(16).padStart(6, '0');
@@ -102,7 +102,7 @@ export function make(cv) {
   const marks = new T.Group(); for (let i = 0; i < 6; i++) { const m = new T.Mesh(new T.RingGeometry(0.86, 1.08, 44).rotateX(-Math.PI / 2), lm(0.6)); m.renderOrder = 3; marks.add(m); } marks.visible = false; scene.add(marks); const dot = new T.Mesh(new T.CircleGeometry(1, 32).rotateX(-Math.PI / 2), lm(0.55, 0x2aa4ff)); dot.renderOrder = 3; marks.add(dot);
 
   // الخامات المشتركة: تتحمل مرة وحدة
-  const base = async () => { try { const [wd, , ft, lt] = await Promise.all([img('wood'), img('maple'), img('felt'), img('leather'), document.fonts.load('700 60px Marhey', '٨ب').catch(() => {})]), rep = { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping }; MT.woodT = sTex(wd, rep); MT.wood = woodMat(MT.woodT); MT.leather = sTex(lt, rep); MT.leather.repeat.set(9, 1); U.uFelt.value = sTex(ft, { ...rep, colorSpace: T.NoColorSpace, anisotropy: 16 }); for (const [id, m] of balls) { m.material.map.dispose(); m.material.map = ballTex(id); } buildCue(); } catch (e) { api.base = null; throw e; } };
+  const base = async () => { try { const [wd, , ft, lt] = await Promise.all([img('wood'), img('maple'), img('felt'), img('leather'), document.fonts.load('700 60px Marhey', '٨ب').catch(() => {})]), rep = { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping }; MT.woodT = sTex(wd, rep); MT.wood = woodMat(MT.woodT); MT.leather = sTex(lt, rep); MT.leather.repeat.set(9, 1); U.uFelt.value = sTex(nap(ft), { ...rep, colorSpace: T.NoColorSpace, anisotropy: 16 }); for (const [id, m] of balls) { m.material.map.dispose(); m.material.map = ballTex(id); } buildCue(); } catch (e) { api.base = null; throw e; } };
   const api = {
     gl, scene, cam, balls,
     async setup(cfg) { const k = cfg.place + cfg.cloth + cfg.pocket; if (api.k === k) return true; api.k = k;
