@@ -53,7 +53,7 @@ export function people(scene, cam, cue, L, W, dirty) {
         const face = p.face != null ? p.face : on || (st && far < 0.6) ? st.r : Math.atan2(-p.x, -p.z), dr = near(p.r, face); if (Math.abs(dr) > 0.002) { mv = true; p.r += dr * (1 - Math.exp(-dt * (p.b > 0.5 ? 14 : 8))); }
         const nb = p.b + Math.max(-dt * 2.6, Math.min(dt * 2.6, on - p.b)); if (nb !== p.b) { mv = true; p.b = nb; }
         const m = p.m; if (!m) continue; const e = p.b * p.b * (3 - 2 * p.b); for (const o of m.body.children) o.morphTargetInfluences[0] = e; m.cue.visible = p.b < 0.05; m.g.position.set(p.x, FLOOR, p.z); m.g.rotation.y = p.r;
-        m.g.visible = Math.hypot(cam.position.x - p.x, cam.position.z - p.z) > (cam.position.y > 1.3 ? 0.2 : 0.6) && (cam.near < 0.1 || V(p.x, 0.9, p.z).sub(cam.position).dot(cam.getWorldDirection(V())) > cam.near + 0.1); }
+        m.g.visible = Math.hypot(cam.position.x - p.x, cam.position.z - p.z) > (cam.position.y > 1.3 ? 0.2 : 0.6) && (cam.near < 0.1 || V(p.x, 0.9 - 0.32 * p.b, p.z).sub(cam.position).dot(cam.getWorldDirection(V())) > cam.near + 0.1); }
       return mv; },
     tags() { const o = []; for (const [id, p] of men) { if (!p.m?.g.visible || !p.n) continue; const s = Math.sin(p.r), c = Math.cos(p.r), v = V(p.x + (s * 0.48 + c * -0.2) * p.b, FLOOR + 1.9 - p.b * 0.36, p.z + (c * 0.48 + s * 0.2) * p.b).project(cam); if (v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1) o.push({ id, n: p.n, x: (v.x + 1) / 2, y: (1 - v.y) / 2 }); } return o; },
     leave(id) { for (const [k, p] of men) if (!id || k === id) { men.delete(k); drop(p); } if (!id || act?.id === id) act = null; }
