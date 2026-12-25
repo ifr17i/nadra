@@ -434,13 +434,15 @@ function draw(){PICS=[];
   put('a',a);
   // حركة الدخول مرة وحدة لكل مرحلة، مو مع كل تحديث
   const ak=pk+scr;$('m').classList.toggle('an',ak!==last.an);
+  // لو تغيرت الشاشة وهو يكتب، يبقى اللي كتبه (مثل دليل جديد بخمس أدلة)
+  const t0=$('t'),tv=t0&&play&&ak===last.an?[t0.value,t0.selectionStart]:null;
   if(put('m',m)){studioDraw();last.an=ak;if(clean){clean();clean=null}
     const cv=$('cv');if(cv){ink(cv,K);if(cv.classList.contains('dr')){clean=pencil(cv);tools()}}
     document.querySelectorAll('[data-h]').forEach(x=>{x.value=(g.v.my||[])[x.dataset.h]||''});
     const mi=$('mini');if(mi)clean=mini(mi,g.v.type,g.v.seed,v=>room.act({v}));
     document.querySelectorAll('[data-ink]').forEach(x=>INK.pic(x,PICS[x.dataset.ink]));
     document.querySelectorAll('[data-gal]').forEach(x=>INK.pic(x,GAL[x.dataset.gal].k));
-    const t=$('t');if(t&&play){if(refill&&t.value==='')t.value=refill;t.focus({preventScroll:true})}refill=''}
+    const t=$('t');if(t&&play){if(refill&&t.value==='')t.value=refill;if(tv&&tv[0]&&!t.value)t.value=tv[0];t.focus({preventScroll:true});if(tv&&tv[0]&&t.value===tv[0])t.setSelectionRange(tv[1],tv[1])}refill=''}
   put('b',b);put('f',foot());put('bar',bar());if(put('sheet',panel()))studioDraw();
   const gf=$('gf');if(gf)gf.hidden=!!g.v.iHit}
 function tools(){document.querySelectorAll('[data-col]').forEach(b=>b.setAttribute('aria-pressed',pen.t>=0&&+b.dataset.col===pen.c));document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.tool===pen.t));const sl=$('sld');if(sl){sl.setAttribute('aria-pressed',!!pen.f);sl.hidden=!(pen.t>1&&pen.t<7)};document.querySelectorAll('[data-wid]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.wid===pen.w))}
@@ -502,7 +504,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){
   if(b.dataset.l)act[b.dataset.l](b);else if(b.dataset.a)room.act(JSON.parse(b.dataset.a));
   else if(b.dataset.tool){pen.t=+b.dataset.tool;tools()}else if(b.dataset.col){pen.c=+b.dataset.col;if(pen.t<0)pen.t=0;tools()}else if(b.dataset.wid){pen.w=+b.dataset.wid;tools()}});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.dataset.f;
-  if(f==='t'){const i=$('t'),v=i.value.trim();if(v){room.act(V.g.id==='code'?{t:v,n:cnN}:{t:v});if(['draw','race','emoji','clue','mathal'].includes(V.g.id)||V.g.id==='bid'||V.g.id==='hint'){i.value='';i.focus()}}}
+  if(f==='t'){const i=$('t'),v=i.value.trim();if(v){const w=['draw','race','emoji','clue','mathal','bid','hint','nadra'].includes(V.g.id);if(w)i.value='';room.act(V.g.id==='code'?{t:v,n:cnN}:{t:v});if(w)$('t')?.focus()}}
   if(f==='lock'){const m=$('lm'),v=$('lk').value;if(!v.trim())return;m.innerHTML='<p class="soft" style="margin-top:10px">لحظة…</p>';LOCK.open(v).then(ok=>{if(ok){last.m=null;draw();scrollTo(0,0)}else{m.innerHTML='<div class="msg no">الرمز غلط</div>';$('lk').value='';$('lk').focus()}}).catch(()=>{m.innerHTML='<div class="msg no">ما ضبط، حدّث الصفحة وجرّب</div>'});return}
   if(f==='ihj')return room.act({w:hAll(),done:1});if(f==='code'){const c=GT.nz($('cd').value).replace(/\D/g,'');if(c.length!==6){$('cd').focus();return}if(!LOCK.ok()&&!$('nm')){location.href=location.pathname+'?r='+c;return}saveName();history.replaceState(null,'','?r='+c);enter(c)}});
 document.addEventListener('visibilitychange',()=>{if(room&&document.visibilityState==='visible')wake()});
