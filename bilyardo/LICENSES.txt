@@ -4,3 +4,4 @@ Marhey: SIL Open Font License 1.1, Copyright The Marhey Project Authors
 Almarai: SIL Open Font License 1.1, Copyright The Almarai Project Authors
 MIT: https://opensource.org/license/mit
 OFL: https://openfontlicense.org
+qrcode-generator: MIT, Copyright 2009 Kazuhiko Arase

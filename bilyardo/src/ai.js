@@ -20,7 +20,7 @@ const speed = s => Math.min(5.5, 1.05 + 1.15 * Math.sqrt(s.cd * 0.5 + s.pd) / Ma
 
 export async function think(S, level) {
   const wait = () => new Promise(r => setTimeout(r, 0)), c = S.b.find(o => o.id === 0); let place = null;
-  if (S.brk) { const z = (Math.random() - 0.5) * 0.3; if (canPlace(S, HEAD - 0.06, z)) { place = { x: HEAD - 0.06, z }; } const p = place || c; const a = S.b.filter(o => o.id).reduce((m, o) => o.x < m.x ? o : m); return { place, shot: { ang: Math.atan2(a.z - p.z, a.x - p.x) + gauss() * ERR[level] * 0.3, v: level === 'easy' ? 6.4 : 7.6 + Math.random() * 0.6, a: 0, b: 0, el: 0 } }; }
+  if (S.brk) { const z = (Math.random() - 0.5) * 0.3; if (canPlace(S, HEAD - 0.06, z)) { place = { x: HEAD - 0.06, z }; } const p = place || c; const a = S.b.filter(o => o.id).reduce((m, o) => o.x < m.x ? o : m); return { place, shot: { ang: Math.atan2(a.z - p.z, a.x - p.x) + gauss() * ERR[level] * 0.3, v: level === 'easy' ? 7.4 : 9 + Math.random() * 0.8, a: 0, b: 0, el: 0 } }; }
   if (S.hand) { let best = -1; const T = table(S.cfg.pocket);
     for (const o of S.b) if (!o.out && legal(S, o.id)) for (const p of T.pockets) for (const d of [0.2, 0.32, 0.5]) for (const t of [0, 0.3, -0.3]) { const a = Math.atan2(p.mz - o.z, p.mx - o.x) + t, x = o.x - Math.cos(a) * d, z = o.z - Math.sin(a) * d; if (!canPlace(S, x, z)) continue; const e = shots(S, x, z)[0]; if (e && e.ease > best) { best = e.ease; place = { x, z }; } }
     if (place) { S = structuredClone(S); Object.assign(S.b.find(o => o.id === 0), place); } }

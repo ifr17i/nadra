@@ -9,7 +9,7 @@ export function rack(rnd = Math.random) {
   mix(s); mix(t); const o = Array(15); o[4] = 8; const c = rnd() < 0.5; o[10] = c ? s.pop() : t.pop(); o[14] = c ? t.pop() : s.pop();
   const rest = mix([...s, ...t]); for (let i = 0; i < 15; i++) o[i] ??= rest.pop();
   const b = [ball(0, HEAD - 0.1, 0)]; let k = 0;
-  for (let r = 0; r < 5; r++) for (let i = 0; i <= r; i++) { const h = Math.PI * rnd(), g = rnd() * 6; b.push({ ...ball(o[k++], FOOT + r * (R * Math.sqrt(3) + 0.0004) + (rnd() - 0.5) * 2e-4, (i - r / 2) * (2 * R + 0.0004) + (rnd() - 0.5) * 2e-4), q: [Math.sin(h / 2) * Math.cos(g), 0, Math.sin(h / 2) * Math.sin(g), Math.cos(h / 2)] }); }
+  for (let r = 0; r < 5; r++) for (let i = 0; i <= r; i++) { const h = Math.PI * rnd(), g = rnd() * 6; b.push({ ...ball(o[k++], FOOT + r * (R * Math.sqrt(3) + 0.0001) + (rnd() - 0.5) * 1e-4, (i - r / 2) * (2 * R + 0.0001) + (rnd() - 0.5) * 1e-4), q: [Math.sin(h / 2) * Math.cos(g), 0, Math.sin(h / 2) * Math.sin(g), Math.cos(h / 2)] }); }
   return b;
 }
 export const newGame = (cfg, teams, first = 0, score = [0, 0]) => ({ cfg, teams, score, team: first, start: first, who: [0, 0], grp: null, brk: true, hand: 2, over: null, b: rack(), n: 0 });
