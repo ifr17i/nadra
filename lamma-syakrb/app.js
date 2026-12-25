@@ -41,7 +41,7 @@ const form=(ph,btn='أرسل',max=40)=>`<form data-f="t"><input id="t" name="t" 
 const ED={mine:'wg',few:'p',lie:'wp',who:'v',mind:'w',sus:'v',near:'w',order:'p',know:'v',quip:'wv',wave:'p',fake:'v',hint:'w',bid:'b',wolf:'nv',ihj:'w'}; // المراحل اللي ينفع تعدّل فيها جوابك
 const wait=t=>`<div class="paper"><h2>${t}</h2><p style="margin:6px 0 0">ننتظر الباقين.</p>${V.g&&(ED[V.g.id]||'').includes(V.g.ph[0])?'<button data-l="ed" style="margin-top:14px">أغيّر جوابي</button>':''}</div>`;
 const okd=()=>!!V.pl.find(p=>p.x===V.me)?.ok;
-let bidN=3,tgK=-1,tgT=0;
+let bidN=3,tgK=-1,tgT=0,mkd=new Set();
 const canVote=(l)=>`<div class="pick">${l.map(x=>`<button data-a='${JSON.stringify({x})}'>${face(x)}${nm(x)}</button>`).join('')}</div>`;
 
 // ---------- شاشات الألعاب: [فوق متغير، الثابت، تحت متغير] ----------
@@ -151,11 +151,15 @@ few(v,g){const s=g.ph==='show',T={two:['الجهة الأقل','اختر الل�
   return[top,v.o.map((t,i)=>v.k==='uniq'&&!v.by[i].length?'':`<div class="row${v.by[i].length&&v.pt[i]&&(v.k!=='uniq'||i===v.u)?' hot':''}"><div><b>${lb(t)}</b><small>${v.by[i].length?names(v.by[i]):'ما أحد اختاره'}</small></div><span class="n">${v.by[i].length?(v.pt[i]?'+'+v.pt[i]:'0'):''}</span></div>`).join('')+(v.k==='uniq'&&v.u<0?'<p>كل الأرقام تكررت، ما أحد فاز!</p>':''),v.k==='two'&&(!v.by[0].length||!v.by[1].length)?'<p>كلكم بنفس الجهة، ما أحد ياخذ شي!</p>':'']},
 code(v,g){const TN2=['الأحمر','الأزرق'],s=g.ph==='show',mine=v.t===v.on,can=g.ph[0]==='g'&&mine&&!v.cap;
   const head=`<div class="cdt">${[0,1].map(t=>`<div class="tb${t}${!s&&v.on===t?' on':''}"><b>${v.lf[t]}</b><span>${TN2[t]}<small>الكابتن ${esc(P(v.caps[t]).n)}</small></span></div>`).join('')}</div>`;
-  const bd=`<div class="cdb">${v.b.map((x,i)=>`<button data-a='{"i":${i}}' class="${x.k>=0?'x'+x.k:''}${x.o?' op':''}${v.my===i?' me2':''}"${can&&!x.o?'':' disabled'}>${esc(x.w)}${x.v.length?`<i>${x.v.length}</i>`:''}</button>`).join('')}</div>`;
+  // اللي ينتظر يقدر يعلّم كلمات له بس، والكابتن يجهز تلميحه الجاي
+  const mk=!can&&!s&&!v.cap&&v.t>=0;
+  const bd=`<div class="cdb${s?' fin':''}">${v.b.map((x,i)=>`<button ${mk?`data-l="mk" data-i="${i}"`:`data-a='{"i":${i}}'`} class="${x.k>=0?'x'+x.k:''}${x.o?' op':''}${v.my===i?' me2':''}${!s&&!x.o&&mkd.has(i)?' mk':''}"${(can||mk)&&!x.o?'':' disabled'}>${esc(x.w)}${x.v.length?`<i>${x.v.length}</i>`:''}</button>`).join('')}</div>`;
   if(s)return[head,`<h2>${v.win<0?'تعادل!':`<span class="tc${v.win}">الفريق ${TN2[v.win]}</span> فاز!`}</h2><p>${{b:'الفريق الثاني فتح القنبلة.',w:'فتحوا كل كلماتهم.',q:'الفريق الثاني نقص عدده.',n:'خلصت الأدوار، والأقرب يفوز.'}[v.why]||''}</p>${v.res.map((o,i)=>line1(o,'الفريق '+TN2[o.t],v.win===o.t)).join('')}`,`<h3>اللوحة</h3>${bd}`];
   const hint=v.h?`<div class="paper mid chn"><span class="meta">تلميح الفريق ${TN2[v.on]}</span><b>${esc(v.h.w)}</b><span>${v.h.n===1?'كلمة وحدة':v.h.n===2?'كلمتين':v.h.n+' كلمات'}، فتحوا ${v.h.g}</span></div>`:'';
-  const say=g.ph[0]==='h'?(mine&&v.cap?`<p>اكتب كلمة تدل فريقك على كلماته، وحدد كم كلمة تقصد.</p><div class="step cn"><button data-l="cn" data-i="-1" aria-label="نقّص">−</button><output id="cn">${cnN}</output><button data-l="cn" data-i="1" aria-label="زوّد">+</button></div>${form('التلميح، كلمة وحدة','أرسل',20)}`:`<div class="msg">كابتن الفريق ${TN2[v.on]} يفكر بتلميح.</div>`):can?`<p>اضغطوا الكلمة اللي تقصدها. تنفتح إذا اختارها أكثر من نصكم.</p>`:`<div class="msg">الفريق ${TN2[v.on]} يخمّن.${v.cap&&mine?' لا تساعدهم بوجهك!':''}</div>`;
-  return[head+(v.t>=0?`<p class="soft" style="margin:0 0 10px">أنت بالفريق <b class="tc${v.t}">${TN2[v.t]}</b>${v.cap?'، وأنت الكابتن. الألوان ما يشوفها إلا الكباتن.':''}</p>`:'')+hint,say,(v.bad?`<div class="msg no">${esc(v.bad)}</div>`:'')+bd+(can&&v.h.g?`<button class="wide" data-a='{"i":-1}' style="margin-top:10px"${v.my===-1?' aria-pressed="true"':''}>نكتفي ونمرر الدور${v.ps.length?' ('+v.ps.length+')':''}</button>`:'')]},
+  const say=g.ph[0]==='h'?(mine&&v.cap?`<p>اكتب كلمة تدل فريقك على كلماته، وحدد كم كلمة تقصد.</p><div class="step cn"><button data-l="cn" data-i="-1" aria-label="نقّص">−</button><output id="cn">${cnN}</output><button data-l="cn" data-i="1" aria-label="زوّد">+</button></div>${form('التلميح، كلمة وحدة','أرسل',20)}`:`<div class="msg">كابتن الفريق ${TN2[v.on]} يفكر بتلميح.</div>`):can?`<p>اضغطوا الكلمة اللي تقصدها. تنفتح إذا اختارها أكثر من نصكم.</p>`:v.cap?(mine?'<p style="margin:10px 0 0">فريقك يخمّن، لا تساعدهم بوجهك!</p>':''):`<div class="msg">الفريق ${TN2[v.on]} يخمّن.</div>`;
+  const pre=v.cap&&!say.includes('<form')?`<input id="t" maxlength="20" placeholder="جهّز تلميحك الجاي، ما يشوفه غيرك" aria-label="تلميحك الجاي" autocomplete="off" style="margin-top:10px">`:mk&&g.ph[0]==='h'?'<p class="soft" style="margin:10px 0 0">علّم أي كلمة تفيدكم بضغطة. العلامة تطلع لك بس.</p>':'';
+  const old=v.hs&&v.hs.length?`<p class="soft" style="margin-top:12px">تلميحات قبل: ${v.hs.map(([t,w,n])=>`<b class="tc${t}">${esc(w)} ${n}</b>`).join('، ')}</p>`:'';
+  return[head+(v.t>=0?`<p class="soft" style="margin:0 0 10px">أنت بالفريق <b class="tc${v.t}">${TN2[v.t]}</b>${v.cap?'، وأنت الكابتن.'+(g.ph==='h1'||g.ph==='h2'?' الألوان ما يشوفها إلا الكباتن.':''):''}</p>`:'')+hint,say+pre,(v.bad?`<div class="msg no">${esc(v.bad)}</div>`:'')+bd+(can&&v.h.g?`<button class="wide" data-a='{"i":-1}' style="margin-top:10px"${v.my===-1?' aria-pressed="true"':''}>نكتفي ونمرر الدور${v.ps.length?' ('+v.ps.length+')':''}</button>`:'')+old]},
 quiz(v,g){const q=`<div class="paper q">${esc(v.q)}</div>`,s=g.ph==='show';
   const o=`<div class="opts abc">${v.o.map((t,i)=>`<button data-a='{"i":${i}}'${s||v.my>=0||!g.inA?' disabled':''} class="${s&&i===v.a?'rt':i===v.my?(s?'wr':'me2'):''}">${esc(t)}</button>`).join('')}</div>`;
   return[q,s?o+v.res.map((r,i)=>line1(r,r.i<0?'ما جاوب':esc(v.o[r.i]),!i&&r.pt)).join(''):o,!s&&v.my>=0?'<p class="soft" style="margin-top:12px">وصل جوابك، ننتظر الباقين.</p>':'']},
@@ -436,19 +440,19 @@ function draw(){PICS=[];
   // حركة الدخول مرة وحدة لكل مرحلة، مو مع كل تحديث
   const ak=pk+scr;$('m').classList.toggle('an',ak!==last.an);
   // لو تغيرت الشاشة وهو يكتب، يبقى اللي كتبه (مثل دليل جديد بخمس أدلة)
-  const t0=$('t'),tv=t0&&play&&ak===last.an?[t0.value,t0.selectionStart]:null;
+  const t0=$('t'),tv=t0&&play&&(ak===last.an||g.id==='code'&&t0.value.trim()!==g.v.h?.w)?[t0.value,t0.selectionStart,document.activeElement===t0]:null;
   if(put('m',m)){studioDraw();last.an=ak;if(clean){clean();clean=null}
     const cv=$('cv');if(cv){ink(cv,K);if(cv.classList.contains('dr')){clean=pencil(cv);tools()}}
     document.querySelectorAll('[data-h]').forEach(x=>{x.value=(g.v.my||[])[x.dataset.h]||''});
     const mi=$('mini');if(mi)clean=mini(mi,g.v.type,g.v.seed,v=>room.act({v}));
     document.querySelectorAll('[data-ink]').forEach(x=>INK.pic(x,PICS[x.dataset.ink]));
     document.querySelectorAll('[data-gal]').forEach(x=>INK.pic(x,GAL[x.dataset.gal].k));
-    const t=$('t');if(t&&play){if(refill&&t.value==='')t.value=refill;if(tv&&tv[0]&&!t.value)t.value=tv[0];t.focus({preventScroll:true});if(tv&&tv[0]&&t.value===tv[0])t.setSelectionRange(tv[1],tv[1])}refill=''}
+    const t=$('t');if(t&&t.form&&play||t&&tv){if(refill&&t.value==='')t.value=refill;if(tv&&tv[0]&&!t.value)t.value=tv[0];if(t.form||tv&&tv[2])t.focus({preventScroll:true});if(tv&&tv[0]&&t.value===tv[0])t.setSelectionRange(tv[1],tv[1])}refill=''}
   put('b',b);put('f',foot());put('bar',bar());if(put('sheet',panel()))studioDraw();
   const gf=$('gf');if(gf)gf.hidden=!!g.v.iHit}
 function tools(){document.querySelectorAll('[data-col]').forEach(b=>b.setAttribute('aria-pressed',pen.t>=0&&+b.dataset.col===pen.c));document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.tool===pen.t));const sl=$('sld');if(sl){sl.setAttribute('aria-pressed',!!pen.f);sl.hidden=!(pen.t>1&&pen.t<7)};document.querySelectorAll('[data-wid]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.wid===pen.w))}
 function onView(v){V=v;ALL=v.pl;v.pl=v.pl.filter(p=>!p.out);const g=v.g;if(v.ph==='game'){endAt=Date.now()+g.left;const k=g.id+g.r+g.ph;
-    if(k!==pk){pk=k;seq=[];typed='';fbad='';cnN=2;sel=[];rb=null;bidN=3;if(g.id==='tel')K=[];if(g.id==='fake')K=g.v.st.map(s=>({...s,p:[...s.p]}));if(sheet&&(g.ph==='show'||sheet==='me'))sheet='';merge=null;scrollTo(0,0);snd(g.ph==='show'?520:g.ph==='go'?990:740,.1);
+    if(k!==pk){pk=k;if(g.ph==='h1')mkd.clear();seq=[];typed='';fbad='';cnN=2;sel=[];rb=null;bidN=3;if(g.id==='tel')K=[];if(g.id==='fake')K=g.v.st.map(s=>({...s,p:[...s.p]}));if(sheet&&(g.ph==='show'||sheet==='me'))sheet='';merge=null;scrollTo(0,0);snd(g.ph==='show'?520:g.ph==='go'?990:740,.1);
       if(g.id==='draw'){if(g.ph==='pick'){K=[];if(g.r===1)GAL={}}if(g.ph==='show')GAL[g.r]={k:K.filter(Boolean).map(s=>({...s,p:[...s.p]})),w:g.v.w,x:g.v.dr}}}}
   else if(pk!==v.ph){pk=v.ph;scrollTo(0,0)}
   // شد الحبل: الضغطة المزدوجة ما تجاوب السؤال اللي بعده
@@ -498,6 +502,7 @@ const act={
   ed(){refill=(V.g.v.my&&typeof V.g.v.my!=='object'&&V.g.v.my!==true?String(V.g.v.my):'');room.act({ed:1})},auto(b){room.ctl('auto',+b.dataset.i)},more(){room.ctl('more')},talk(b){room.ctl('talk',+b.dataset.i)},wvs(b){const r=$('rg');r.value=+r.value+ +b.dataset.i;r.dispatchEvent(new Event('input',{bubbles:true}))},
   teld(){telSend()},fk(){fkSend()},wv(){room.act({v:+$('rg').value})},bd(b){bidN=Math.max(1,Math.min(V.g.v.mx,bidN+ +b.dataset.i));$('bn').textContent=bidN},bs(){room.act({n:bidN})},seq(b){const i=+b.dataset.i,k=seq.indexOf(i);k>=0?seq.splice(k,1):seq.push(i);draw()},seqs(){room.act({o:[...seq]})},cat(b){room.ctl('cat',b.dataset.i)},nx(){room.act({nx:1})},
   fkey(b){fbad='';if(typed.length<5){typed+=b.dataset.i;draw()}},fdel(){fbad='';typed=typed.slice(0,-1);draw()},fgo(){if(typed.length!==5)return;const t=typed;if(V.g.v.t.some(o=>o[0]===t))fbad='جربتها قبل';else if(t!==V.g.v.w&&window.WORDS5&&!WORDS5.has(t))fbad='«'+t+'» مو كلمة معروفة. ما انحسبت عليك محاولة.';else{fbad='';typed='';return room.act({t})}draw()},
+  mk(b){const i=+b.dataset.i;mkd.has(i)?mkd.delete(i):mkd.add(i);draw()},
   cn(b){cnN=Math.max(1,Math.min(7,cnN+ +b.dataset.i));$('cn').textContent=cnN},
   fsel(b){const i=+b.dataset.i,k=sel.indexOf(i);if(k>=0)sel.splice(k,1);else if(sel.length<4)sel.push(i);draw()},fsend(){if(sel.length===4)room.act({s:[...sel]})},
   dc(b){if(!rb)return;const v=V.g.v;rb.c=Math.max(v.b?v.b.c:1,Math.min(v.mx,rb.c+ +b.dataset.i));draw()},df(b){if(rb){rb.f=+b.dataset.i;draw()}},dgo(){if(rb){const o={...rb};rb=null;room.act(o)}},

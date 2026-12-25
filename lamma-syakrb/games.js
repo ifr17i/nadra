@@ -383,10 +383,10 @@ code:{name:'كلمة السر',min:4,one:1,desc:'فريقين ولكل فريق 
     if(x.k!==d.t||d.hn.g>d.hn.n)this.pass(g)},
   act(g,p,a){const d=g.d;
     if(g.ph[0]==='h'&&p===d.cap[d.t]){const t=clean(a.t,20),z=nz(t);if(!z||!Number.isInteger(a.n)||a.n<1||a.n>7)return;d.bad='';if(t.includes(' ')){d.bad='كلمة وحدة بس';return}if(d.b.some(x=>!x.o&&(same(t,x.w)||nz(x.w).includes(z)&&z.length>2||z.includes(nz(x.w))))){d.bad='هالكلمة موجودة باللوحة، غيّرها';return}
-      d.hn={w:t,n:a.n,g:0};d.v={};E.phase('g'+d.n,100)}
+      d.hn={w:t,n:a.n,g:0};(d.hs=d.hs||[]).push([d.t,t,a.n]);d.v={};E.phase('g'+d.n,100)}
     else if(g.ph[0]==='g'&&d.T[p]===d.t&&p!==d.cap[d.t]&&Number.isInteger(a.i)&&a.i>=-1&&a.i<20&&!(a.i>=0&&d.b[a.i].o)){if(a.i<0&&!d.hn.g)return;if(d.v[p]===a.i)delete d.v[p];else d.v[p]=a.i;this.chk(g)}},
   gone(g,p){const d=g.d,t=d.T[p];delete d.v[p];const L=this.tm(g,t);if(L.length<2)return this.fin(g,1-t,'q');if(d.cap[t]===p){d.cap[t]=L[0];delete d.v[L[0]]}this.chk(g)},
-  view(g,p){const d=g.d,s=g.ph==='show',t=g.A.includes(p)?d.T[p]:-1,cap=t>=0&&d.cap[t]===p;return{b:d.b.map((x,i)=>({w:x.w,k:x.o||cap||s?x.k:-1,o:x.o,v:t===d.t?Object.keys(d.v).filter(q=>d.v[q]===i).map(E.pub):[]})),t,cap,on:d.t,caps:d.cap.map(E.pub),tm:[0,1].map(x=>this.tm(g,x).map(E.pub)),lf:[this.left(g,0),this.left(g,1)],h:d.hn,bad:cap&&t===d.t?d.bad||'':'',ps:t===d.t?Object.keys(d.v).filter(q=>d.v[q]===-1).map(E.pub):[],my:p in d.v?d.v[p]:-2,
+  view(g,p){const d=g.d,s=g.ph==='show',t=g.A.includes(p)?d.T[p]:-1,cap=t>=0&&d.cap[t]===p;return{b:d.b.map((x,i)=>({w:x.w,k:x.o||cap||s?x.k:-1,o:x.o,v:t===d.t?Object.keys(d.v).filter(q=>d.v[q]===i).map(E.pub):[]})),t,cap,on:d.t,caps:d.cap.map(E.pub),tm:[0,1].map(x=>this.tm(g,x).map(E.pub)),lf:[this.left(g,0),this.left(g,1)],h:d.hn,hs:(d.hs||[]).slice(0,d.hn&&!s?-1:undefined).slice(-6),bad:cap&&t===d.t?d.bad||'':'',ps:t===d.t?Object.keys(d.v).filter(q=>d.v[q]===-1).map(E.pub):[],my:p in d.v?d.v[p]:-2,
     ...(s?{win:d.win,why:d.why,res:g.A.map(q=>({x:E.pub(q),t:d.T[q],pt:d.pt[q]||0})).sort((a,b)=>b.pt-a.pt)}:{})}}},
 
 mine:{name:'مين كتبها؟',min:3,desc:'سؤال عنك أنت. كل واحد يكتب جوابه بالسر، وبعدها تطلع الأجوبة بدون أسماء وتخمنون مين كتب كل واحد.',
