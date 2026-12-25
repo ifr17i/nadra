@@ -20,7 +20,7 @@ function host(cb){ // cb: H, onView, onStroke, onStrokes, onNet, saved
   const rest=()=>{const a=H.auto&&!GM[g.id].one;g.dur=a?15:0;g.end=a?Date.now()+15e3:0};
   const raw=(c,m)=>{if(c.open)try{parts(m).forEach(p=>c.send(p))}catch(e){}};
   const E={
-    phase(ph,sec,wait){if(sec&&g.id!=='flash')sec=Math.round(sec*(H.pace||1));g.ph=ph;g.end=sec?Date.now()+sec*1000:0;g.dur=sec||0;g.wait=wait?[...wait]:null;g.ok=[];if(ph==='show')rest()},
+    phase(ph,sec,wait){if(sec&&g.id!=='flash')sec=Math.round(sec*(H.pace||1));g.ph=ph;g.end=sec?Date.now()+sec*1000:0;g.dur=sec||0;g.wait=wait?[...wait]:null;g.ok=[];g.hold=null;if(ph==='show')rest()},
     done(p){if(!g.ok.includes(p))g.ok.push(p)},
     award(p,n){if(H.pl[p])H.pl[p].gs+=n},
     pub,pid:x=>Object.keys(H.pl).find(p=>H.pl[p].x===x),isHost:p=>p===me,
@@ -40,11 +40,14 @@ function host(cb){ // cb: H, onView, onStroke, onStrokes, onNet, saved
   const view=p=>({room:H.room,ph:H.ph,me:pub(p),host:p===me,hx:pub(me),n:H.n,pace:H.pace||1,auto:H.auto?1:0,cat:H.cat||'',want:Object.keys(H.want).filter(online).map(q=>[pub(q),H.want[q]]),pick:H.pick,done:H.done||[],cnt:H.cnt||0,ban:p===me?Object.keys(H.ban).length:0,
     pl:Object.keys(H.pl).map(q=>({x:H.pl[q].x,n:H.pl[q].n,f:H.pl[q].f,gs:H.pl[q].gs,win:H.pl[q].win||0,on:online(q),out:H.pl[q].out?1:0,ok:!!(g&&g.ok&&g.ok.includes(q))})),
     titles:H.ph==='over'?Object.keys(H.titles).filter(q=>H.pl[q]).map(q=>({x:pub(q),t:H.titles[q].slice(-3)})):[],
-    g:g?{id:g.id,r:g.r,R:g.R,ph:g.ph,dur:g.dur,left:g.end?Math.max(0,g.end-Date.now()):0,inA:g.A.includes(p),wait:!!g.wait,n:g.wait?g.wait.filter(online).length:0,k:g.wait?g.ok.filter(online).length:0,v:GM[g.id].view(g,p)}:null});
+    g:g?{id:g.id,r:g.r,R:g.R,ph:g.ph,dur:g.dur,left:g.end?Math.max(0,g.end-Date.now()):0,inA:g.A.includes(p),off:g.hold?stuck().map(pub):[],wait:!!g.wait,n:g.wait?g.wait.filter(online).length:0,k:g.wait?g.ok.filter(online).length:0,v:GM[g.id].view(g,p)}:null});
   // نهاية اللعبة: نسجل اللعبة والفايز فيها
   const over=()=>{if(H.ph==='over')return;H.ph='over';H.done=[...(H.done||[]).filter(k=>k!==g.id),g.id];const m=Math.max(0,...Object.values(H.pl).filter(p=>!p.out).map(p=>p.gs));if(m>0)for(const p in H.pl)if(!H.pl[p].out&&H.pl[p].gs===m)H.pl[p].win=(H.pl[p].win||0)+1;H.cnt=(H.cnt||0)+1};
   let closed=false;
-  function cast(){if(closed)return;H.g=g;LS.set('sahra-host',JSON.stringify({at:Date.now(),H}));
+  // إذا انقطع اللي عليه الدور لحاله ننتظره 15 ثانية بس، ولو رجع يكمل وقته
+  const stuck=()=>{if(!g||H.ph!=='game'||g.ph==='show'||!g.end)return[];const w=g.wait?g.wait.filter(p=>!g.ok.includes(p)):g.id==='draw'?[g.d.dr]:g.id==='code'&&g.ph[0]==='h'?[g.d.cap[g.d.t]]:[];return w.length&&w.every(p=>!online(p))?w.filter(p=>H.pl[p]):[]};
+  function hold(){if(!g)return;if(stuck().length){if(!g.hold&&g.end-Date.now()>15e3){g.hold=[g.end,g.dur];g.end=Date.now()+15e3;g.dur=15}}else if(g.hold){g.end=Math.max(g.end,g.hold[0]);g.dur=g.hold[1];g.hold=null}}
+  function cast(){if(closed)return;hold();H.g=g;LS.set('sahra-host',JSON.stringify({at:Date.now(),H}));
     for(const[c,x]of conns)if(x.p)raw(c,{t:'st',s:view(x.p)});cb.onView(view(me))}
   // إذا الكل خلص ننتقل بدون ما ننتظر الوقت
   function settle(){let n=0;while(g&&H.ph==='game'&&g.wait&&n++<5){const w=g.wait.filter(online);if(!w.length||!w.every(p=>g.ok.includes(p)))break;GM[g.id].timeout(g)}}

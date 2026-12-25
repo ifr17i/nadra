@@ -394,6 +394,7 @@ over(){const t=[...V.pl].sort((a,b)=>b.gs-a.gs),top=[t[1],t[0],t[2]],H=[70,110,4
 };
 function foot(){if(!V||V.ph==='lobby')return'';if(V.ph==='over')return V.host?'':'<p style="margin-top:16px" class="soft">الهوست يختار: نعيدها أو نغيّر اللعبة.</p>';
   const g=V.g;let h='';
+  if(g.off&&g.off.length)h+=`<div class="msg" style="margin-top:14px">انقطع ${names(g.off)}. ننتظره 15 ثانية ونكمل.</div>`;
   if(!g.inA)h+='<div class="msg">دخلت والجولة شغالة، بتلعب من الجولة الجاية.</div>';
   if(V.host&&g.ph==='talk')h+=`<h3>مؤقت النقاش</h3>${seg('talk',[[0,'بدون'],[60,'دقيقة'],[120,'دقيقتين'],[180,'3 دقايق']],g.dur)}<p class="soft" style="margin-top:8px">إذا خلص الوقت يفتح التصويت لحاله.</p>`;
   if(g.wait)h+=`<div class="ppl" style="margin-top:20px">${V.pl.filter(p=>p.on).map(p=>pp(p,p.ok?'<i>✓</i>':'')).join('')}</div>`;
