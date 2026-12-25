@@ -130,7 +130,7 @@ export function make(cv) {
     view(pos, at, up, k) { const m = new T.Matrix4().lookAt(pos, at, up), q = new T.Quaternion().setFromRotationMatrix(m); if (k >= 1) { cam.position.copy(pos); cam.quaternion.copy(q); } else { cam.position.lerp(pos, k); cam.quaternion.slerp(q, k); } },
     V
   };
-  const crew = people(scene, cam, () => cue, L, W, () => api.dirty?.()); Object.assign(api, { person: crew.person, shooter: crew.shooter, ready4: crew.ready, people: crew.step, tags: crew.tags, leave: crew.leave, men: crew.men });
+  const crew = people(scene, cam, () => cue, L, W, () => api.dirty?.(), () => balls.get(0)?.position || cam.position); Object.assign(api, { person: crew.person, shooter: crew.shooter, ready4: crew.ready, people: crew.step, tags: crew.tags, leave: crew.leave, men: crew.men });
   return api;
 }
 export { ar, BALL, hex };
