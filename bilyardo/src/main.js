@@ -282,7 +282,7 @@ let afK = '', afV = null; const after = (c, o, h) => { const v = vel(aim.p > 0.0
 let goYaw = null, nearT = 0; const turnTo = dt => {
   if (goYaw !== null) { const d = Math.atan2(Math.sin(goYaw - yaw), Math.cos(goYaw - yaw)); if (Math.abs(d) < 0.004) { yaw = goYaw; goYaw = null; if (M?.mode === 'net') for (const id of spots.keys()) stay(id); else if (M) crowd(); } else yaw += Math.sign(d) * Math.min(Math.abs(d) * 3.2 + 0.05, 2.4) * dt; dirty(); return; }
   const on = M && !mine() && !top && !away && scr !== 'pause' && ((ph === 'think' && hunt) || ph === 'aim'); if (!on) { nearT = 0; return; }
-  const c = cueBall(), a = hunt ? hunt.ang : aim.ang, x = c.x - Math.cos(a) * 1.3, z = c.z - Math.sin(a) * 1.3;
+  const st = G.men.get(manId(turnIx()))?.st; if (!st) return; const { x, z } = st; // مكان وقفته الفعلي
   if (wk.on) { const p = G.men.get(manId(turnIx())); if (!p) return; const ox = wk.x - p.x, oz = wk.z - p.z; if (Math.hypot(ox, oz) < 0.85) { const t = wk.x * p.z - wk.z * p.x; walkBy((t > 0 ? -1 : 1) * Math.min(dt, 0.05) * 0.8); dirty(); } return; }
   nearT = x * Math.cos(yaw) + z * Math.sin(yaw) < (innerWidth < innerHeight ? -0.1 : -0.06) ? nearT + dt : 0; if (nearT > 0.35) { nearT = 0; goYaw = Math.atan2(Math.sin(yaw + Math.PI), Math.cos(yaw + Math.PI)); } };
 let last = 0, slow = 0, tk = 0, drawn = 0, avg = 0.016, touched = 0; for (const t of ['pointerdown', 'keydown', 'resize']) addEventListener(t, () => { touched = performance.now(); }, true);
