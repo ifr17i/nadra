@@ -286,7 +286,7 @@ five:{name:'خمس حروف',min:2,desc:'كلمة سرية من خمس حروف�
   round(g){g.d={w:E.take('five',1)[0],t:{},ok:[],pt:{}};E.phase('write',150,g.A)},
   timeout(g){if(g.ph!=='write')return;const d=g.d;d.ok.forEach((p,i)=>{d.pt[p]=this.PT[d.t[p].length-1]+(i?0:20);E.award(p,d.pt[p])});E.phase('show')},
   act(g,p,a){const d=g.d;if(g.ph!=='write'||g.ok.includes(p))return;const t=clean(a.t,8).replace(/[أإآ]/g,'ا');if(!/^[ابتثجحخدذرزسشصضطظعغفقكلمنهويةى]{5}$/.test(t))return;
-    if(t!==d.w&&!window.WORDS5.has(t))return;const l=d.t[p]=d.t[p]||[];if(l.includes(t))return;l.push(t);if(t===d.w){d.ok.push(p);E.done(p)}else if(l.length>=6)E.done(p)},
+    if(t!==d.w&&window.WORDS5&&!window.WORDS5.has(t))return;const l=d.t[p]=d.t[p]||[];if(l.includes(t))return;l.push(t);if(t===d.w){d.ok.push(p);E.done(p)}else if(l.length>=6)E.done(p)},
   view(g,p){const d=g.d,s=g.ph==='show',m=q=>(d.t[q]||[]).map(t=>this.mark(d.w,t));return{t:(d.t[p]||[]).map((t,i)=>[t,m(p)[i]]),win:d.ok.includes(p),end:g.ok.includes(p),
     al:g.A.filter(q=>q!==p||s).map(q=>({x:E.pub(q),n:(d.t[q]||[]).length,ok:d.ok.includes(q),pt:d.pt[q]||0,...(s?{m:m(q)}:{})})).sort((a,b)=>b.pt-a.pt),w:s||g.ok.includes(p)?d.w:''}}},
 
