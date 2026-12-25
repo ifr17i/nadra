@@ -288,7 +288,7 @@ five:{name:'خمس حروف',min:2,desc:'كلمة سرية من خمس حروف�
   act(g,p,a){const d=g.d;if(g.ph!=='write'||g.ok.includes(p))return;const t=clean(a.t,8).replace(/[أإآ]/g,'ا');if(!/^[ابتثجحخدذرزسشصضطظعغفقكلمنهويةى]{5}$/.test(t))return;
     if(t!==d.w&&window.WORDS5&&!window.WORDS5.has(t))return;const l=d.t[p]=d.t[p]||[];if(l.includes(t))return;l.push(t);if(t===d.w){d.ok.push(p);E.done(p)}else if(l.length>=6)E.done(p)},
   view(g,p){const d=g.d,s=g.ph==='show',m=q=>(d.t[q]||[]).map(t=>this.mark(d.w,t));return{t:(d.t[p]||[]).map((t,i)=>[t,m(p)[i]]),win:d.ok.includes(p),end:g.ok.includes(p),
-    al:g.A.filter(q=>q!==p||s).map(q=>({x:E.pub(q),n:(d.t[q]||[]).length,ok:d.ok.includes(q),pt:d.pt[q]||0,...(s?{m:m(q)}:{})})).sort((a,b)=>b.pt-a.pt),w:s||g.ok.includes(p)?d.w:''}}},
+    al:g.A.filter(q=>q!==p||s).map(q=>({x:E.pub(q),n:(d.t[q]||[]).length,ok:d.ok.includes(q),pt:d.pt[q]||0,...(s||g.ok.includes(p)?{m:m(q)}:{})})).sort((a,b)=>b.pt-a.pt),w:s||g.ok.includes(p)?d.w:''}}},
 
 four:{name:'أربع مجموعات',min:2,desc:'ستة عشر كلمة ملخبطة، وراها أربع مجموعات. طلّع كل أربع كلمات تجمعها فكرة وحدة، وانتبه من الغلط.',
   round(g){const b=E.take('four',1)[0];g.d={b:shuffle(b),o:shuffle(b.flatMap(x=>x[1])),f:{},m:{},last:{},fin:[],pt:{}};E.phase('write',150,g.A)},
