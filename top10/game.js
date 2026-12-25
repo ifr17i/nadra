@@ -42,7 +42,7 @@ const unmarkU=t=>{delete U[t];saveU()};
 const COL=['var(--t0)','var(--t1)','var(--t2)','var(--t3)'];
 
 const def=()=>({v:'home',teams:[{n:'الفريق الأحمر',s:0},{n:'الفريق الأزرق',s:0}],cfg:{mode:'turn',rounds:5,t:0,sp:60,mx:3},ri:0,cat:null,li:null,got:{},used:[],cur:0,x:[],out:[],msg:null,note:'',end:0,done:[],cc:{},played:[]});
-let S=def(),hist=[],tmr;
+let S=def(),hist=[],tmr,keep='';const G=Kit.gate();
 const CAT=()=>CATS.find(c=>c.id===S.cat)||CATS[0];
 const L=()=>CAT().lists[S.li]||CAT().lists[0];
 const N=()=>L().slots.length;
@@ -86,10 +86,10 @@ function endRound(){S.v='round';S.end=0}
 function fill(name){const l=L();for(let r=0;r<l.slots.length;r++){if(S.got[r])continue;if(l.slots[r].some(o=>o.n===name)){S.got[r]={n:name,t:S.cur,k:Object.keys(S.got).length};S.used.push(name);S.teams[S.cur].s+=pts(r);return r}}return -1}
 function answer(v){
   const name=find(v,L());
-  if(name==='multi'){S.msg={k:'info',t:'فيه أكثر من جواب قريب، اكتب الاسم كامل'};draw();return}
+  if(name==='multi'){S.msg={k:'info',t:'فيه أكثر من جواب قريب، اكتب الاسم كامل'};keep=v;draw();return}
   // مركز مكرر: زميله انقال، فالمركز مقفول. تنبيه بدون خطأ، والدور باقي
   if(name&&!S.used.includes(name)){const at=L().slots.map((sl,i)=>sl.some(o=>o.n===name)?i:-1).filter(i=>i>=0);
-    if(at.length&&at.every(i=>S.got[i])){const i=at[0];S.msg={k:'info',t:`${name} مكرر بنفس المركز ${i+1} مع ${S.got[i].n}، والمركز انأخذ. غيّر جوابك، ما انحسب عليك خطأ`};draw();return}}
+    if(at.length&&at.every(i=>S.got[i])){const i=at[0];S.msg={k:'info',t:`${name} مكرر بنفس المركز ${i+1} مع ${S.got[i].n}، والمركز انأخذ. غيّر جوابك، ما انحسب عليك خطأ`};keep=v;draw();return}}
   push();
   const inTop=name&&L().slots.some(sl=>sl.some(o=>o.n===name));
   if(inTop&&!S.used.includes(name)){const r=fill(name);S.msg={k:'ok',t:L().all?`${name} صح! +${pts(r)}`:`${name}: المركز ${r+1}، +${pts(r)}`};
@@ -168,9 +168,9 @@ const V={
 };
 function scores(){$('sc').innerHTML=['home','setup'].includes(S.v)?'':S.teams.map((t,i)=>`<div class="chip${S.v==='play'&&i===S.cur?' on':''}${S.v==='play'&&S.out[i]?' out':''}" style="background:${COL[i]}"><span>${esc(t.n)}</span><b>${t.s}</b></div>`).join('')}
 function draw(){
-  clearInterval(tmr);$('app').innerHTML=V[S.v]();scores();
+  clearInterval(tmr);G.at(S.v+S.ri);$('app').innerHTML=V[S.v]();scores();
   if(S.v!=='play')return;
-  const a=$('ans');a&&a.focus({preventScroll:true});
+  const a=$('ans');if(a){a.value=keep;keep='';a.focus({preventScroll:true})}
   const sp=S.cfg.mode==='speed',dur=(sp?S.cfg.sp:S.cfg.t)*1000;if(!dur)return;
   if(!S.end)S.end=Date.now()+dur;
   const tb=$('tb'),tl=$('tl');
@@ -178,7 +178,7 @@ function draw(){
     if(left<=0){clearInterval(tmr);push();if(sp){endRound();draw()}else wrong('خلص الوقت')}};
   tick();tmr=setInterval(tick,100);
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;acts[b.dataset.act](b);draw()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!['home','setup'].includes(S.v)&&G.hit())return;acts[b.dataset.act](b);draw()});
 document.addEventListener('submit',e=>{e.preventDefault();const v=$('ans').value.trim();if(v)answer(v)});
 document.addEventListener('input',e=>{const i=e.target.dataset.team;if(i!=null)S.teams[+i].n=e.target.value});
 const boot=d=>{if(d&&d.v&&d.teams&&V[d.v])S=d;draw()};
