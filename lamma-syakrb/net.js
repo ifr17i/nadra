@@ -20,7 +20,7 @@ function host(cb){ // cb: H, onView, onStroke, onStrokes, onNet, saved
   const rest=()=>{const a=H.auto&&!GM[g.id].one;g.dur=a?15:0;g.end=a?Date.now()+15e3:0};
   const raw=(c,m)=>{if(c.open)try{parts(m).forEach(p=>c.send(p))}catch(e){}};
   const E={
-    phase(ph,sec,wait){if(sec&&g.id!=='flash')sec=Math.round(sec*(H.pace||1));g.ph=ph;g.end=sec?Date.now()+sec*1000:0;g.dur=sec||0;g.wait=wait?[...wait]:null;g.ok=[];g.hold=null;if(ph==='show')rest()},
+    phase(ph,sec,wait){if(sec&&g.id!=='flash'&&g.id!=='code')sec=Math.round(sec*(H.pace||1));g.ph=ph;g.end=sec?Date.now()+sec*1000:0;g.dur=sec||0;g.wait=wait?[...wait]:null;g.ok=[];g.hold=null;if(ph==='show')rest()},
     done(p){if(!g.ok.includes(p))g.ok.push(p)},
     award(p,n){if(H.pl[p])H.pl[p].gs+=n},
     pub,pid:x=>Object.keys(H.pl).find(p=>H.pl[p].x===x),isHost:p=>p===me,
@@ -28,7 +28,7 @@ function host(cb){ // cb: H, onView, onStroke, onStrokes, onNet, saved
     title(p,t){(H.titles[p]=H.titles[p]||[]).push(t)},
     strokes(s){SK=s},
     // يسحب عناصر ما طلعت قبل على هالجوال، وإذا خلصت يبدأ من أول
-    cat:()=>H.cat||'',
+    cat:()=>H.cat||'',ct:i=>(H.ct||[90,90])[i], // كلمة السر: وقت التلميح ووقت التخمين
     take(k,n,f){const all=window.D[k],id='sahra-used-'+k,ix=all.map((_,i)=>i).filter(i=>!f||f(all[i]));let u=[];try{u=JSON.parse(LS.get(id))||[]}catch(e){}
       const wd={draw:x=>x,fake:x=>x[1],hint:x=>x}[k];let ws=[];if(wd)try{ws=JSON.parse(LS.get('sahra-words'))||[]}catch(e){}
       let free=ix.filter(i=>!u.includes(i));if(free.length<n){u=u.filter(i=>!ix.includes(i));free=ix}
@@ -37,7 +37,7 @@ function host(cb){ // cb: H, onView, onStroke, onStrokes, onNet, saved
       const pick=window.GT.shuffle(free).slice(0,n);if(wd)LS.set('sahra-words',JSON.stringify(ws.concat(pick.map(i=>wd(all[i]))).slice(-600)));LS.set(id,JSON.stringify(u.concat(pick)));return pick.map(i=>all[i])}
   };
   const GM=window.GAMES(E);
-  const view=p=>({room:H.room,ph:H.ph,me:pub(p),host:p===me,hx:pub(me),n:H.n,pace:H.pace||1,auto:H.auto?1:0,cat:H.cat||'',want:Object.keys(H.want).filter(online).map(q=>[pub(q),H.want[q]]),pick:H.pick,done:H.done||[],cnt:H.cnt||0,ban:p===me?Object.keys(H.ban).length:0,
+  const view=p=>({room:H.room,ph:H.ph,me:pub(p),host:p===me,hx:pub(me),n:H.n,pace:H.pace||1,auto:H.auto?1:0,cat:H.cat||'',ct:H.ct||[90,90],want:Object.keys(H.want).filter(online).map(q=>[pub(q),H.want[q]]),pick:H.pick,done:H.done||[],cnt:H.cnt||0,ban:p===me?Object.keys(H.ban).length:0,
     pl:Object.keys(H.pl).map(q=>({x:H.pl[q].x,n:H.pl[q].n,f:H.pl[q].f,gs:H.pl[q].gs,win:H.pl[q].win||0,on:online(q),out:H.pl[q].out?1:0,ok:!!(g&&g.ok&&g.ok.includes(q))})),
     titles:H.ph==='over'?Object.keys(H.titles).filter(q=>H.pl[q]).map(q=>({x:pub(q),t:H.titles[q].slice(-3)})):[],
     g:g?{id:g.id,r:g.r,R:g.R,ph:g.ph,dur:g.dur,left:g.end?Math.max(0,g.end-Date.now()):0,inA:g.A.includes(p),off:g.hold?stuck().map(pub):[],wait:!!g.wait,n:g.wait?g.wait.filter(online).length:0,k:g.wait?g.ok.filter(online).length:0,v:GM[g.id].view(g,p)}:null});
@@ -114,6 +114,7 @@ function host(cb){ // cb: H, onView, onStroke, onStrokes, onNet, saved
       else if(k==='lobby'){H.ph='lobby';H.pick='';g=null;for(const p in H.pl)if(H.pl[p].out)delete H.pl[p];cast()}
       else if(k==='n'&&[3,5,8,10,15].includes(v)){H.n=v;cast()}
       else if(k==='cat'&&(v===''||window.RACE.cats.includes(v))){H.cat=v;cast()}
+      else if(k==='ct'&&Array.isArray(v)&&[0,1].includes(v[0])&&[45,60,90,120,180].includes(v[1])){H.ct=[...(H.ct||[90,90])];H.ct[v[0]]=v[1];cast()}
       else if(k==='pace'&&[.7,1,1.6].includes(v)){H.pace=v;cast()}
       else if(k==='auto'){H.auto=v?1:0;if(H.ph==='game'&&g.ph==='show')rest();cast()}
       else if(k==='more'&&H.ph==='game'&&g.end&&g.ph!=='show'&&g.id!=='flash'){g.end+=3e4;g.dur+=30;cast()}

@@ -389,6 +389,7 @@ const board=()=>[...V.pl].sort((a,b)=>b.gs-a.gs).map((p,i)=>`<div class="row${i=
 const card=(k,at,ex='',mark='')=>`<button class="gt" ${at}>${ART[k][1]}<b>${META[k].name}</b><span>${TAG[k]}</span>${ex||`<em>${META[k].min} إلى 16 لاعب</em>`}${mark}</button>`;
 const alone=()=>V.pl.filter(p=>p.on).length<2;
 const invite=()=>`<div class="inv">${qr()}<div><p style="margin:0" class="soft">يصورون الباركود، أو يكتبون الكود</p><div class="code">${esc(V.room)}</div>${V.ph==='lobby'&&!sheet&&alone()?'':`<button class="pri" data-l="share">${ICS.share}أرسل الدعوة</button>`}</div></div>`;
+const ctw=()=>['وقت الكابتن للتلميح','وقت الفريق للتخمين'].map((t,i)=>`<h3>${t}، بالثواني</h3>${seg('ct'+i,[45,60,90,120,180].map(n=>[n,n]),V.ct[i])}`).join('');
 const seg=(l,o,cur)=>`<div class="seg">${o.map(([v,t])=>`<button data-l="${l}" data-i="${v}" aria-pressed="${v===cur}">${t}</button>`).join('')}</div>`;
 // ألعاب يكفيها العدد الموجود وما لعبتوها الليلة
 const fit=()=>{const on=V.pl.filter(p=>p.on).length,a=ORDER.filter(k=>META[k].min<=on),b=a.filter(k=>!V.done.includes(k));return b.length?b:a};
@@ -414,7 +415,7 @@ lobby(){const on=V.pl.filter(p=>p.on).length,g=META[V.pick],who=`<h3>الموج�
     +who+`<button data-l="medit" style="margin-top:14px">غيّر شكلك</button><h2 style="margin-top:32px">${V.host?'اختار اللعبة':'الألعاب'}</h2>${V.host&&fit().length?'<button data-l="rnd" style="margin:0 0 14px">اختر لنا لعبة</button>':''}${tiles(k=>{const l=w(k),few=on<META[k].min;return card(k,`data-l="${V.host?'pick':'info'}" data-i="${k}"${V.host?'':` aria-pressed="${my===k}"`}`,l.length?`<em class="want">${faces(l)} ${my===k?'طلبتها':'يبونها'}</em>`:few?`<em class="need">تحتاج ${META[k].min} لاعبين</em>`:'',V.done.includes(k)?'<u>لعبتوها</u>':'')})}`}
   return(V.host?'<button data-l="gallery" style="margin-bottom:14px">كل الألعاب</button>':'')
   +`<div class="hero">${ART[V.pick][1]}</div><h1>${g.name}</h1><p style="font-size:17px">${g.desc}</p>${STP(V.pick)}`
-  +(V.host?`${g.one?'<div class="msg">لعبة وحدة كاملة بدون جولات. كل ما زدتوا صارت أحلى.</div>':`<h3>كم جولة؟</h3>${seg('n',[3,5,8,10,15].map(n=>[n,n]),V.n)}`}${V.pick==='race'?`<h3>الكاتيقوري</h3>${seg('cat',[['','خلطة'],...(window.RACE?.cats||[]).map(c=>[c,c])],V.cat)}`:''}<h3>وقت الجواب</h3>${seg('pace',[[.7,'سريع'],[1,'عادي'],[1.6,'مريح']],V.pace)}${g.one?'':`<h3>الانتقال للجولة الجاية</h3>${seg('auto',[[0,'أنا أضغط'],[1,'لحاله بعد 15 ثانية']],V.auto)}`}`
+  +(V.host?`${g.one?'<div class="msg">لعبة وحدة كاملة بدون جولات. كل ما زدتوا صارت أحلى.</div>':`<h3>كم جولة؟</h3>${seg('n',[3,5,8,10,15].map(n=>[n,n]),V.n)}`}${V.pick==='race'?`<h3>الكاتيقوري</h3>${seg('cat',[['','خلطة'],...(window.RACE?.cats||[]).map(c=>[c,c])],V.cat)}`:''}${V.pick==='code'?ctw():`<h3>وقت الجواب</h3>${seg('pace',[[.7,'سريع'],[1,'عادي'],[1.6,'مريح']],V.pace)}`}${g.one?'':`<h3>الانتقال للجولة الجاية</h3>${seg('auto',[[0,'أنا أضغط'],[1,'لحاله بعد 15 ثانية']],V.auto)}`}`
     :`<div class="msg">${nm(V.hx)} اختار هاللعبة، خلك جاهز.${g.one?'':` ${V.n} جولات.`}</div>`)+who},
 over(){const t=[...V.pl].sort((a,b)=>b.gs-a.gs),top=[t[1],t[0],t[2]],rk=p=>p.gs?t.filter(o=>o.gs>p.gs).length:2,H=[110,70,48],w=t.filter(p=>p.gs&&p.gs===t[0].gs);
   return`<h2>${w.length>1?'تعادل: '+names(w.map(p=>p.x)):w.length?'الفايز في '+META[V.g.id].name+': '+nm(w[0].x):'خلصت اللعبة'}</h2><div class="pod">${top.map(p=>p?`<div${rk(p)?'':' class="on"'}>${face(p.x)}${esc(p.n)}<i style="height:${H[rk(p)]}px">${p.gs}</i></div>`:'').join('')}</div>`
@@ -446,7 +447,7 @@ function panel(){if(V&&sheet==='me')return`<div class="veil"><section class="she
   if(!V||!V.host||!sheet)return'';const play=V.ph==='game',g=V.g,o=V.pl.filter(p=>p.x!==V.me);
   return`<div class="veil" data-l="x"><section class="sheet" role="dialog" aria-label="تحكم الهوست"><h2>تحكم الهوست <button data-l="x">إغلاق</button></h2>`
   +(play?`<h3>الجولة</h3><div class="stack">${g.ph!=='show'&&g.dur&&g.id!=='flash'?'<button data-l="more">زيد 30 ثانية</button>':''}${g.ph!=='show'?'<button data-l="reveal">إنهاء الجولة وكشفها<small>تنحسب الأجوبة اللي وصلت بس</small></button>':''}<button data-l="swap">نعيد الجولة بسؤال جديد<small>تنلغى نقاط هالجولة، وما تنقص من عدد الجولات</small></button></div>
-  ${META[g.id].one?'':`<h3>الانتقال بين الجولات</h3>${seg('auto',[[0,'أنا أضغط'],[1,'لحاله بعد 15 ثانية']],V.auto)}`}
+  ${g.id==='code'?ctw()+'<p class="soft">الوقت الجديد يبدأ من الدور الجاي.</p>':''}${META[g.id].one?'':`<h3>الانتقال بين الجولات</h3>${seg('auto',[[0,'أنا أضغط'],[1,'لحاله بعد 15 ثانية']],V.auto)}`}
   <h3>اللعبة</h3><div class="stack"><button class="bad" data-l="stop" data-sure>إنهاء اللعبة وإعلان الفايز</button><button class="bad" data-l="lobby" data-sure>إلغاء اللعبة والرجوع للاختيار</button></div>`:'')
   +`<h3>اللاعبين</h3>${o.length?o.map(p=>`<div class="row">${face(p.x)}<div>${esc(p.n)}<small>${p.on?'موجود':'مو متصل'}</small></div><button class="bad" data-l="kick" data-i="${p.x}" data-sure="أطرده؟" style="margin-inline-start:auto">طرد</button></div>`).join(''):'<p class="soft">ما دخل أحد للحين.</p>'}
   ${V.ban?`<button data-l="unban" style="margin-top:10px">اسمح للمطرودين يرجعون (${V.ban})</button>`:''}
@@ -526,7 +527,7 @@ const act={
   fopen(){fo=true;studioDraw()},tolist(){document.querySelector('.chips')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})},medit(){fo=true;sheet='me';draw()},mesave(){fo=false;saveName();sheet='';room.edit(LS.get('nadra-name')||'لاعب',my);draw()},
   gallery(){room.ctl('pick','')},rnd(){room.ctl('pick',GT.shuffle(fit())[0]);scrollTo(0,0)},go2(b){room.ctl('lobby');room.ctl('pick',b.dataset.i);scrollTo(0,0)},want(b){sheet='';room.want(b.dataset.i);draw()},info(b){sheet='i'+b.dataset.i;draw()},grp(b){grp=b.dataset.i;draw()},
   play(b){room.ctl('play',b.dataset.i)},next(){room.ctl('next')},skip(){room.ctl('skip')},stop(){sheet='';room.ctl('stop')},lobby(){sheet='';room.ctl('lobby')},pick(b){room.ctl('pick',b.dataset.i);scrollTo(0,0)},
-  n(b){LS.set('sahra-n',b.dataset.i);room.ctl('n',+b.dataset.i)},pace(b){room.ctl('pace',+b.dataset.i)},kick(b){room.ctl('kick',+b.dataset.i)},unban(){room.ctl('unban')},
+  n(b){LS.set('sahra-n',b.dataset.i);room.ctl('n',+b.dataset.i)},pace(b){room.ctl('pace',+b.dataset.i)},ct0(b){room.ctl('ct',[0,+b.dataset.i])},ct1(b){room.ctl('ct',[1,+b.dataset.i])},kick(b){room.ctl('kick',+b.dataset.i)},unban(){room.ctl('unban')},
   reveal(){sheet='';room.ctl('reveal')},swap(){sheet='';pk='';room.ctl('swap')},close(){sheet='';room.ctl('close')},leave(){room.leave()},ctl(){sheet='ctl';draw()},x(){sheet='';draw()},
   undo(){if(K.length){onStroke({o:'u'});if(V.g.id==='draw')room.stroke({o:'u'})}},clear(){onStroke({o:'c'});if(V.g.id==='draw')room.stroke({o:'c'})},
   solid(){pen.f=pen.f?0:1;tools()},
