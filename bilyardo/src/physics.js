@@ -41,6 +41,8 @@ export function strike(ang, v, a = 0, b = 0, el = 0) {
   return { vx: dx * v * ce, vz: dz * v * ce, wx: k * (r[1] * f[2] - r[2] * f[1]), wy: k * (r[2] * f[0] - r[0] * f[2]), wz: k * (r[0] * f[1] - r[1] * f[0]) };
 }
 
+// اسم الجدار: X+ وX- القصار، وZ+ وZ- الطوال. فك الجيب محسوب على جداره
+const wall = ([ax, az, bx]) => ax === bx ? (ax > 0 ? 'X+' : 'X-') : az > 0 ? 'Z+' : 'Z-';
 const FR = 8; // لكل كورة باللقطة: x y z + دوران رباعي + طاحت
 export { FR as STRIDE };
 
@@ -64,11 +66,11 @@ export function simulate(balls, shot, size, opt = {}) {
           let gone = null; for (const p of T.pockets) if ((o.x - p.x) ** 2 + (o.z - p.z) ** 2 < p.r * p.r) gone = p;
           if (!gone && (Math.abs(o.x) > L + 0.07 || Math.abs(o.z) > W + 0.09)) gone = T.pockets.reduce((x, y) => hyp(o.x - x.x, o.z - x.z) < hyp(o.x - y.x, o.z - y.z) ? x : y);
           if (gone) { o.out = 1; o.fall = 1e-6; o.px = gone.x; o.pz = gone.z; potted.push({ id: o.id, p: T.pockets.indexOf(gone), t }); ev.push({ t, k: 'pot', v: hyp(o.vx, o.vz) }); continue; }
-          for (const s of T.segs) { const v = rail(o, s); if (v > 0) { if (v > 0.03) ev.push({ t, k: 'rail', v }); rails.add(o.id); if (first) railAfter = true; } }
+          for (let i = 0; i < T.segs.length; i++) { const v = rail(o, T.segs[i]); if (v > 0) { if (v > 0.03) ev.push({ t, k: 'rail', v, id: o.id, w: wall(T.segs[i - i % 3 + 1]) }); rails.add(o.id); if (first) railAfter = true; } }
         }
       }
       for (let i = 0; i < n; i++) { const p = b[i]; if (p.out) continue; for (let j = i + 1; j < n; j++) { const q = b[j]; if (q.out || (!p.live && !q.live)) continue; const dx = q.x - p.x, dz = q.z - p.z, d2 = dx * dx + dz * dz; if (d2 >= 4 * R * R || d2 === 0) continue;
-        const v = hit(p, q, dx, dz, Math.sqrt(d2), dt, b); if (v > 0) { if (v > 0.02) ev.push({ t, k: 'ball', v }); if (!first && (p === cue || q === cue)) { first = p === cue ? q.id : p.id; firstT = t; const o = p === cue ? q : p; if (o.vx || o.vz) dir = Math.atan2(o.vz, o.vx); if (opt.stop) return { dir }; } } } }
+        const v = hit(p, q, dx, dz, Math.sqrt(d2), dt, b); if (v > 0) { if (v > 0.02) ev.push({ t, k: 'ball', v, a: p.id, b: q.id }); if (!first && (p === cue || q === cue)) { first = p === cue ? q.id : p.id; firstT = t; const o = p === cue ? q : p; if (o.vx || o.vz) dir = Math.atan2(o.vz, o.vx); if (opt.stop) return { dir }; } } } }
       for (const o of b) if (o.fall) { // تنزل بالجيب
         o.fall += dt; o.x += o.vx * dt; o.z += o.vz * dt; o.vx += ((o.px - o.x) * 60 - o.vx * 9) * dt; o.vz += ((o.pz - o.z) * 60 - o.vz * 9) * dt; o.y = -Math.min(0.17, 4.9 * o.fall * o.fall); spin(o, dt); if (o.fall > 0.3) { o.fall = 0; o.live = false; o.vx = o.vz = 0; } }
       t += dt;
@@ -151,11 +153,13 @@ export function ray(balls, x, z, ang, size) {
 // تنفع البيضا تنحط هنا؟
 export const free = (balls, x, z) => Math.abs(x) <= L - R - 1e-6 && Math.abs(z) <= W - R - 1e-6 && !balls.some(o => o.id && !o.out && (o.x - x) ** 2 + (o.z - z) ** 2 < 4.04 * R * R);
 
+// أعلى ميلان للعصا: ٨٠ درجة
+export const ELMAX = 80 / 57.3;
 // أقل ميلان للعصا عشان تعدي من فوق المطاط والخشب وأي كورة وراها، وما تدخل بشي
 export function lift(balls, c, ang, a = 0, b = 0) {
   const dx = -Math.cos(ang), dz = -Math.sin(ang), x = c.x - dz * -a * R, z = c.z + dx * -a * R, y0 = R + b * R; let e = 0.03; const thick = s => 0.0066 + 0.0057 * Math.min(1.45, s);
   const s1 = Math.min(dx > 0 ? (L - x) / dx : dx < 0 ? (-L - x) / dx : 9, dz > 0 ? (W - z) / dz : dz < 0 ? (-W - z) / dz : 9);
   for (const [d, h] of [[0, 0.0365], [0.011, 0.0435], [0.05, 0.0475]]) { const s = Math.max(0.012, s1 + d); if (s < 1.45) e = Math.max(e, Math.atan2(h + 0.002 + thick(s) - y0, s)); }
   for (const o of balls) { if (o.out || o.id === c.id) continue; const ox = o.x - x, oz = o.z - z, s = ox * dx + oz * dz, h = ox * dz - oz * dx; if (s <= 0 || s > 1.5) continue; const q2 = (R + thick(s) + 0.0015) ** 2 - h * h; if (q2 <= 0) continue; const d = hyp(s, y0 - R); e = Math.max(e, Math.atan2(R - y0, s) + Math.asin(Math.min(1, Math.sqrt(q2) / d))); }
-  return Math.min(1.05, e);
+  return Math.min(ELMAX, e);
 }
