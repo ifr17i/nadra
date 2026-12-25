@@ -198,7 +198,7 @@ nadra(v,g){const q=`<div class="paper q">${esc(v.q)}</div>`;
     +`<details class="all"><summary>كل الأجوبة الصحيحة (${v.all.length})</summary>${v.all.map(o=>`<div class="row${o.by.length?' hot':''}"><div>${esc(o.t)}<small>${TN[o.n]}</small></div><span class="n">${o.by.length?faces(o.by):o.n}</span></div>`).join('')}</details>`,'']},
 draw(v,g){
   if(g.ph==='pick')return['',v.mine?`<div class="paper"><h2>اختر وش ترسم</h2></div><div class="opts">${v.opts.map((w,i)=>`<button data-a='{"i":${i}}'>${esc(w)}</button>`).join('')}${v.re?'':`<button class="quiet" data-a='{"re":1}'>كلمات غيرها</button>`}</div>`:`<div class="paper mid">${face(v.dr)}<h2>${nm(v.dr)} يختار كلمة</h2><p>جهّز أصابعك للكتابة.</p></div>`,''];
-  if(g.ph==='show')return['',`<h2>الكلمة: ${esc(v.w)}</h2><canvas id="cv" width="1000" height="750" data-r="${g.r}s" style="margin-top:10px"></canvas><p style="margin-top:12px">${v.hit.length?'عرفها: '+names(v.hit):'ما أحد عرفها!'}</p>`,''];
+  if(g.ph==='show')return['',`<h2>الكلمة: ${esc(v.w)}</h2><canvas id="cv" width="1000" height="750" data-r="${g.r}s" style="margin-top:10px"></canvas>${v.hit.length?v.hit.map((x,i)=>line1({x,pt:[100,80,65,50,40][i]||30},i?'عرفها':'الأسرع',!i)).join('')+line1({x:v.dr,pt:25*v.hit.length},'الراسم، 25 عن كل واحد عرفها'):'<p style="margin-top:12px">ما أحد عرفها!</p>'}`,''];
   const a=v.mine?`<h2>ارسم: ${esc(v.w)}</h2>`:v.iHit?`<h2>صح! ${esc(v.w)}</h2>`:`<h2>${v.pat.map(w=>`<span class="pat">${w.map(c=>`<i>${esc(c)}</i>`).join('')}</span>`).join('')}<small style="font-size:16px;white-space:nowrap;display:inline-block">(${v.pat.map(w=>w.length).join(' + ')} حروف)</small></h2>`;
   const m=`<canvas id="cv" width="1000" height="750" data-r="${g.r}"${v.mine?' class="dr"':''} style="margin-top:8px"></canvas>`+(v.mine?TOOLS():g.inA?`<div id="gf" style="margin-top:10px">${form('وش هي؟','خمّن',30)}</div>`:'');
   const b=(v.near&&!v.iHit?`<p style="margin-top:8px"><b>«${esc(v.near)}» قريبة جدًا!</b></p>`:'')+`<div class="feed">${v.feed.slice().reverse().map(f=>`<div>${f.ok?`<b>${nm(f.x)} عرفها!</b>`:f.near?`${nm(f.x)} قريب…`:`<span class="soft">${nm(f.x)}: ${esc(f.t)}</span>`}</div>`).join('')}</div>`;
@@ -344,7 +344,7 @@ function pencil(cv){let cur=-1,buf=[],sh=null,pid=null;const fk=V.g.id==='fake',
     if(fk&&K.length>V.g.v.st.length){K.length=V.g.v.st.length;ink(cv,K)}cur=K.length;K.push(fk?{c:V.g.v.col,w:3,p:[]}:pen.t<0?{c:7,w:Math.min(2,pen.w+1),p:[]}:{c:pen.c,w:pen.w,p:[]});add(e)};
   cv.onpointermove=e=>{if(e.pointerId!==pid)return;
     if(sh){sh.p=INK.shape(pen.t,...sh.a,...at(e));INK.ctx(cv).putImageData(sh.im,0,0);if(sh.p)line(cv,{c:pen.c,w:pen.w,k:pen.t,f:pen.f,p:sh.p},0);return}
-    if(cur<0||!K[cur])return;(e.getCoalescedEvents?.()||[e]).forEach(add);if(buf.length>300)flush()};
+    if(cur<0||!K[cur])return;const ce=e.getCoalescedEvents?.();(ce&&ce.length?ce:[e]).forEach(add);if(buf.length>300)flush()};
   cv.onpointerup=cv.onpointercancel=e=>{if(e.pointerId!==pid)return;pid=null;
     if(sh){INK.ctx(cv).putImageData(sh.im,0,0);if(sh.p&&e.type==='pointerup')whole(INK.ok({c:pen.c,w:pen.w,k:pen.t,f:pen.f,p:sh.p}));sh=null;return}
     flush();cur=-1};
