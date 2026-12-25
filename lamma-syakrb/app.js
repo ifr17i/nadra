@@ -125,12 +125,12 @@ five(v,g){const s=g.ph==='show',row=(t,m)=>`<div>${[0,1,2,3,4].map(i=>`<i class=
   return['',g.inA?grid+(fbad?`<div class="msg no" style="margin:0 0 10px">${fbad}</div>`:'')+`<div class="kb">${[...'ضصثقفغعهخحجدشسيبلاتنمكطذرةوزظ'].map(c=>`<button data-l="fkey" data-i="${c}" class="${c in kc?'g'+kc[c]:''}">${c}</button>`).join('')}<button data-l="fdel" aria-label="امسح حرف">⌫</button></div><button class="wide pri" data-l="fgo"${typed.length<5?' disabled':''}>تأكيد</button>`:'<p>بتدخل معهم الجولة الجاية.</p>',al]},
 four(v,g){const s=g.ph==='show',grp=([i,t,w])=>`<div class="fg k${i}"><b>${esc(t)}</b><span>${w.map(esc).join('، ')}</span></div>`;
   if(s)return['',v.al.map((o,i)=>line1(o,`${o.n} من 4 مجموعات`+(o.i===0?'، الأسرع':''),!i&&o.pt)).join(''),`<h3>المجموعات</h3>${v.all.map(grp).join('')}`];
-  const al=v.al.length?`<div class="pills">${v.al.map(o=>`<span>${nm(o.x)}: ${o.n} من 4</span>`).join('')}</div>`:'';
+  const al=v.al.length?`<div class="pills">${v.al.map(o=>`<span>${nm(o.x)}: ${o.n} من 4${o.m?`<small>${o.m===1?'غلطة':o.m===2?'غلطتين':o.m+' غلطات'}</small>`:''}</span>`).join('')}</div>`:'';
   sel=sel.filter(i=>v.o.some(o=>o[0]===i));
   const top=v.f.map(grp).join('');
   if(v.end)return[top,`<div class="paper mid"><h2>${v.win?'كملت الأربع!':'خلصت غلطاتك'}</h2><p>ننتظر الباقين.</p></div>`,al];
   if(!g.inA)return['','<p>بتدخل معهم الجولة الجاية.</p>',al];
-  return[top,`<div class="g16w">${v.o.map(([i,w])=>`<button data-l="fsel" data-i="${i}" aria-pressed="${sel.includes(i)}">${esc(w)}</button>`).join('')}</div>${v.l===0||v.l===1?`<div class="msg ${v.l?'info':'no'}">${v.l?'ثلاث منها صح، وباقي وحدة':'مو مجموعة'}</div>`:''}<p class="soft">باقي لك ${4-v.m} ${4-v.m===1?'غلطة':'غلطات'}</p><button class="wide pri" data-l="fsend"${sel.length<4?' disabled':''}>تأكيد</button>`,al]},
+  return[`<p style="margin:0 0 10px">كل أربع كلمات تجمعها فكرة. ${sel.length?`<b>اخترت ${sel.length} من 4.</b>`:'اختر أربع واضغط تأكيد.'}</p>`+top,`<div class="g16w">${v.o.map(([i,w])=>`<button data-l="fsel" data-i="${i}" aria-pressed="${sel.includes(i)}">${esc(w)}</button>`).join('')}</div>${v.l===0||v.l===1?`<div class="msg ${v.l?'info':'no'}">${v.l?'ثلاث منها صح، وباقي وحدة':'مو مجموعة'}</div>`:''}<p class="soft">باقي لك ${4-v.m} ${4-v.m===1?'غلطة':'غلطات'}</p><button class="wide pri" data-l="fsend"${sel.length<4?' disabled':''}>تأكيد</button>`,al]},
 dice(v,g){const D=die;
   const say=b=>`<span class="say"><b>${b.c}</b> × ${D(b.f)}</span>`;
   if(g.ph==='show')return[`<div class="paper mid"><p class="meta" style="margin:0">${nm(v.b.x)} قال</p>${say(v.b)}<h2>الموجود: ${v.n}</h2><p>${nm(v.by)} قال كذاب، و${v.win===v.by?'طلع معه حق':'طلع كلام '+nm(v.b.x)+' صح'}.</p></div>`,v.all.map((o,i)=>`<div class="row${!i?' hot':''}">${face(o.x)}<div>${nm(o.x)}<small class="hand">${o.h.map(n=>D(n,n===v.b.f)).join('')}</small></div><span class="n">${o.pt?'+'+o.pt:'0'}</span></div>`).join(''),''];
