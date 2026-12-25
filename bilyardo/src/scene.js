@@ -24,6 +24,9 @@ const P2 = Math.PI, LAMP = { yard: { p: [[-0.72, 1.16, 0], [0, 1.16, 0], [0.72, 
 const pic = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
 const sTex = (img, o = {}) => { const t = new T.Texture(img); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return Object.assign(t, o); };
 
+// لون كل كورة بالانعكاس. w: -1 البيضا، 0 سادة، 1 مخططة
+const BC = Array.from({ length: 16 }, (_, i) => { const c = new T.Color(BALL[i > 8 ? i - 8 : i]); return new T.Vector4(c.r, c.g, c.b, i ? +(i > 8) : -1); });
+
 export function make(cv) {
   const gl = new T.WebGLRenderer({ canvas: cv, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }); gl.toneMapping = T.NoToneMapping; gl.outputColorSpace = T.LinearSRGBColorSpace;
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(46, 1, 0.03, 14), post = new Post(gl); let dpr = Math.min(1.5, devicePixelRatio || 1), W0 = 0, H0 = 0; scene.background = new T.Color(0x050302);
@@ -116,9 +119,10 @@ export function make(cv) {
     halo(c, ok = true) { halo.visible = !!c; if (c) { halo.position.set(c.x, 0.003, c.z); halo.material.color.set(ok ? 0x8fd0ff : 0xff7a6a); } },
     trail(rep) { if (!rep) { trails.children.forEach(m => m.geometry.dispose()); trails.clear(); return; } while (trails.children.length > 5) { const m = trails.children[0]; m.geometry.dispose(); trails.remove(m); } trails.children.forEach(m => m.material.opacity *= 0.55); const j = rep.ids.indexOf(0) * STRIDE, p = []; for (const f of rep.frames) if (!f[j + 7]) p.push(f[j], 0.004, f[j + 2]); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); trails.add(new T.Line(g, new T.LineBasicMaterial({ color: 0xbfe4ff, transparent: true, opacity: 0.9 }))); },
     size(w, h) { W0 = w; H0 = h; gl.setPixelRatio(dpr); gl.setSize(w, h, false); post.size(w, h, dpr); cam.aspect = w / h; cam.fov = w < h ? 60 : 42; cam.updateProjectionMatrix(); },
-    slower(bad) { const lo = bad ? 1 : 1.2; if (dpr <= lo) return false; dpr = Math.max(lo, dpr - 0.3); api.size(W0, H0); return true; },
+    slower(bad) { const lo = bad ? 1 : 1.2; if (dpr <= lo) { if (U.uRf.value) { U.uRf.value = 0; return true; } return false; } dpr = Math.max(lo, dpr - 0.3); api.size(W0, H0); return true; },
+    mirror(on) { U.uRf.value = on ? 1 : 0; },
     focus(a, b) { foc[0] += (a - foc[0]) * 0.12; foc[1] += (b - foc[1]) * 0.12; },
-    render(t = 0) { CUT.value = cam.near > 0.1 ? 1 : 0; let i = 0; if (api.ready) for (const m of balls.values()) if (m.visible) U.uB.value[i++].set(m.position.x, m.position.y, m.position.z, R); while (i < 16) U.uB.value[i++].w = 0; post.render(scene, cam, foc[0], foc[1], look.ex, t); },
+    render(t = 0) { CUT.value = cam.near > 0.1 ? 1 : 0; let i = 0; if (api.ready) for (const m of balls.values()) if (m.visible) { const q = m.quaternion; U.uB.value[i].set(m.position.x, m.position.y, m.position.z, R); U.uC.value[i].copy(BC[m.userData.id]); U.uY.value[i].set(2 * (q.x * q.y - q.w * q.z), 1 - 2 * (q.x * q.x + q.z * q.z), 2 * (q.y * q.z + q.w * q.x), 0); U.uZ.value[i++].set(2 * (q.x * q.z + q.w * q.y), 2 * (q.y * q.z - q.w * q.x), 1 - 2 * (q.x * q.x + q.y * q.y), 0); } while (i < 16) U.uB.value[i++].w = 0; post.render(scene, cam, foc[0], foc[1], look.ex, t); },
     pick(nx, ny) { const r = new T.Raycaster(); r.setFromCamera(new T.Vector2(nx, ny), cam); const p = V(); const hit = r.ray.intersectPlane(new T.Plane(V(0, 1, 0), -R), p); return hit ? { x: p.x, z: p.z } : null; },
     // إضاءة غرفة اللبس: نقرّب لمبة من اللاعب، وترجع مكانها إذا طلع
     fitLight(on) { look.p.forEach((p, i) => { lamps[i].position.set(...(on && i < 2 ? [i ? 2.35 : 1.1, 0.95, -0.1] : p)); lamps[i].intensity = on ? 1.5 : look.k * 2.9; }); },

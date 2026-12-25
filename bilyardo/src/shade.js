@@ -1,7 +1,9 @@
 // تظليل واقعي: ظل الكور على القماش وعلى بعضها محسوب بالمعادلة، وعمق الصورة، ووهج اللمبات
 import * as T from 'three';
 import { R, L, W } from './physics.js';
-export const U = { uB: { value: Array.from({ length: 16 }, () => new T.Vector4()) }, uN: { value: 16 }, uLp: { value: [new T.Vector3(), new T.Vector3(), new T.Vector3()] }, uLc: { value: new T.Color() }, uAm: { value: new T.Color() }, uSoft: { value: 9 }, uCl: { value: new T.Color() }, uFelt: { value: null }, uPk: { value: Array.from({ length: 6 }, () => new T.Vector3()) } };
+const v4 = () => ({ value: Array.from({ length: 16 }, () => new T.Vector4()) });
+// uC لون الكورة وهل هي مخططة، وuY وuZ محاورها عشان الخط والدايرة البيضا يلفون معها بالانعكاس
+export const U = { uRf: { value: 1 }, uC: v4(), uY: v4(), uZ: v4(), uB: { value: Array.from({ length: 16 }, () => new T.Vector4()) }, uN: { value: 16 }, uLp: { value: [new T.Vector3(), new T.Vector3(), new T.Vector3()] }, uLc: { value: new T.Color() }, uAm: { value: new T.Color() }, uSoft: { value: 9 }, uCl: { value: new T.Color() }, uFelt: { value: null }, uPk: { value: Array.from({ length: 6 }, () => new T.Vector3()) } };
 const COMMON = `
 uniform vec4 uB[16];uniform vec3 uLp[3];uniform vec3 uLc,uAm,uCl;uniform float uSoft;uniform vec3 uPk[6];
 float ballAO(vec3 p,vec3 n){float a=1.;for(int i=0;i<16;i++){vec4 b=uB[i];if(b.w<=0.)break;vec3 d=b.xyz-p;float l2=dot(d,d);if(l2>.05||l2<b.w*b.w*1.03&&dot(n,d)<0.)continue;float l=sqrt(l2);a*=1.-clamp(dot(n,d)/l,0.,1.)*min(1.,b.w*b.w/l2)*.96;}return a;}
@@ -30,15 +32,24 @@ void main(){vec3 n=normalize(vN),v=normalize(cameraPosition-vW);float bed=step(v
  c*=mix(.55,1.,ao);
  gl_FragColor=vec4(c,1.);}`.replace(/L_/g, L.toFixed(4)).replace(/W_/g, W.toFixed(4)) });
 
+// انعكاس الكور على بعضها: أول كورة يضربها الشعاع، ولونها بإضاءة اللمبات. x..z لون، w تغطية ناعمة الحافة. ao تظليم الشعاع نفسه
+const MIRROR = `uniform float uRf;uniform vec4 uC[16],uY[16],uZ[16];
+vec4 ballRef(vec3 p,vec3 r,float px,out float ao){ao=1.;float tm=1e5,cv=0.;int id=-1;for(int i=0;i<16;i++){vec4 b=uB[i];if(b.w<=0.)break;vec3 d=b.xyz-p;float q=dot(d,r);if(q<=0.)continue;float l2=dot(d,d),w2=b.w*b.w,h2=l2-q*q;
+ if(l2<.05)ao*=1.-q/sqrt(l2)*min(1.,w2/l2)*.96;if(h2>=w2||q>=tm)continue;tm=q;id=i;cv=smoothstep(0.,clamp(q*px,.0004,b.w*.6),b.w-sqrt(h2));}
+ if(id<0)return vec4(0.);vec4 b=uB[id],k=uC[id];vec3 o=p-b.xyz;float q=dot(o,r);vec3 h=p+r*(-q-sqrt(max(0.,q*q-dot(o,o)+b.w*b.w))),n=(h-b.xyz)/b.w;
+ float ny=abs(dot(n,uY[id].xyz)),nz=abs(dot(n,uZ[id].xyz)),e=clamp(tm*px/b.w,.02,.5);vec3 wh=vec3(.93,.875,.74),c=k.rgb;if(k.w>.5)c=mix(c,wh,smoothstep(.689-e,.689+e,ny));if(k.w>-.5)c=mix(c,wh,smoothstep(.857-e*.5,.857+e*.5,nz));
+ float g=smoothstep(-1.,.35,n.y);vec3 li=uAm*3.,gl=vec3(0.),m=reflect(r,n);for(int i=0;i<3;i++){vec3 l=uLp[i]-h;float d2=dot(l,l);l/=sqrt(d2);li+=uLc*.92*max(0.,dot(n,l))/d2;gl+=uLc*smoothstep(.985,.998,dot(m,l));}
+ return vec4(c*(li*mix(.22,1.,g)+uCl*uLc*.16*(1.-g))+gl*1.5,cv);}
+`;
 // كورة: تعكس المكان، وتظلم عند ملامسة القماش وبجنب جاراتها
 export function ballMat(map) { const m = new T.MeshPhysicalMaterial({ map, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.025, envMapIntensity: 1, ior: 1.52 });
   m.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBw,vBn;').replace('#include <project_vertex>', '#include <project_vertex>\nvBw=(modelMatrix*vec4(transformed,1.)).xyz;vBn=normalize(mat3(modelMatrix)*objectNormal);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBw,vBn;\n' + COMMON).replace('#include <opaque_fragment>', `
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBw,vBn;\n' + COMMON + MIRROR).replace('#include <opaque_fragment>', `
  {vec3 n=normalize(vBn),v=normalize(cameraPosition-vBw),r=reflect(-v,n);float ao=ballAO(vBw,n);float g=smoothstep(-1.,.35,n.y);float gao=mix(.22,1.,g)*mix(.45,1.,ao);
  float up=smoothstep(-.75,.12,r.y);vec3 dfl=reflectedLight.indirectDiffuse+reflectedLight.directDiffuse;
- float cr=ballAO(vBw,r);
+ float cr,nv=max(.08,dot(n,v));vec4 rf=vec4(0.);if(uRf>.5)rf=ballRef(vBw,r,distance(cameraPosition,vBw)*.085/nv,cr);else cr=ballAO(vBw,r);
  vec3 bounce=uCl*diffuseColor.rgb*uLc*.16*(1.-g)*ao;
- outgoingLight=dfl*gao+bounce+(outgoingLight-dfl-0.*n)*mix(.3,1.,up)*mix(.35,1.,cr);}
+ outgoingLight=dfl*gao+bounce+(outgoingLight-dfl-0.*n)*mix(.3,1.,up)*mix(.35,1.,cr)*(1.-rf.w)+rf.rgb*rf.w*(.115+.86*pow(1.-nv,5.));}
 #include <opaque_fragment>`); }; return m; }
 
 // خشب الحواف: العروق تمشي مع طول كل ضلع، وفوقها لكر
