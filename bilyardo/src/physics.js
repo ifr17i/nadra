@@ -1,7 +1,7 @@
 // فيزياء الطاولة بالمتر والثانية: انزلاق ثم تدحرج، ودوران على كل المحاور، وتصادم الكور والمطاط.
 // كل ضربة تنحسب كاملة مرة وحدة وتطلع لقطات، والعرض والإعادة يقرون من نفس اللقطات.
 export const R = 0.028575, L = 1.12, W = 0.56, FPS = 60;
-const G = 9.81, MU_S = 0.2, MU_R = 0.0105, SPIN_DEC = 11, E_BALL = 0.965, MU_BALL = 0.01, E_CUSH = 0.8, MU_CUSH = 0.16, DT = 1 / 1000;
+const G = 9.81, MU_S = 0.2, MU_R = 0.0105, SPIN_DEC = 11, E_BALL = 0.965, MU_BALL = 0.01, E_CUSH = 0.89, MU_CUSH = 0.16, ROLL_CUSH = 0.35, DT = 1 / 1000;
 
 export const POCKETS = { wide: { corner: 0.134, side: 0.146 }, normal: { corner: 0.118, side: 0.131 }, tight: { corner: 0.105, side: 0.118 } };
 
@@ -60,7 +60,7 @@ export function simulate(balls, shot, size, opt = {}) {
         }
       }
       for (let i = 0; i < n; i++) { const p = b[i]; if (p.out) continue; for (let j = i + 1; j < n; j++) { const q = b[j]; if (q.out || (!p.live && !q.live)) continue; const dx = q.x - p.x, dz = q.z - p.z, d2 = dx * dx + dz * dz; if (d2 >= 4 * R * R || d2 === 0) continue;
-        const v = hit(p, q, dx, dz, Math.sqrt(d2), dt); if (v > 0) { if (v > 0.02) ev.push({ t, k: 'ball', v }); if (!first && (p === cue || q === cue)) { first = p === cue ? q.id : p.id; firstT = t; } } } }
+        const v = hit(p, q, dx, dz, Math.sqrt(d2), dt, b); if (v > 0) { if (v > 0.02) ev.push({ t, k: 'ball', v }); if (!first && (p === cue || q === cue)) { first = p === cue ? q.id : p.id; firstT = t; } } } }
       for (const o of b) if (o.fall) { // تنزل بالجيب
         o.fall += dt; o.x += o.vx * dt; o.z += o.vz * dt; o.vx += ((o.px - o.x) * 60 - o.vx * 9) * dt; o.vz += ((o.pz - o.z) * 60 - o.vz * 9) * dt; o.y = -Math.min(0.17, 4.9 * o.fall * o.fall); spin(o, dt); if (o.fall > 0.3) { o.fall = 0; o.live = false; o.vx = o.vz = 0; } }
       t += dt;
@@ -93,20 +93,35 @@ function rail(o, [ax, az, bx, bz]) {
   if (d >= R || d === 0) return 0;
   const nx = dx / d, nz = dz / d; o.x += nx * (R - d); o.z += nz * (R - d);
   const vn = o.vx * nx + o.vz * nz; if (vn >= 0) return 0;
-  const e = Math.max(0.55, E_CUSH - 0.035 * -vn), j = -(1 + e) * vn, tx = -nz, tz = nx;
+  const e = Math.max(0.6, E_CUSH - 0.028 * -vn), j = -(1 + e) * vn, tx = -nz, tz = nx;
   // احتكاك المطاط: الدوران الجانبي يغير زاوية الردة
   const ut = o.vx * tx + o.vz * tz + R * o.wy, up = -R * (o.wz * nx - o.wx * nz), sl = hyp(ut, up);
   o.vx += nx * j; o.vz += nz * j;
   if (sl > 1e-6) { const f = Math.min(MU_CUSH * j, sl * 2 / 7), jt = -ut / sl * f, jy = -up / sl * f; o.vx += tx * jt; o.vz += tz * jt; o.wy += 5 * jt / (2 * R); const c = -5 * jy / (2 * R); o.wz += c * nx; o.wx -= c * nz; }
+  // المطاط يمسك الكورة من فوق وسطها، فيقتل أغلب تدحرجها ناحيته
+  const wr = (o.wz * nx - o.wx * nz) * (1 - ROLL_CUSH); o.wz -= wr * nx; o.wx += wr * nz;
   return -vn;
 }
 
-function hit(p, q, dx, dz, d, dt) {
+// كور متلاصقة: تنضغط على بعضها كلها بنفس اللحظة مثل النوابض، بخطوات ٤ أجزاء من مليون من الثانية
+const KH = 3.0e9, H = 4e-6, LOSS = 0.012;
+function cluster(b, p, q) {
+  const g = [p, q]; for (let i = 0; i < g.length; i++) for (const o of b) if (!o.out && !g.includes(o) && (o.x - g[i].x) ** 2 + (o.z - g[i].z) ** 2 < (2 * R + 0.0007) ** 2) g.push(o);
+  if (g.length < 3) return false;
+  const n = g.length, pr = []; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if ((g[i].x - g[j].x) ** 2 + (g[i].z - g[j].z) ** 2 < (2 * R + 0.012) ** 2) pr.push([g[i], g[j]]);
+  let idle = 0; for (let s = 0; s < 1500 && idle < 60; s++) { let on = false;
+    for (const [a, c] of pr) { const dx = c.x - a.x, dz = c.z - a.z, d2 = dx * dx + dz * dz; if (d2 >= 4 * R * R) continue; on = true; const d = Math.sqrt(d2), k = 2 * R - d, nx = dx / d, nz = dz / d, vn = (a.vx - c.vx) * nx + (a.vz - c.vz) * nz, f = Math.max(0, KH * k * Math.sqrt(k) * (1 + LOSS * Math.max(-20, Math.min(20, vn * 3)))) * H; a.vx -= nx * f; a.vz -= nz * f; c.vx += nx * f; c.vz += nz * f; }
+    for (const o of g) { o.x += o.vx * H; o.z += o.vz * H; } idle = on ? 0 : idle + 1; }
+  for (const o of g) if (o.vx || o.vz) o.live = true; return true;
+}
+
+function hit(p, q, dx, dz, d, dt, b) {
   // نرجع للحظة التلامس بالضبط، عشان الكورة تمشي على خط التصويب مهما كانت السرعة
   const rx = q.vx - p.vx, rz = q.vz - p.vz, a = rx * rx + rz * rz, h = dx * rx + dz * rz; let bk = 0;
   if (h < 0 && a > 1e-8) { bk = Math.min(dt, (-h - Math.sqrt(Math.max(0, h * h - a * (d * d - 4 * R * R)))) / -a); if (!(bk > 0)) bk = 0; p.x -= p.vx * bk; p.z -= p.vz * bk; q.x -= q.vx * bk; q.z -= q.vz * bk; dx = q.x - p.x; dz = q.z - p.z; d = Math.sqrt(dx * dx + dz * dz); }
   const nx = dx / d, nz = dz / d, o = Math.max(0, 2 * R - d) / 2 + 1e-7; p.x -= nx * o; p.z -= nz * o; q.x += nx * o; q.z += nz * o;
   const vn = (p.vx - q.vx) * nx + (p.vz - q.vz) * nz; if (vn <= 0) return 0;
+  if (vn > 0.15 && cluster(b, p, q)) return vn;
   const j = (1 + E_BALL) / 2 * vn, tx = -nz, tz = nx;
   const ut = (p.vx - q.vx) * tx + (p.vz - q.vz) * tz - R * (p.wy + q.wy), up = R * ((p.wz + q.wz) * nx - (p.wx + q.wx) * nz), sl = hyp(ut, up);
   p.vx -= nx * j; p.vz -= nz * j; q.vx += nx * j; q.vz += nz * j;
