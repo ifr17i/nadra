@@ -6,7 +6,7 @@ const G = 9.81, DT = 1 / 1000,
   MU_S = 0.2, MU_R = 0.013, SPIN_DEC = 11, // القماش: Alciatore TP B.12 وTP 4.1. التدحرج المنشور 0.005 إلى 0.015، وهذا قماش صالات مو قماش بطولات
   E_BALL = 0.93, // كورة بكورة: TP A.5
   NOSE = 0.635, // ارتفاع حافة المطاط من قطر الكورة: مواصفات الاتحاد الدولي WPA
-  E_CUSH = 0.8, MU_CUSH = 0.14; // المطاط: Mathavan وJackson وParkin 2010
+  E_CUSH = 0.8, MU_CUSH = 0.14; // المطاط: Mathavan وJackson وParkin 2010، ونقص الارتداد مع السرعة معاير على اختبار WPA: الضربة القوية 4 إلى 4.5 طاولة
 // احتكاك الكورتين يقل كل ما زادت سرعة الانزلاق (Marlow، TP A.14): 0.00995 + 0.108·e^(-1.088v)
 const grip = v => { let x = 1 - 1.088 * Math.min(v, 8) / 64; for (let i = 0; i < 6; i++) x *= x; return 0.009951 + 0.108 * x; };
 
@@ -103,7 +103,7 @@ function rail(o, [ax, az, bx, bz]) {
   const vn = o.vx * nx + o.vz * nz; if (vn >= 0) return 0;
   // معادلات Mathavan 2010: الحافة أعلى من وسط الكورة، فتضغطها على القماش وتحتك فيها بنفس الوقت. y جهة المطاط وx معه
   let x = o.vx * nz - o.vz * nx, y = -vn, a = o.wx * nz - o.wz * nx, b = -(o.wx * nx + o.wz * nz), c = o.wy;
-  const st = 2 * NOSE - 1, ct = Math.sqrt(1 - st * st), dp = y / 90, K = 5 / (2 * R), e = E_CUSH - 0.02 * Math.max(0, y - 2.5); let work = 0, goal = -1;
+  const st = 2 * NOSE - 1, ct = Math.sqrt(1 - st * st), dp = y / 90, K = 5 / (2 * R), e = E_CUSH - 0.01 * Math.max(0, y - 2.5); let work = 0, goal = -1;
   for (let i = 0; i < 1200; i++) {
     const p = x + b * R * st - c * R * ct, q = -y * st + a * R, l = Math.sqrt(p * p + q * q) || 1, f = x - b * R, g = y + a * R, m = Math.sqrt(f * f + g * g) || 1;
     const cp = MU_CUSH * p / l, sp = MU_CUSH * q / l, n = Math.max(0, st + sp * ct), cq = MU_S * f / m * n, sq = MU_S * g / m * n, y0 = y;
