@@ -23,7 +23,9 @@ const buzz=()=>{beep(300,.5,.2);try{navigator.vibrate?.([200,80,200])}catch(e){}
 let lock=null;const awake=()=>{if(lock||!navigator.wakeLock||document.hidden)return;lock=1;navigator.wakeLock.request('screen').then(l=>{lock=l;l.addEventListener('release',()=>lock=null)}).catch(()=>lock=null)};
 
 const COL=['var(--t0)','var(--t1)','var(--t2)','var(--t3)'],TN=['الأحمر','الأزرق','الذهبي','البنفسجي'];
-let C,S,tmr,lastV,chg=0,HO=false,saved=null;
+let C,S,tmr,lastV,chg=0,HO=false,saved=null,la='',lt=0;
+// للألعاب القديمة: الضغطة اللي تجي مع تغيّر الشاشة ما تنحسب، عشان الضغطتين السريعة
+const gate=()=>{let k,t=0;return{at(v,ms=350){if(v!==k){if(k!==undefined)t=Date.now()+ms;k=v}},hit:()=>Date.now()<t}};
 document.addEventListener('toggle',e=>{if(e.target.id==='hb')HO=e.target.open},true);
 const col=i=>C.teams?COL[i%4]:'var(--c)';
 const fresh=(i)=>({n:C.teams?'الفريق '+TN[i]:'لاعب '+(i+1),s:0});
@@ -47,7 +49,7 @@ const host=b=>`<details class="host" id="hb"${HO?' open':''}><summary>تحكم �
   <div class="adj">${S.pl.map((p,i)=>`<div><span>${esc(p.n)}</span><button data-act="adj" data-i="${i}" data-d="-1" aria-label="نقص نقاط ${esc(p.n)}">−</button><b>${p.s}</b><button data-act="adj" data-i="${i}" data-d="1" aria-label="زود نقاط ${esc(p.n)}">+</button></div>`).join('')}</div>
   <div class="acts"><button class="bad" data-act="finish" data-sure>إنهاء اللعبة وإعلان الفايز</button></div></details>`;
 const pauseBtn=()=>`<button data-act="pause">${S.end?'وقّف الوقت':'كمّل الوقت'}</button>`;
-const board=()=>`<div class="score">${S.pl.map((p,i)=>({...p,i})).sort((a,b)=>b.s-a.s).map(p=>`<span>${esc(p.n)}<b>${p.s}</b></span>`).join('')}</div>`;
+const board=()=>`<div class="score">${S.pl.map((p,i)=>({...p,i})).sort((a,b)=>b.s-a.s).map(p=>`<span>${esc(p.n)}<b dir="ltr">${p.s}</b></span>`).join('')}</div>`;
 const endView=()=>{const m=Math.max(...S.pl.map(p=>p.s)),any=S.pl.some(p=>p.s!==S.pl[0].s),w=S.pl.map((p,i)=>({...p,i})).filter(p=>p.s===m);
   return `<div class="res"><div class="meta">${any?(w.length>1?'تعادل':C.teams?'الفريق الفايز':'الفايز'):'خلصت اللعبة، تعادل'}</div>${any?`<div class="w" style="color:${w.length>1?'var(--c)':col(w[0].i)}">${w.map(p=>esc(p.n)).join(' و ')}</div>`:''}</div>${board()}<button class="pri big" data-act="begin">لعبة جديدة بنفس الأسماء</button><div class="acts"><button data-act="setup">تغيير الأسماء أو الإعدادات</button></div>`};
 const resumeView=()=>`<h2>فيه لعبة ما خلصت</h2><p>${saved.pl?saved.pl.map(p=>esc(p.n)+' '+p.s).join('، '):'تقدرون تكملون من نفس المكان.'}</p><button class="pri big" data-act="resume">كمّل اللعبة</button><div class="acts"><button data-act="fresh">لعبة جديدة</button></div>`;
@@ -75,16 +77,16 @@ function draw(){
   clearInterval(tmr);const v=saved?'resume':S.v;
   $('app').innerHTML=(saved?resumeView():v==='end'&&!C.V.end?endView():C.V[v](S))+(!saved&&v!=='setup'&&hist.length?'<div class="undo"><button class="quiet" data-act="undo">تراجع عن آخر ضغطة</button></div>':'');
   {const h=$('app').querySelector('h2'),t=document.querySelector('.head h1');if(h&&t&&h.textContent.trim()===t.textContent.trim())h.hidden=true} // الاسم موجود فوق
-  $('sc').innerHTML=saved||v==='setup'||v==='end'||!C.teams?'':S.pl.map((p,i)=>`<span class="chip${C.on?.(S)===i?' on':''}" style="background:${col(i)}">${esc(p.n)} <b>${p.s}</b></span>`).join('');
+  $('sc').innerHTML=saved||v==='setup'||v==='end'||!C.teams?'':S.pl.map((p,i)=>`<span class="chip${C.on?.(S)===i?' on':''}" style="background:${col(i)}">${esc(p.n)} <b dir="ltr">${p.s}</b></span>`).join('');
   if(v!==lastV){if(lastV!==undefined){chg=Date.now();scrollTo(0,0)}lastV=v}
   keep();if(saved||!$('tm'))return;let was=null;
   const tick=()=>{const l=S.end?Math.max(0,S.end-Date.now()):S.left,s=Math.ceil(l/1000);$('tm').textContent=s;$('tb').style.width=100*l/S.dur+'%';$('tm').parentNode.classList.toggle('hot',l<=5000&&S.dur>6000);
     if(S.end&&s!==was){was=s;S.left=l;keep();if(l<=5000&&l>0)beep(560,.05,.08)}
-    if(S.end&&l<=0){clearInterval(tmr);stop();buzz();C.timeup(S);draw()}};
+    if(S.end&&l<=0){clearInterval(tmr);stop();buzz();C.timeup(S);draw();chg=Date.now()+450}};
   tick();if(S.end)tmr=setInterval(tick,100)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!C)return;awake();
   const a=b.dataset.act;if(S.v!=='setup'&&Date.now()-chg<280)return; // ضغطتين بسرعة ما تضغط زر الشاشة الجديدة
-  const f=(C.acts||{})[a]||core[a];if(!f)return;const rec=!saved&&!['setup','end'].includes(S.v)&&!['undo','pause','setup'].includes(a);if(rec)snap();if(f(b,S)===false){if(rec)hist.pop();return}draw()});
+  const f=(C.acts||{})[a]||core[a];if(!f)return;if(C.dbl&&C.dbl.includes(a)&&a===la&&Date.now()-lt<350)return;la=a;lt=Date.now();const rec=!saved&&!C.noUndo&&!['setup','end'].includes(S.v)&&!['undo','pause','setup'].includes(a);if(rec)snap();if(f(b,S)===false){if(rec)hist.pop();return}draw()});
 document.addEventListener('input',e=>{const i=e.target.dataset.name;if(i!=null&&S)S.pl[+i].n=e.target.value});
 document.addEventListener('change',e=>{const i=e.target.dataset.name;if(i!=null&&S&&C&&!C.teams&&fix(S.pl,+i,C.max||4,fresh))setTimeout(draw,150)});
 // زر الصوت فوق بكل لعبة
@@ -100,5 +102,5 @@ function resume(id,state,boot){const k='jawal-game-'+id,g=get(k,null);let live=f
   if(!g||!g.S||Date.now()-g.t>12*3600e3)return start();
   $('app').innerHTML='<h2>فيه لعبة ما خلصت</h2><p>تقدرون تكملون من نفس المكان.</p><button class="pri big" id="rs1">كمّل اللعبة</button><div class="acts"><button id="rs0">لعبة جديدة</button></div>';
   $('rs1').onclick=()=>start(g.S);$('rs0').onclick=()=>{del(k);start()}}
-return {fix,mix,teamBox,deal,member,muted:()=>mute,$,esc,rnd,shuffle,take,beep,buzz,seg,names,host,pauseBtn,board,timer,stop,clock,run,resume,draw:()=>draw(),col,get,set,ROUNDS:[3,5,8,10,15]}
+return {gate,fix,mix,teamBox,deal,member,muted:()=>mute,$,esc,rnd,shuffle,take,beep,buzz,seg,names,host,pauseBtn,board,timer,stop,clock,run,resume,draw:()=>draw(),col,get,set,ROUNDS:[3,5,8,10,15]}
 })();
