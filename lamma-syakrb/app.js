@@ -370,7 +370,7 @@ lobby(){const on=V.pl.filter(p=>p.on).length,g=META[V.pick],who=`<h3>الموج�
     +who+`<button data-l="medit" style="margin-top:14px">غيّر شكلك</button><h2 style="margin-top:32px">${V.host?'اختار اللعبة':'الألعاب'}</h2>${V.host&&fit().length?'<button data-l="rnd" style="margin:0 0 14px">اختر لنا لعبة</button>':''}${tiles(k=>{const l=w(k),few=on<META[k].min;return card(k,`data-l="${V.host?'pick':'info'}" data-i="${k}"${V.host?'':` aria-pressed="${my===k}"`}`,l.length?`<em class="want">${faces(l)} ${my===k?'طلبتها':'يبونها'}</em>`:few?`<em class="need">تحتاج ${META[k].min} لاعبين</em>`:'',V.done.includes(k)?'<u>لعبتوها</u>':'')})}`}
   return(V.host?'<button data-l="gallery" style="margin-bottom:14px">كل الألعاب</button>':'')
   +`<div class="hero">${ART[V.pick][1]}</div><h1>${g.name}</h1><p style="font-size:17px">${g.desc}</p>${STP(V.pick)}`
-  +(V.host?`${g.one?'<div class="msg">لعبة وحدة كاملة بدون جولات. كل ما زدتوا صارت أحلى.</div>':`<h3>كم جولة؟</h3>${seg('n',[3,5,8,10,15].map(n=>[n,n]),V.n)}`}${V.pick==='race'?`<h3>الكاتيقوري</h3>${seg('cat',[['','خلطة'],...RACE.cats.map(c=>[c,c])],V.cat)}`:''}<h3>وقت الجواب</h3>${seg('pace',[[.7,'سريع'],[1,'عادي'],[1.6,'مريح']],V.pace)}${g.one?'':`<h3>الانتقال للجولة الجاية</h3>${seg('auto',[[0,'أنا أضغط'],[1,'لحاله بعد 15 ثانية']],V.auto)}`}`
+  +(V.host?`${g.one?'<div class="msg">لعبة وحدة كاملة بدون جولات. كل ما زدتوا صارت أحلى.</div>':`<h3>كم جولة؟</h3>${seg('n',[3,5,8,10,15].map(n=>[n,n]),V.n)}`}${V.pick==='race'?`<h3>الكاتيقوري</h3>${seg('cat',[['','خلطة'],...(window.RACE?.cats||[]).map(c=>[c,c])],V.cat)}`:''}<h3>وقت الجواب</h3>${seg('pace',[[.7,'سريع'],[1,'عادي'],[1.6,'مريح']],V.pace)}${g.one?'':`<h3>الانتقال للجولة الجاية</h3>${seg('auto',[[0,'أنا أضغط'],[1,'لحاله بعد 15 ثانية']],V.auto)}`}`
     :`<div class="msg">${nm(V.hx)} اختار هاللعبة، خلك جاهز.${g.one?'':` ${V.n} جولات.`}</div>`)+who},
 over(){const t=[...V.pl].sort((a,b)=>b.gs-a.gs),top=[t[1],t[0],t[2]],H=[70,110,48],w=t.filter(p=>p.gs&&p.gs===t[0].gs);
   return`<h2>${w.length>1?'تعادل: '+names(w.map(p=>p.x)):w.length?'الفايز في '+META[V.g.id].name+': '+nm(w[0].x):'خلصت اللعبة'}</h2><div class="pod">${top.map((p,i)=>p?`<div>${face(p.x)}${esc(p.n)}<i style="height:${H[i]}px">${p.gs}</i></div>`:'').join('')}</div>`
@@ -439,8 +439,17 @@ function onView(v){V=v;ALL=v.pl;v.pl=v.pl.filter(p=>!p.out);const g=v.g;if(v.ph=
   draw()}
 const cbs=()=>({name:LS.get('nadra-name')||'لاعب',face:my,onView,onStroke,onNet:n=>{net=n;draw()},onEnd:m=>{V=null;scr='wait';err=m;net='';sheet='';room=null;sessionStorage.removeItem('sahra-in');draw()}});
 function saveName(){LS.set('nadra-name',GT.clean($('nm')?.value,14));keepFace()}
-function host(H){wake();history.replaceState(null,'',location.pathname+location.search.replace(/([?&])r=\d+&?/,'$1'));room=NET.host({...cbs(),H})}
-function enter(r){wake();scr='wait';err='';room=NET.join({...cbs(),room:r})}
+// المحتوى والمكتبات نجيبها بعد ما تطلع الصفحة عشان تفتح بسرعة. ترتيب الملفات مهم
+const PACK='data.js?v=4 ../ras/data.js?v=5 more.js?v=3 more2.js?v=3 more3.js?v=3 more4.js?v=3 more5.js?v=2 kdb.js?v=2 more6.js?v=1 fix.js?v=1 new.js?v=1 plus.js?v=2 more7.js?v=1 nadra.js?v=3 ../top10/data.js?v=5 ../top10/more.js?v=5 race.js?v=3'.split(' ');
+const js=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.async=false;s.onload=ok;s.onerror=()=>{s.remove();no()};document.body.append(s)});
+const once=f=>{let p=null;return()=>p||(p=f().catch(e=>{p=null;throw e}))};
+const lib=once(()=>Promise.all(['../vendor/peerjs.min.js?v=5','../vendor/qrcode.js?v=5'].map(js))),pack=once(()=>Promise.all(PACK.map(js)).then(()=>GT.warm()));
+const dict=once(()=>js('words5.js?v=1')); // قاموس خمس حروف
+let busy=false;
+async function host(H){if(busy)return;busy=true;err='';net='نجهز الغرفة…';put('net',net);wake();try{await Promise.all([lib(),pack()])}catch(e){net='';err='النت ضعيف وما كملت اللعبة. جرّب مرة ثانية.';last.m=null;draw();scrollTo(0,0);return}finally{busy=false}
+  err='';dict().catch(()=>{});history.replaceState(null,'',location.pathname+location.search.replace(/([?&])r=\d+&?/,'$1'));room=NET.host({...cbs(),H})}
+async function enter(r){if(busy)return;busy=true;wake();scr='wait';err='';draw();for(;;)try{await lib();break}catch(e){net='النت ضعيف، نحاول نرجع…';draw();await new Promise(r=>setTimeout(r,2500))}
+  busy=false;dict().catch(()=>{});room=NET.join({...cbs(),room:r})}
 // تلفون خربان: إذا قرب الوقت يخلص نرسل الرسمة مثل ما هي
 let telAt='';function telSend(){telAt=pk;room.act({s:K.filter(s=>s&&s.p.length).map(({c,w,p,k,f})=>({c,w,p,k,f}))})}
 setInterval(()=>{if(V&&V.ph==='game'&&V.g.id==='tel'&&V.g.v.dr&&!V.g.v.sent&&V.g.inA&&telAt!==pk&&endAt-Date.now()<1800)telSend()},250);
@@ -486,7 +495,6 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.datas
   if(f==='ihj')return room.act({w:hAll(),done:1});if(f==='code'){const c=GT.nz($('cd').value).replace(/\D/g,'');if(c.length!==6){$('cd').focus();return}if(!LOCK.ok()&&!$('nm')){location.href=location.pathname+'?r='+c;return}saveName();history.replaceState(null,'','?r='+c);enter(c)}});
 document.addEventListener('visibilitychange',()=>{if(room&&document.visibilityState==='visible')wake()});
 draw();
-// قاموس خمس حروف كبير، نجيبه بعد ما تفتح الصفحة
-{const w=document.createElement('script');w.src='words5.js?v=1';document.body.append(w)}
 if(NET.room&&sessionStorage.getItem('sahra-in')===NET.room)enter(NET.room);
+addEventListener('load',()=>setTimeout(()=>{lib().catch(()=>{});if(!NET.room&&LOCK.ok())pack().catch(()=>{})},600));
 }

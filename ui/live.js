@@ -20,3 +20,5 @@ const s=document.createElement('style');s.textContent='*,*::before,*::after{-web
 for(const k of ['selectstart','contextmenu','dragstart'])document.addEventListener(k,e=>{if(!inp(e.target))e.preventDefault()},true);
 document.addEventListener('selectionchange',()=>{const g=getSelection();if(g&&!g.isCollapsed&&!inp(document.activeElement)&&!inp(g.anchorNode))g.removeAllRanges()});
 }
+// لفّة تنحفظ بالجوال عشان تفتح بدون نت (sw.js)
+if(!/lamma/.test(location.pathname)&&'serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('../sw.js').catch(()=>{}));

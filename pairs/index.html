@@ -1,11 +1,12 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#2b1925">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#2b1925">
 <link rel="manifest" href="../icons/jawal.json?v=2"><link rel="apple-touch-icon" href="../icons/laffa-180.png"><link rel="icon" href="../icons/laffa-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="لفّة"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="description" content="تذكّر وين كل بطاقة."><meta property="og:type" content="website"><meta property="og:title" content="الأزواج | لفّة"><meta property="og:description" content="تذكّر وين كل بطاقة."><meta property="og:image" content="https://ifr17i.github.io/nadra/icons/laffa-og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <title>الأزواج</title>
 <link rel="preload" href="../ui/f/ruqaa-700-arabic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../ui/ui.css?v=2">
+<link rel="stylesheet" href="../ui/ui.css?v=5">
 <style>
 .pls{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-bottom:14px}.pls div{display:grid;justify-items:center;padding:8px 6px;border-radius:12px;background:var(--s2);border:2px solid transparent;color:var(--k)}.pls span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14.5px;font-weight:600;line-height:1.7}.pls b{font-size:23px;font-weight:800;line-height:1.3}.pls .on{border-color:var(--k);background:color-mix(in srgb,var(--k) 20%,var(--bg))}
 .now{text-align:center;font-weight:700;min-height:1.8em;margin:0 0 10px}
@@ -18,10 +19,10 @@
 <div class="scores" id="sc"></div>
 <main id="app" aria-live="polite"></main>
 </div>
-<script src="../ui/ui.js"></script>
-<script src="../ui/art.js?v=2"></script>
+<script src="../ui/ui.js?v=5"></script>
+<script src="../ui/art.js?v=5"></script>
 <script>document.getElementById('art').innerHTML=ART.pairs[1]</script>
-<script src="../ui/kit.js?v=2"></script>
+<script src="../ui/kit.js?v=5"></script>
 <script>
 {
 const {esc}=Kit;let S;const K=i=>`var(--t${i})`;
@@ -46,6 +47,6 @@ won:()=>{const m=Math.max(...S.got),w=S.got.map((x,i)=>x===m?i:-1).filter(i=>i>=
 }});
 }
 </script>
-<script src="../ui/live.js"></script>
+<script src="../ui/live.js?v=5"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 const qs=new URLSearchParams(location.search);
 const PS=['localhost','127.0.0.1'].includes(location.hostname)?qs.get('ps'):null; // سيرفر تجربة محلي
-const opts=()=>{if(!PS)return{debug:0};const[h,p]=PS.split(':');return{host:h,port:+p,path:'/',secure:false,key:'peerjs',debug:0}};
+const opts=()=>{if(!PS)return{debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}],sdpSemantics:'unified-plan'}};const[h,p]=PS.split(':');return{host:h,port:+p,path:'/',secure:false,key:'peerjs',debug:0}};
 let me=LS.get('sahra-pid');if(!me){me='u-'+Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(36)).join('').padEnd(12,'0').slice(0,20);LS.set('sahra-pid',me)}
 const PRE='sahra-';let peer=null;
 // الرسائل الكبيرة (مثل الرسمات) تنقسم أجزاء، لأن القناة ما تتحمل أكثر من 16 كيلوبايت بالرسالة
@@ -124,22 +124,28 @@ function host(cb){ // cb: H, onView, onStroke, onStrokes, onNet, saved
 
 // ---------- لاعب ----------
 function join(cb){ // cb: room,name,onView,onStroke,onNet,onEnd
-  let conn=null,last=0,rt=null,dead=false;
+  let conn=null,last=0,rt=null,dead=false,miss=0;
   const buf={},send=m=>{if(conn&&conn.open)try{parts(m).forEach(p=>conn.send(p))}catch(e){}};
-  const retry=()=>{if(rt||dead)return;rt=setTimeout(()=>{rt=null;const c=conn;conn=null;try{c&&c.close()}catch(e){}go()},2500)};
+  const retry=(ms=2500)=>{if(dead)return;if(rt){if(ms)return;clearTimeout(rt)}rt=setTimeout(()=>{rt=null;const c=conn;conn=null;try{c&&c.close()}catch(e){}
+    if(miss||!ms)try{peer&&peer.destroy()}catch(e){} // محاولة من أول وجديد، يمكن الشبكة تغيرت
+    go()},ms)};
+  // لقينا الغرفة بس الجوالين ما وصلوا لبعض
+  const fail=()=>{miss++;last=Date.now();cb.onNet(miss>1?'لقينا الغرفة، بس ما وصلنا لها. تأكدوا إن الغرفة مفتوحة عند صاحبها، وادخلوا كلكم على نفس الواي فاي. نحاول لحالنا…':'الاتصال بطيء، نحاول مرة ثانية…');retry()};
   const stop=m=>{dead=true;try{peer.destroy()}catch(e){}cb.onEnd(m)};
   function go(){
     if(!peer||peer.destroyed){peer=new Peer(opts());
       peer.on('error',e=>{cb.onNet(e.type==='peer-unavailable'?'ما لقينا اللعبة. تأكد من الكود، وإن جوال الهوست مفتوح عليها.':'مشكلة بالاتصال، نحاول مرة ثانية…');retry()});
       peer.on('disconnected',()=>setTimeout(()=>{try{if(!peer.destroyed)peer.reconnect()}catch(e){}},1500))}
     const link=()=>{const c=peer.connect(PRE+cb.room,{reliable:true,serialization:'json'});if(!c){retry();return}conn=c;last=Date.now();
-      c.on('open',()=>{last=Date.now();send({t:'hi',id:me,n:cb.name,f:cb.face})});
+      c.on('open',()=>{c.was=1;miss=0;last=Date.now();send({t:'hi',id:me,n:cb.name,f:cb.face})});
       c.on('data',m=>{last=Date.now();m=whole(buf,m);if(!m)return;if(m.t==='st'&&m.s){cb.onNet('');cb.onView(m.s)}else if(m.t==='k'&&m.o)cb.onStroke(m.o);
         else if(m.t==='kick')stop('الهوست طلّعك.');else if(m.t==='end')stop('الهوست قفل الغرفة. شكرًا على اللعب!');else if(m.t==='full')stop('الغرفة مليانة (16 لاعب).')});
-      c.on('close',()=>{if(conn===c&&!dead){cb.onNet('انقطع الاتصال، نرجع نتصل…');retry()}})};
+      c.on('close',()=>{if(conn===c&&!dead&&!rt){if(c.was)cb.onNet('انقطع الاتصال، نرجع نتصل…');retry()}});
+      c.on('error',()=>{if(conn===c&&!dead&&!rt&&!c.was)fail()})};
     if(peer.open)link();else peer.once('open',link)}
   cb.onNet('ندخلك اللعبة…');go();
-  setInterval(()=>{if(dead)return;send({t:'p'});if(last&&Date.now()-last>16000){last=Date.now();cb.onNet('انقطع الاتصال، نرجع نتصل…');retry()}},4000);
+  const back=()=>{if(!dead&&!document.hidden&&!(conn&&conn.open)&&Date.now()-last>1500)retry(0)};addEventListener('online',back);document.addEventListener('visibilitychange',back);
+  setInterval(()=>{if(dead)return;send({t:'p'});if(conn&&!conn.open&&!conn.was&&!rt&&last&&Date.now()-last>11000)return fail();if(last&&Date.now()-last>16000){last=Date.now();cb.onNet('انقطع الاتصال، نرجع نتصل…');retry()}},4000);
   return{me,act:a=>send({t:'a',a}),stroke:o=>send({t:'k',o}),ctl(){},edit(n,f){cb.name=n;cb.face=f;send({t:'me',n,f})},want:g=>send({t:'w',g}),leave(){send({t:'bye'});setTimeout(()=>stop('طلعت من الغرفة.'),300)}};
 }
 window.NET={PS,LS,host,join,url:r=>location.origin+location.pathname+'?r='+r+(PS?'&ps='+PS:''),room:(qs.get('r')||'').replace(/\D/g,'').slice(0,6)};

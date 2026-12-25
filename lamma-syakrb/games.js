@@ -1,12 +1,12 @@
 // قواعد الألعاب. تشتغل في جوال صاحب السهرة بس، وكل لاعب يوصله اللي يخصه هو فقط.
 // كل لعبة: round(g) تبدأ جولة ، act(g,لاعب,رسالة) ، timeout(g) ، view(g,لاعب)
 {
-const D=window.D;
-D.code=[...new Set(D.hint)].filter(w=>w.length<=9&&!w.includes(' '));
+let D=window.D||{};
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const{nz,same,close,learn}=window.MATCH;
 // كل كلمة بالألعاب معروفة، فما تنحسب وحدة منها خطأ إملائي للثانية
-D.draw.forEach(w=>learn(w));D.emoji.forEach(e=>{const w=e[1].split('|');learn(w[0],w)});D.clue.forEach(c=>learn(c[0][0],c[0]));D.sus.flat().forEach(w=>learn(w));D.fake.forEach(f=>learn(f[1]));D.four.flat().forEach(f=>f[1].forEach(w=>learn(w)));
+// المحتوى يوصل بعد ما تفتح الصفحة، وتشتغل هذي أول ما يكتمل
+const warm=()=>{D=window.D;D.code=[...new Set(D.hint)].filter(w=>w.length<=9&&!w.includes(' '));D.draw.forEach(w=>learn(w));D.emoji.forEach(e=>{const w=e[1].split('|');learn(w[0],w)});D.clue.forEach(c=>learn(c[0][0],c[0]));D.sus.flat().forEach(w=>learn(w));D.fake.forEach(f=>learn(f[1]));D.four.flat().forEach(f=>f[1].forEach(w=>learn(w)));};
 const clean=(t,n=40)=>String(t??'').replace(/\s+/g,' ').trim().slice(0,n);
 // الدور يلف على اللاعبين بالترتيب
 const turn=g=>{const d=g.d;d.order=d.order||shuffle(g.A);g.A.forEach(p=>{if(!d.order.includes(p))d.order.push(p)});let p;for(let i=0;i<d.order.length;i++){p=d.order.shift();d.order.push(p);if(g.A.includes(p))break}return p};
@@ -14,7 +14,7 @@ const turn=g=>{const d=g.d;d.order=d.order||shuffle(g.A);g.A.forEach(p=>{if(!d.o
 const count=v=>{const c={};Object.values(v).forEach(p=>c[p]=(c[p]||0)+1);const mx=Math.max(0,...Object.values(c)),top=Object.keys(c).filter(p=>c[p]===mx);return{c,mx,one:top.length===1?top[0]:null}};
 // جواب واحد أو أكثر بينها فاصلة: يضيف الصح للقائمة ويرجّع وش صار
 const many=(s,l,f)=>{const ts=String(s??'').split(/[،,\n]+/).map(t=>clean(t,40)).filter(nz).slice(0,20),r=ts.map(t=>{const n=RACE.find(t,l);if(n==='multi')return[2,t];if(!n)return[0,t];if(f.includes(n))return[3,n];f.push(n);return[1,n]});return r.length<2?r[0]:[4,r.filter(o=>o[0]===1).length,r.length,r.filter(o=>o[0]!==1).map(o=>o[1])]};
-const T={shuffle,nz,same,clean};
+const T={shuffle,nz,same,clean,warm};
 
 // E (المحرك) يوفر: phase(طور، ثواني، ننتظر مين) ، award(لاعب، نقاط) ، pub(لاعب) ، pid(رقم) ، take(قائمة، عدد) ، active(g) ، title(لاعب، لقب)
 const G=E=>({

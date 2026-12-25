@@ -15,7 +15,7 @@ const I = p => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`, IC = {
   cpu: I('<rect x="6" y="6" width="12" height="12" rx="3"/><path d="M10 11v2M14 11v2M12 3v3M3 12h3M18 12h3"/>'), two: I('<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M3 19q1-5 5-5t5 5M13 15q6-3 8 4"/>'), key: I('<circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v4"/>'), free: I('<path d="M4 20L17 7M17 7l3-3M14 4l6 6"/>') };
 
 const DEF = { place: 'yard', cloth: 'green', pocket: 'normal', aim: 'short', clock: 0, race: 1 };
-let cfg = { ...DEF, ...LS.get('cfg', {}) }, level = LS.get('level', 'mid'), cnt = LS.get('cnt', 2), names = LS.get('names', []), me = LS.get('me', ''); if (!me) { me = 'p-' + Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(36)).join('').slice(0, 18).padEnd(12, '0'); LS.set('me', me); }
+let cfg = { ...DEF, ...LS.get('cfg', {}) }, level = LS.get('level', 'mid'), cnt = LS.get('cnt', 2), names = LS.get('names', []), sid = LS.get('me', ''); if (!sid) { sid = 'p-' + Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(36)).join('').slice(0, 18).padEnd(12, '0'); LS.set('me', sid); } const me = NET.pub(sid);
 snd.off = !!LS.get('mute', 0);
 const NAMES = { place: { yard: 'المجلس', hall: 'الصالة' }, cloth: { green: 'أخضر', blue: 'أزرق', wine: 'عنابي', camel: 'وبري' }, pocket: { wide: 'واسعة', normal: 'عادية', tight: 'ضيقة' }, aim: { long: 'طويل', short: 'قصير', none: 'بدون' }, clock: { 0: 'مفتوح', 30: '٣٠ ثانية', 45: '٤٥ ثانية', 60: '٦٠ ثانية' }, race: { 1: 'شوط واحد', 2: 'شوطين', 3: '٣ أشواط', 5: '٥ أشواط' }, level: { easy: 'سهل', mid: 'وسط', hard: 'صعب' }, cnt: { 2: 'اثنين', 4: 'أربعة، فريقين' } };
 
@@ -121,17 +121,17 @@ function openRoom(sv) {
   H.net = NET.host({ room: H.room, onNet: setNet,
     onHi(id, m) { const p = H.pl.find(x => x.id === id); if (!p && inGame()) return 'اللعبة بدأت، انتظرهم يخلصون.'; if (!p && H.pl.length >= 4) return 'الغرفة مليانة.'; const n = String(m.n || '').trim().slice(0, 16) || 'لاعب'; if (p) p.on = true; else H.pl.push({ id, n: H.pl.some(x => x.n === n) ? n + ' ' + ar(H.pl.length + 1) : n, on: true }); return ''; },
     onMsg(id, m) { const pl = H.pl.find(p => p.id === id); if (!pl) return; if (m.t === 'hi') { lobby(); if (inGame()) { H.net.to(id, { t: 'st', S: run?.res ? run.res.S : M.S }); toast(`${pl.n} رجع`); } return; }
-      if (m.t === 'bye') return this.onDrop(id, 1); if (!inGame()) return; const turnNow = ['aim', 'place', 'replay'].includes(ph) && player(M.S)?.id === id && M.S.over === null;
+      if (!inGame()) return; const turnNow = ['aim', 'place', 'replay'].includes(ph) && player(M.S)?.id === id && M.S.over === null;
       if (m.t === 'pos') { const v = { ...m, id }; seen(v); H.net.all(v, id); return; }
       if (m.t === 'aim' && turnNow) { ghost(m); H.net.all(m, id); }
       else if (m.t === 'shot' && turnNow && m.n === M.S.n && okShot(m.shot)) { if (M.S.hand && canPlace(M.S, +m.x, +m.z)) Object.assign(cueBall(), { x: +m.x, z: +m.z }); aim.p = clamp((m.shot.v - 0.3) / VM, 0, 1); aim.ang = m.shot.ang; shoot(m.shot); } },
-    onDrop(id, bye) { const p = H.pl.find(x => x.id === id); if (!p) return; p.on = false; G.leave(id); if (!inGame()) H.pl = H.pl.filter(x => x.id !== id); else toast(`${p.n} انقطع اتصاله. ننتظره، أو تخطَّ دوره من القائمة.`, 0, 5000); lobby(); } });
+    onDrop(id, bye) { const p = H.pl.find(x => x.id === id); if (!p) return; p.on = false; G.leave(id); if (!inGame()) H.pl = H.pl.filter(x => x.id !== id); else toast(bye ? `${p.n} طلع من اللعبة. تقدر تتخطى دوره من القائمة.` : `${p.n} انقطع اتصاله. ننتظره، أو تخطَّ دوره من القائمة.`, 0, 5000); lobby(); } });
   scr = 'lobby'; ph = 'menu'; lobby(); draw();
 }
 const okShot = s => s && [s.ang, s.v, s.a, s.b, s.el].every(Number.isFinite) && s.v > 0 && s.v <= 11.1 && s.a * s.a + s.b * s.b <= 0.31 && s.el >= 0 && s.el <= 1.06 && (delete s.s, true);
 const ghost = m => { if (ph === 'replay' || ph === 'run' || mine() || ![m.g, m.p, m.x, m.z, m.a, m.b, m.e].every(Number.isFinite)) return; away = !!m.s; Object.assign(aim, { ang: m.g, p: clamp(m.p, 0, 1), a: m.a, b: m.b, el: m.e }); if (M.S.hand) { const c = cueBall(); c.x = clamp(m.x, -L, L); c.z = clamp(m.z, -W, W); G.set(M.S.b); if (ph === 'place' && m.d) ph = 'aim'; } dirty(); };
 function joinRoom(code) {
-  J = {}; lob = null; J.net = NET.join({ room: code, onNet: setNet, hello: () => ({ id: me, n: nameOf() }), onEnd(m) { J = null; lob = null; if (m) toast(m, 0, 5000); home(); },
+  J = {}; lob = null; J.net = NET.join({ room: code, onNet: setNet, hello: () => ({ id: sid, n: nameOf() }), onEnd(m) { J = null; lob = null; if (m) toast(m, 0, 5000); home(); },
     onMsg(m) { if (m.t === 'lob') { lob = m.lob; if (m.cfg && !M) { setup({ ...cfg, ...m.cfg }); } if (scr === 'lobby') draw(); }
       else if (m.t === 'aim' && M) ghost(m);
       else if (m.t === 'pos') seen(m);
@@ -156,7 +156,7 @@ const A = {
   startai: () => begin('ai', [[{ n: nameOf() === 'لاعب' ? 'أنت' : nameOf() }], [{ n: 'الكمبيوتر' }]]),
   startlocal() { const seen = {}, n = i => { let x = (names[i] || '').trim() || 'لاعب ' + ar(i + 1); while (seen[x]) x += ' ' + ar(i + 1); seen[x] = 1; return { n: x }; }; begin('local', cnt === 4 ? [[n(0), n(1)], [n(2), n(3)]] : [[n(0)], [n(1)]]); },
   free() { const s = newGame({ ...cfg, clock: 0, race: 1 }, [[{ n: '' }], [{ n: '' }]], 0); s.hand = 0; begin('free', null, s); },
-  resume() { const s = LS.get('save', null); if (!s) return go('menu'); level = s.level || level; if (s.mode === 'net') { openRoom(s); begin('net', null, s.S); } else begin(s.mode, null, s.S); },
+  resume() { let s = LS.get('save', null); if (!s) return go('menu'); s = JSON.parse(JSON.stringify(s).replace(/"id":"(p-[a-z0-9]+)"/g, (_, i) => `"id":"${NET.pub(i)}"`)); level = s.level || level; if (s.mode === 'net') { openRoom(s); begin('net', null, s.S); } else begin(s.mode, null, s.S); },
   open: () => openRoom(), join() { const c = num($('code').value).replace(/\D/g, ''); if (c.length !== 5) return toast('الرمز ٥ أرقام.'); joinRoom(c); },
   share() { const u = NET.link(H.room); if (navigator.share) navigator.share({ title: 'بلياردو', text: `تعال نلعب بلياردو. رمز الغرفة ${ar(H.room)}`, url: u }).catch(() => {}); else navigator.clipboard?.writeText(u).then(() => toast('نسخنا لك الرابط.')).catch(() => toast(u)); },
   startnet() { const p = H.pl.filter(x => x.on).map(({ id, n }) => ({ id, n })); H.pl = H.pl.filter(x => x.on); if (p.length < 2) return; const s = newGame({ ...cfg }, [p.filter((_, i) => i % 2 === 0), p.filter((_, i) => i % 2)], Math.random() < 0.5 ? 0 : 1); begin('net', null, s); H.net.all({ t: 'st', S: s }); },

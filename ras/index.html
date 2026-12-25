@@ -1,11 +1,12 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#2b1925">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#2b1925">
 <link rel="manifest" href="../icons/jawal.json?v=2"><link rel="apple-touch-icon" href="../icons/laffa-180.png"><link rel="icon" href="../icons/laffa-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="لفّة"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="description" content="اثنين وجه لوجه، والأسرع يكسب."><meta property="og:type" content="website"><meta property="og:title" content="راس براس | لفّة"><meta property="og:description" content="اثنين وجه لوجه، والأسرع يكسب."><meta property="og:image" content="https://ifr17i.github.io/nadra/icons/laffa-og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <title>راس براس</title>
 <link rel="preload" href="../ui/f/ruqaa-700-arabic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../ui/ui.css?v=2">
+<link rel="stylesheet" href="../ui/ui.css?v=5">
 <style>
 .duel{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;grid-template-rows:1fr auto 1fr;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);user-select:none;-webkit-user-select:none;touch-action:none;overflow:hidden}
 .sd{display:grid;align-content:center;gap:10px;padding:10px 16px;text-align:center;background:color-mix(in srgb,var(--k) 16%,var(--bg))}.sd.up{transform:rotate(180deg)}
@@ -23,11 +24,11 @@
 <div class="scores" id="sc"></div>
 <main id="app" aria-live="polite"></main>
 </div>
-<script src="../ui/ui.js"></script>
-<script src="../ui/art.js?v=2"></script>
+<script src="../ui/ui.js?v=5"></script>
+<script src="../ui/art.js?v=5"></script>
 <script>document.getElementById('art').innerHTML=ART.ras[1]</script>
-<script src="../ui/kit.js?v=2"></script>
-<script src="data.js?v=2"></script>
+<script src="../ui/kit.js?v=5"></script>
+<script src="data.js?v=5"></script>
 <script>
 {
 const {esc,take,shuffle}=Kit;let S,tk=0,tm=0,lastP=0;const KC=['var(--t0)','var(--t1)'];const R=n=>Math.floor(Math.random()*n);
@@ -61,6 +62,6 @@ won:()=>`<div class="res"><div class="meta">${S.sc[0]} - ${S.sc[1]}</div><div cl
 }});
 }
 </script>
-<script src="../ui/live.js"></script>
+<script src="../ui/live.js?v=5"></script>
 </body>
 </html>

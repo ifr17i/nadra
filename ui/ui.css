@@ -136,3 +136,6 @@ ol.how{background:none;padding:0}ol.how li::before{background:var(--s2);color:va
 .res:has(.w):has(+.score)::after,.win:has(.w)::after{content:"";display:block;height:34px;max-width:320px;margin:4px auto 10px;background:var(--hdb) 50% 20px/12px 14px repeat-x,var(--shm) 50% 0/20px 20px repeat-x;animation:laf .7s cubic-bezier(.2,.8,.2,1) both}
 @keyframes laf{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0)}}
 @media(prefers-reduced-motion:reduce){.res::after,.win::after{animation:none!important}}
+
+/* حواف شاشة الجوال */
+body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}.shell,.site{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}

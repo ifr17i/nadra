@@ -1,11 +1,12 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#2b1925">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#2b1925">
 <link rel="manifest" href="../icons/jawal.json?v=2"><link rel="apple-touch-icon" href="../icons/laffa-180.png"><link rel="icon" href="../icons/laffa-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="لفّة"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="description" content="فريقك يوصف وأنت تخمن."><meta property="og:type" content="website"><meta property="og:title" content="على الجبهة | لفّة"><meta property="og:description" content="فريقك يوصف وأنت تخمن."><meta property="og:image" content="https://ifr17i.github.io/nadra/icons/laffa-og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <title>على الجبهة</title>
 <link rel="preload" href="../ui/f/ruqaa-700-arabic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../ui/ui.css?v=2">
+<link rel="stylesheet" href="../ui/ui.css?v=5">
 <style>
 :root{--t0:#7ba3cc;--t1:#a593cc}
 #play{position:fixed;inset:0;z-index:5;display:none;grid-template-rows:auto 1fr auto;background:var(--bg);user-select:none;-webkit-user-select:none}#play.on{display:grid}
@@ -23,11 +24,11 @@
 <main id="app" aria-live="polite"></main>
 </div>
 <div id="play" aria-live="polite"><div class="top"><span id="pt"></span><span class="t" id="ptime"></span><button data-act="endturn" data-sure="أنهي الدور؟">إنهاء الدور</button></div><div class="word"><div><span id="pw"></span><small id="pc"></small></div></div><div class="btns"><button class="no" data-act="skipw">تعدية</button><button class="ok" data-act="okw">صح</button></div></div>
-<script src="../ui/ui.js"></script>
-<script src="../ui/kit.js?v=2"></script>
-<script src="../ui/art.js?v=2"></script>
+<script src="../ui/ui.js?v=5"></script>
+<script src="../ui/kit.js?v=5"></script>
+<script src="../ui/art.js?v=5"></script>
 <script>document.getElementById('art').innerHTML=ART.jabha[1]</script>
-<script src="../jawal/words.js"></script>
+<script src="../jawal/words.js?v=5"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -104,6 +105,6 @@ const boot=d=>{if(d&&d.v&&d.teams&&V[d.v]){S=d;if(S.v==='play')S.v='sum'}draw()}
 Kit.resume('jabha',()=>S,boot);
 }
 </script>
-<script src="../ui/live.js"></script>
+<script src="../ui/live.js?v=5"></script>
 </body>
 </html>
