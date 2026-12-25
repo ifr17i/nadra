@@ -29,7 +29,7 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const W=window.WORDS||{};const CATS=Object.keys(W);
 const def=()=>({v:'setup',pl:['لاعب 1','لاعب 2','لاعب 3','لاعب 4'].map(n=>({n,s:0})),cfg:{cat:'عشوائي',spies:1,min:5,rounds:5},word:'',cat:'',spy:[],k:0,shown:false,end:0,first:0,vote:null,round:0,usedW:[]});
-let S=def(),tmr;
+let S=def(),tmr;const G=Kit.gate();
 const save=()=>{try{Kit.set('jawal-players',S.pl.map(p=>p.n))}catch(e){}};
 try{const n=Kit.get('jawal-players',null)||JSON.parse(localStorage.getItem('dakheel-names'));if(Array.isArray(n)&&n.length>=3)S.pl=n.slice(0,12).map(x=>({n:String(x).slice(0,18),s:0}))}catch(e){}
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
@@ -48,7 +48,7 @@ const acts={
   start(){S.round=0;S.pl.forEach(p=>p.s=0);S.pl.forEach((p,i)=>p.n=p.n.trim()||'لاعب '+(i+1));save();deal()},
   show(){S.shown=true},
   hide(){S.shown=false;S.k++;if(S.k>=S.pl.length){S.v='talk';S.end=Date.now()+S.cfg.min*60000}},
-  vote(){S.v='vote'},
+  vote(){S.v='vote'},talk(){S.v='talk'},
   mixp(){S.pl=Kit.shuffle(S.pl)},plus(){S.end=Math.max(Date.now(),S.end)+60000;S.rung=0},ask(){S.ask=Kit.take('dakheel-ask',ASK)[0]},
   pick(e){S.vote=+e.dataset.i;S.v=isSpy(S.vote)?'guess':'lost'},
   guessed(e){const ok=e.dataset.ok==='1';S.gok=ok;
@@ -85,7 +85,7 @@ const V={
     <div class="timer" id="tm">--:--</div>${S.ask?`<div class="ask" style="margin-bottom:12px"><small>سؤال مقترح</small>${esc(S.ask)}</div>`:''}<div class="acts"><button data-act="ask">${S.ask?'سؤال غيره':'ما عندي سؤال، اقترح لي'}</button><button data-act="plus">زيد دقيقة</button></div>
     <button class="pri big" data-act="vote">صوتوا الحين</button>${hostBox(`<button data-act="cancel">إنهاء الجولة وكشف الدخيل بدون نقاط</button>${SWAP}${FIN}`)}`,
   vote:()=>`<h2>مين الدخيل؟</h2><p>اتفقوا على واحد واضغطوا اسمه${S.spy.length>1?' (يكفي تكشفون واحد من الدخلاء)':''}.</p>
-    <div class="pl">${S.pl.map((p,i)=>`<button data-act="pick" data-i="${i}">${esc(p.n)}</button>`).join('')}</div>`,
+    <div class="pl">${S.pl.map((p,i)=>`<button data-act="pick" data-i="${i}" data-sure="متأكدين؟">${esc(p.n)}</button>`).join('')}</div><div class="acts"><button data-act="talk">رجوع للنقاش</button></div>`,
   guess:()=>`<div class="res"><div class="meta">صح!</div><div class="w">${esc(S.pl[S.vote].n)} دخيل</div></div>
     <p style="margin-top:12px">بس عنده فرصة أخيرة: يقول الكلمة اللي يظنها بصوت عالي. بعدين اضغطوا الزر الصح.</p>
     <div class="acts"><button class="pri" data-act="guessed" data-ok="1">عرفها، الدخيل فاز</button><button data-act="guessed" data-ok="0">ما عرفها، فزنا</button></div>`,
@@ -97,9 +97,9 @@ const V={
     ${S.round>=S.cfg.rounds?'<button class="pri big" data-act="finish">النتيجة النهائية</button>':`<button class="pri big" data-act="next">الجولة الجاية</button>${hostBox(FIN)}`}`,
   end:()=>{const m=Math.max(...S.pl.map(p=>p.s)),w=S.pl.filter(p=>p.s===m);return `<div class="res"><div class="meta">${m?(w.length>1?'تعادل':'الفايز'):'خلصت اللعبة'}</div>${m?`<div class="w" style="color:var(--c)">${w.map(p=>esc(p.n)).join(' و ')}</div>`:''}</div>${scores()}<button class="pri big" data-act="start">لعبة جديدة بنفس اللاعبين</button><div class="acts"><button data-act="setup">تغيير اللاعبين أو الإعدادات</button></div>`}
 };
-function draw(){clearInterval(tmr);$('app').innerHTML=V[S.v]();
+function draw(){clearInterval(tmr);G.at([S.v,S.k,S.shown,S.round].join());$('app').innerHTML=V[S.v]();
   if(S.v==='talk'){const t=$('tm');const tick=()=>{const l=Math.max(0,S.end-Date.now());const m=Math.floor(l/60000),s=Math.floor(l/1000)%60;t.textContent=m+':'+String(s).padStart(2,'0');if(l<=0){clearInterval(tmr);t.textContent='خلص الوقت';if(!S.rung){S.rung=1;Kit.buzz()}}};tick();tmr=setInterval(tick,500)}}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;acts[b.dataset.act](b);draw()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||S.v!=='setup'&&G.hit())return;acts[b.dataset.act](b);draw()});
 document.addEventListener('input',e=>{const i=e.target.dataset.pl;if(i!=null)S.pl[+i].n=e.target.value});
 document.addEventListener('change',e=>{const i=e.target.dataset.pl;if(i!=null&&Kit.fix(S.pl,+i,12,k=>({n:'لاعب '+(k+1),s:0})))setTimeout(draw,150)});
 const boot=d=>{if(d&&d.v&&d.pl&&V[d.v]){S=d;S.shown=false}draw()};
