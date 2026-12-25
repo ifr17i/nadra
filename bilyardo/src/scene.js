@@ -25,7 +25,7 @@ const sTex = (img, o = {}) => { const t = new T.Texture(img); t.colorSpace = T.S
 
 export function make(cv) {
   const gl = new T.WebGLRenderer({ canvas: cv, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }); gl.toneMapping = T.NoToneMapping; gl.outputColorSpace = T.LinearSRGBColorSpace;
-  const scene = new T.Scene(), cam = new T.PerspectiveCamera(46, 1, 0.03, 14), post = new Post(gl); let dpr = Math.min(2, devicePixelRatio || 1), W0 = 0, H0 = 0; scene.background = new T.Color(0x050302);
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera(46, 1, 0.03, 14), post = new Post(gl); let dpr = Math.min(1.5, devicePixelRatio || 1), W0 = 0, H0 = 0; scene.background = new T.Color(0x050302);
   let tbl = null, place = null, env = null, felt = clothMat(), look = LAMP.yard, foc = [2.6, 1.8]; const balls = new Map(), IM = {}, MT = {};
   const phys = (o, col = 0xffffff) => { const m = new T.MeshPhysicalMaterial({ color: col, ...o }); m.envMap = env; return m; };
   const dispose = o => { scene.remove(o); o.traverse(m => m.geometry?.dispose()); };
@@ -108,7 +108,7 @@ export function make(cv) {
     gl, scene, cam, balls,
     async setup(cfg) { const k = cfg.place + cfg.cloth + cfg.pocket; if (api.k === k) return true; api.k = k;
       try { await (api.base ||= base()); if (api.pl !== cfg.place) { api.pl = cfg.place; api.room = buildPlace(cfg.place); } await api.room; } catch (e) { api.k = api.pl = ''; throw e; }
-      if (api.k !== k) return false; light(cfg); buildTable(cfg); scene.traverse(m => { if (m.material?.envMap) { m.material.envMap = null; m.material.needsUpdate = true; } }); return api.ready = true; },
+      if (api.k !== k) return false; light(cfg); buildTable(cfg); scene.traverse(m => { if (m.material?.envMap) { m.material.envMap = null; m.material.needsUpdate = true; } }); api.ready = true; const hid = []; scene.traverse(m => { if (!m.visible) { hid.push(m); m.visible = true; } }); api.render(); hid.forEach(m => m.visible = false); return true; },
     set(list) { const seen = new Set(); for (const o of list) { seen.add(o.id); const m = geoBall(o.id); m.visible = !o.out; m.position.set(o.x, R, o.z); if (o.q) m.quaternion.set(...o.q); } for (const [id, m] of balls) if (!seen.has(id)) m.visible = false; },
     frame(rep, t) { const n = rep.frames.length - 1, f = Math.min(n, Math.max(0, t * FPS)), i = Math.floor(f), k = f - i, a = rep.frames[i], b = rep.frames[Math.min(n, i + 1)], q = new T.Quaternion(); rep.ids.forEach((id, j) => { const o = j * STRIDE, m = geoBall(id); m.visible = !a[o + 7]; if (!m.visible) return; m.position.set(a[o] + (b[o] - a[o]) * k, R + a[o + 1] + (b[o + 1] - a[o + 1]) * k, a[o + 2] + (b[o + 2] - a[o + 2]) * k); m.quaternion.set(a[o + 3], a[o + 4], a[o + 5], a[o + 6]).slerp(q.set(b[o + 3], b[o + 4], b[o + 5], b[o + 6]), k); }); },
     // العصا: pull المسافة عن البيضا
@@ -118,9 +118,9 @@ export function make(cv) {
     halo(c, ok = true) { halo.visible = !!c; if (c) { halo.position.set(c.x, 0.003, c.z); halo.material.color.set(ok ? 0x8fd0ff : 0xff7a6a); } },
     trail(rep) { if (!rep) { trails.children.forEach(m => m.geometry.dispose()); trails.clear(); return; } while (trails.children.length > 5) { const m = trails.children[0]; m.geometry.dispose(); trails.remove(m); } trails.children.forEach(m => m.material.opacity *= 0.55); const j = rep.ids.indexOf(0) * STRIDE, p = []; for (const f of rep.frames) if (!f[j + 7]) p.push(f[j], 0.004, f[j + 2]); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); trails.add(new T.Line(g, new T.LineBasicMaterial({ color: 0xbfe4ff, transparent: true, opacity: 0.9 }))); },
     size(w, h) { W0 = w; H0 = h; gl.setPixelRatio(dpr); gl.setSize(w, h, false); post.size(w, h, dpr); cam.aspect = w / h; cam.fov = w < h ? 60 : 42; cam.updateProjectionMatrix(); },
-    slower() { if (dpr <= 1) return false; dpr = Math.max(1, dpr - 0.35); return true; },
+    slower(bad) { const lo = bad ? 1 : 1.2; if (dpr <= lo) return false; dpr = Math.max(lo, dpr - 0.3); api.size(W0, H0); return true; },
     focus(a, b) { foc[0] += (a - foc[0]) * 0.12; foc[1] += (b - foc[1]) * 0.12; },
-    render(t = 0) { CUT.value = cam.near > 0.1 ? 1 : 0; let i = 0; for (const m of balls.values()) { U.uB.value[i++].set(m.position.x, m.position.y, m.position.z, m.visible && api.ready ? R : 0); } post.render(scene, cam, foc[0], foc[1], look.ex, t); },
+    render(t = 0) { CUT.value = cam.near > 0.1 ? 1 : 0; let i = 0; if (api.ready) for (const m of balls.values()) if (m.visible) U.uB.value[i++].set(m.position.x, m.position.y, m.position.z, R); while (i < 16) U.uB.value[i++].w = 0; post.render(scene, cam, foc[0], foc[1], look.ex, t); },
     person(id, x, z, n, i) { let p = men.get(id); if (!p) { p = { g: man(i), x, z, n }; p.g.position.set(x, FLOOR, z); scene.add(p.g); men.set(id, p); } Object.assign(p, { tx: x, tz: z, n }); },
     people(dt) { let mv = false; const k = 1 - Math.exp(-dt * 5); for (const p of men.values()) { const g = p.g, dx = p.tx - p.x, dz = p.tz - p.z; if (Math.hypot(dx, dz) > 0.004) { mv = true; // يلف حول الطاولة وما يقطعها
         const A = Math.atan2(p.z / (W + 0.2), p.x / (L + 0.2)), Z = Math.atan2(p.tz / (W + 0.2), p.tx / (L + 0.2)), r = Math.hypot(p.x / (L + 0.2), p.z / (W + 0.2)), q = Math.hypot(p.tx / (L + 0.2), p.tz / (W + 0.2)), d = Math.atan2(Math.sin(Z - A), Math.cos(Z - A)), a = A + Math.max(-2.2 * dt, Math.min(2.2 * dt, d * k * 1.6)), rr = Math.max(1.12, r + (q - r) * k); p.x = Math.cos(a) * rr * (L + 0.2); p.z = Math.sin(a) * rr * (W + 0.2); if (Math.abs(d) < 0.01 && Math.abs(q - r) < 0.01) { p.x = p.tx; p.z = p.tz; } } g.position.x = p.x; g.position.z = p.z; g.rotation.y = Math.atan2(-p.x, -p.z); g.visible = Math.hypot(cam.position.x - p.x, cam.position.z - p.z) > 0.55 && (cam.near < 0.1 || V(p.x, 0.9, p.z).sub(cam.position).dot(cam.getWorldDirection(V())) > cam.near + 0.1); } return mv; },
