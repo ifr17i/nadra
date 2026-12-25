@@ -217,7 +217,7 @@ quip:{name:'أقوى رد',min:3,desc:'سؤال يبي له رد يضحك. ال�
   view(g,p){const d=g.d,s=g.ph==='show';return{q:d.q,my:d.a[p]||'',v:p in d.vote,o:g.ph==='write'?[]:d.o.map((q,i)=>({i,t:d.a[q],own:q===p,...(s?{x:E.pub(q),pt:(d.pt||{})[q]||0,by:Object.keys(d.vote).filter(r=>d.vote[r]===q).map(E.pub)}:{})})).sort((a,b)=>s?b.pt-a.pt:0)}}},
 
 wave:{name:'على الموجة',min:2,desc:'واحد يشوف مكان السهم بين طرفين مثل "بارد" و"حار"، ويعطيكم تلميح. وأنتم تحركون المؤشر للمكان اللي يقصده.',
-  round(g){const p=turn(g);Object.assign(g.d,{dr:p,e:E.take('wave',1)[0],t:5+Math.floor(Math.random()*91),h:'',v:{},pt:{}});E.phase('hint',60,[p])},
+  round(g){const p=turn(g);Object.assign(g.d,{dr:p,e:E.take('wave',1)[0],t:5+Math.floor(Math.random()*91),h:'',v:{},pt:{}});E.phase('hint',45,[p])},
   timeout(g){const d=g.d;if(g.ph==='hint')return d.h?E.phase('pick',45,g.A.filter(p=>p!==d.dr)):E.phase('show');if(g.ph!=='pick')return;
     let n=0,k=0;for(const p in d.v){const e=Math.abs(d.v[p]-d.t),x=e<=4?100:e<=10?70:e<=18?40:e<=26?20:0;d.pt[p]=x;n+=x;k++;E.award(p,x)}
     if(k){d.pt[d.dr]=Math.round(n/k/5)*5;E.award(d.dr,d.pt[d.dr])}E.phase('show')},
