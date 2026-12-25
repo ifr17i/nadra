@@ -222,7 +222,7 @@ flash(v,g){const[t,d]=TYPES[v.type];
 sus(v,g){const w=`<div class="paper mid"><p style="margin:0">كلمتك</p><div class="huge" style="font-size:52px">${esc(v.w)}</div></div>`;
   if(g.ph==='talk')return['',`${v.w?w:''}<p>كل واحد يوصف كلمته بصوت عالي <b>بكلمة وحدة</b>، بهالترتيب. لا تفضح نفسك، ممكن تكون أنت المشبوه!</p><div class="ppl">${v.order.map((x,i)=>pp({...P(x),on:true},`<i>${i+1}</i>`)).join('')}</div>`,''];
   if(g.ph==='vote')return['',`<h2>مين المشبوه؟</h2><p>كلمتك: ${esc(v.w)}</p>${v.my?wait('شكيت في '+nm(v.my)):g.inA?canVote(v.can):''}`,''];
-  return['',`<div class="paper mid">${face(v.odd)}<h2>المشبوه: ${nm(v.odd)}</h2><p>كلمته كانت <b>${esc(v.ws[1])}</b>، والباقين <b>${esc(v.ws[0])}</b>.</p><p><b>${v.caught?'انكشف!':'نجا منكم! +150'}</b></p></div>`+v.votes.map(([a,b])=>`<div class="row${b===v.odd?' hot':''}">${face(a)}<div>${nm(a)} شك في ${nm(b)}</div></div>`).join(''),'']}
+  return['',`<div class="paper mid">${face(v.odd)}<h2>المشبوه: ${nm(v.odd)}</h2><p>كلمته كانت <b>${esc(v.ws[1])}</b>، والباقين <b>${esc(v.ws[0])}</b>.</p><p><b>${v.caught?'انكشف!':'نجا منكم! +150'}</b></p></div>`+v.votes.map(([a,b])=>`<div class="row${b===v.odd?' hot':''}">${face(a)}<div>${nm(a)} شك في ${nm(b)}</div>${b===v.odd&&a!==v.odd?`<span class="n">+${v.caught?100:50}</span>`:''}</div>`).join(''),'']}
 };
 
 // ---------- تحديات برق ----------
