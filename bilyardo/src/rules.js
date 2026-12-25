@@ -31,7 +31,7 @@ export function judge(S, r, call) {
   if (scratch) foul = 'طاحت البيضا';
   else if (r.first === null) foul = 'البيضا ما لمست أي كورة';
   else if (!legal(S, r.first)) foul = was.g === null ? 'ضرب السودا أول' : was.left ? `ضرب كورة مو من ${KIND[was.g]}` : 'لازم يضرب السودا أول';
-  else if (!S.brk && !r.railAfter && !pot.length) foul = 'ما وصلت أي كورة للمطاط بعد الضربة';
+  // طلب صاحب اللعبة: ضربت كورتك وما دخلت؟ مو فاول، حتى لو ما وصلت شي للمطاط
   let keep = false;
   if (S.brk) {
     n.brk = false;
