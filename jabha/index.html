@@ -35,16 +35,17 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const W=window.WORDS||{};const CATS=Object.keys(W);const COL=['var(--t0)','var(--t1)'];
 const def=()=>({v:'setup',teams:[{n:'الفريق الأزرق',s:0},{n:'الفريق البنفسجي',s:0}],cfg:{cat:'خلطة',sec:60,rounds:3},turn:0,deck:[],cur:null,log:[],end:0,usedW:[]});
-let S=def(),tmr;
+let S=def(),tmr;const G=Kit.gate();
 const totalTurns=()=>S.cfg.rounds*S.teams.length;
 const team=()=>S.turn%S.teams.length;
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
+let gt=0;const wait=()=>S.go-Date.now(),face=()=>{const w=S.v==='play'?wait():0;$('pw').textContent=w>0?Math.ceil(w/1000):S.cur?S.cur.w:'';$('pc').textContent=w>0?'حط الجوال على جبهتك':S.cur?S.cur.c:''};
 function nextWord(){const c=S.cfg.cat==='خلطة'?rnd(CATS):S.cfg.cat;S.cur={w:Kit.take('w-'+c,W[c])[0],c}}
 function beep(f,d){if(Kit.muted())return;try{const a=beep.ctx||(beep.ctx=new (window.AudioContext||window.webkitAudioContext)());const o=a.createOscillator(),g=a.createGain();o.frequency.value=f;g.gain.value=.15;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+d)}catch(e){}}
 // الميلان: الشاشة للأرض = صح، والشاشة للسقف = تعدية. لازم يرجع الجوال مستقيم قبل الحركة الجاية
 let armed=false,seen=false,tl=null;
 const tilt=e=>{if(e.beta==null||e.gamma==null)return;seen=true;if(S.v!=='play'||!S.cfg.tilt)return;const z=Math.cos(e.beta*Math.PI/180)*Math.cos(e.gamma*Math.PI/180);
-  if(Math.abs(z)<.35){armed=true;return}if(!armed||Math.abs(z)<.68)return;armed=false;acts[z<0?'okw':'skipw']();$('pw').textContent=S.cur.w;$('pc').textContent=S.cur.c;scores()};
+  if(Math.abs(z)<.35){armed=true;return}if(!armed||Math.abs(z)<.68)return;armed=false;acts[z<0?'okw':'skipw']();face();scores()};
 const listen=()=>{if(!tl){tl=1;window.addEventListener('deviceorientation',tilt)}};
 const ask=()=>{const D=window.DeviceOrientationEvent;if(!D){S.cfg.tilt=0;S.note='جوالك ما يدعم الميلان، استخدموا الأزرار.';return}
   if(D.requestPermission)D.requestPermission().then(r=>{if(r==='granted')listen();else{S.cfg.tilt=0;S.note='ما انعطى إذن الحركة، استخدموا الأزرار.';draw()}}).catch(()=>{S.cfg.tilt=0;S.note='ما اشتغل الميلان، استخدموا الأزرار.';draw()});else listen()};
@@ -53,9 +54,9 @@ const acts={
   deal(){Kit.deal(S,2)},undeal(){S.tm=null},tilt(e){S.cfg.tilt=+e.dataset.val;S.note='';if(S.cfg.tilt)ask()},
   cfg(e){const k=e.dataset.k;S.cfg[k]=k==='cat'?e.dataset.val:+e.dataset.val},
   start(){S.teams.forEach((t,i)=>{t.s=0;t.n=t.n.trim()||'فريق '+(i+1)});S.turn=0;S.v='ready'},
-  go(){armed=false;if(S.cfg.tilt)ask();S.log=[];nextWord();S.end=Date.now()+S.cfg.sec*1000;S.v='play';beep(660,.15);try{document.documentElement.requestFullscreen?.()}catch(e){}},
-  okw(){if(S.v!=='play')return;S.log.push({w:S.cur.w,ok:1});S.teams[team()].s++;flash('ok');beep(880,.12);nextWord()},
-  skipw(){if(S.v!=='play')return;S.log.push({w:S.cur.w,ok:0});flash('no');beep(220,.15);nextWord()},
+  go(){armed=false;if(S.cfg.tilt)ask();S.log=[];nextWord();S.go=Date.now()+3000;S.end=S.go+S.cfg.sec*1000;S.v='play';beep(660,.15);try{document.documentElement.requestFullscreen?.()}catch(e){}},
+  okw(){if(S.v!=='play'||wait()>0||Date.now()-gt<350)return;gt=Date.now();S.log.push({w:S.cur.w,ok:1});S.teams[team()].s++;flash('ok');beep(880,.12);nextWord()},
+  skipw(){if(S.v!=='play'||wait()>0||Date.now()-gt<350)return;gt=Date.now();S.log.push({w:S.cur.w,ok:0});flash('no');beep(220,.15);nextWord()},
   next(){S.turn++;S.v=S.turn>=totalTurns()?'end':'ready'},
   fix(e){const i=+e.dataset.i,l=S.log[i];l.ok=l.ok?0:1;S.teams[team()].s+=l.ok?1:-1},
   again(){S.teams.forEach(t=>t.s=0);S.turn=0;S.v='ready'},
@@ -78,7 +79,7 @@ const V={
     <h3>كيف تنلعب؟</h3><ol class="how"><li>واحد من الفريق يحط الجوال على جبهته والشاشة لبرا.</li><li>فريقه يوصف له الكلمة بدون ما يقولها.</li><li>عرفها؟ <b>صح</b>. تعبتوا؟ <b>تعدية</b>. كل صح بنقطة.</li></ol>
     <button class="pri big" data-act="start">ابدأ</button>`,
   ready:()=>{const t=S.teams[team()];return `<div class="meta">الجولة ${Math.floor(S.turn/S.teams.length)+1} من ${S.cfg.rounds}</div><h2>دور <span style="color:${COL[team()]}">${esc(t.n)}</span></h2>
-    <p>${who()?`الجوال على جبهة <b class="who">${esc(who())}</b>،`:'اختاروا واحد منكم يحط الجوال على جبهته،'} والشاشة لجهة الفريق. أول ما يضغط "ابدأ" يبدأ الوقت (${S.cfg.sec} ثانية).</p>
+    <p>${who()?`الجوال على جبهة <b class="who">${esc(who())}</b>،`:'اختاروا واحد منكم يحط الجوال على جبهته،'} والشاشة لجهة الفريق. أول ما يضغط "ابدأ" يعد 3 ثواني، وبعدها يبدأ الوقت (${S.cfg.sec} ثانية).</p>
     <button class="pri big" data-act="go">ابدأ</button>${hostBox(`<button data-act="skipteam">تعدية دور هالفريق</button>${FIN}`)}`},
   play:()=>`<p class="meta">اللعب شغال…</p>`,
   sum:()=>{const n=S.log.filter(l=>l.ok).length;return `<h2>${esc(S.teams[team()].n)}: ${n} صح</h2><p class="meta">لو فيه كلمة انحسبت غلط بالخطأ، اضغط عليها تتعدل.</p>
@@ -90,16 +91,17 @@ const V={
 };
 function scores(){$('sc').innerHTML=S.v==='setup'?'':S.teams.map((t,i)=>`<span class="chip" style="background:${COL[i]}">${esc(t.n)} <b>${t.s}</b></span>`).join('')}
 function draw(){
-  clearInterval(tmr);$('app').innerHTML=V[S.v]();scores();
+  clearInterval(tmr);G.at(S.v,S.v==='sum'?700:350);$('app').innerHTML=V[S.v]();scores();
   const p=$('play');p.classList.toggle('on',S.v==='play');
   if(S.v!=='play'){try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}return}
   $('pt').textContent=S.teams[team()].n;
-  const show=()=>{$('pw').textContent=S.cur?S.cur.w:'';$('pc').textContent=S.cur?S.cur.c:''};show();
-  const tick=()=>{const l=Math.max(0,S.end-Date.now());$('ptime').textContent=Math.ceil(l/1000);show();
-    if(l<=0){clearInterval(tmr);beep(330,.5);S.v='sum';draw()}else if(l<=5000&&Math.ceil(l/1000)!==tick.last){tick.last=Math.ceil(l/1000);beep(520,.06)}};
+  let cd=0;
+  const tick=()=>{const l=Math.max(0,S.end-Date.now());face();if(wait()>0){$('ptime').textContent=S.cfg.sec;const n=Math.ceil(wait()/1000);if(n!==cd){cd=n;beep(560,.06)}return}
+    if(cd){cd=0;beep(880,.12)}$('ptime').textContent=Math.ceil(l/1000);
+    if(l<=0){clearInterval(tmr);beep(330,.5);S.log.push({w:S.cur.w,ok:0});S.v='sum';draw()}else if(l<=5000&&Math.ceil(l/1000)!==tick.last){tick.last=Math.ceil(l/1000);beep(520,.06)}};
   tick();tmr=setInterval(tick,200);
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;acts[b.dataset.act](b);if(!['okw','skipw'].includes(b.dataset.act))draw();else{$('pw').textContent=S.cur.w;$('pc').textContent=S.cur.c;scores()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||S.v!=='setup'&&G.hit())return;acts[b.dataset.act](b);if(!['okw','skipw'].includes(b.dataset.act))draw();else{face();scores()}});
 document.addEventListener('input',e=>{const i=e.target.dataset.team;if(i!=null)S.teams[+i].n=e.target.value});
 const boot=d=>{if(d&&d.v&&d.teams&&V[d.v]){S=d;if(S.v==='play')S.v='sum'}draw()};
 Kit.resume('jabha',()=>S,boot);
