@@ -171,7 +171,8 @@ ihj(v,g){const L=`<div class="paper mid" style="padding:12px"><p class="meta" st
   return[L,v.res.map((o,i)=>line1(o,o.k+' من 5',!i&&o.pt)).join('')+T,'']},
 tf(v,g){const q=`<div class="paper q">${esc(v.q)}</div>`;
   if(g.ph==='pick')return[q,v.my>=0?wait('قلت: '+(v.my?'صح':'خطأ')):g.inA?`<div class="two"><button class="y" data-a='{"i":1}'>صح</button><button class="n" data-a='{"i":0}'>خطأ</button></div>`:'',''];
-  return[q,`<h2>${v.a?'صح':'خطأ'}</h2>${v.more?`<p>${esc(v.more)}</p>`:''}`+v.res.map((o,i)=>line1(o,o.i<0?'ما جاوب':'قال '+(o.i?'صح':'خطأ'),!i&&o.pt)).join(''),'']},
+  const mi=(v.res.find(o=>o.x===V.me)||{i:-1}).i;
+  return[q,`<h2>الجواب: ${v.a?'صح':'خطأ'}</h2>${v.more?`<p>${esc(v.more)}</p>`:''}${mi<0?'':`<div class="msg ${mi===v.a?'ok':'no'}">${mi===v.a?'أصبت!':'ما أصبت.'}</div>`}`+v.res.map((o,i)=>line1(o,o.i<0?'ما جاوب':'قال '+(o.i?'صح':'خطأ'),!i&&o.pt)).join(''),'']},
 near(v,g){const q=`<div class="paper q">${esc(v.q)}</div>`;
   if(g.ph==='write')return[q,v.my!=null?wait('توقعك: '+num(v.my)+' '+v.u):g.inA?form('اكتب رقم'+(v.u?' ('+v.u+')':''),'أرسل',14).replace('<input','<input inputmode="decimal"'):'',''];
   return[q,`<div class="huge" style="color:var(--c)">${num(v.a)} <small style="font-size:18px">${v.u}</small></div>`+v.res.map((o,i)=>line1(o,o.v==null?'ما جاوب':o.v===v.a?num(o.v)+'، بالضبط!':num(o.v)+'، فرق '+num(+Math.abs(o.v-v.a).toFixed(1)),!i&&o.pt)).join(''),'']},
