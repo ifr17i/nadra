@@ -125,11 +125,10 @@ race:{name:'سباق القوائم',min:2,desc:'تطلع قائمة، وكل و
 emoji:{name:'فك الإيموجي',min:2,desc:'إيموجيات ورا بعض، ووراها فلم أو أكلة أو نادي. أول من يفكها ياخذ أكثر.',
   round(g){const[q]=E.take('emoji',1);g.d={e:q[0],a:q[1].split('|'),k:q[2],hit:[],no:{},near:{}};E.phase('write',45)},
   timeout(g){if(g.ph==='write')E.phase('show')},
-  tick(g,l){if(g.ph!=='write'||g.d.tip||l>.5)return false;g.d.tip=1;return true},
   act(g,p,a){const d=g.d;if(g.ph!=='write'||d.hit.includes(p))return;const t=clean(a.t,30);if(!nz(t))return;
     if(d.a.some(w=>same(w,t))){d.hit.push(p);E.award(p,[100,80,65,50,40][d.hit.length-1]||30);if(E.active(g).every(q=>d.hit.includes(q)))E.phase('show')}
     else{d.no[p]=t;d.near[p]=d.a.some(w=>close(t,w))}},
-  view(g,p){const d=g.d;return{e:d.e,k:d.k,hit:d.hit.map(E.pub),iHit:d.hit.includes(p),no:d.no[p]||'',near:!!d.near[p],tip:d.tip?[d.a[0][0],d.a[0].split(' ').map(w=>w.length).join(' + ')]:null,a:g.ph==='show'||d.hit.includes(p)?d.a[0]:''}}},
+  view(g,p){const d=g.d;return{e:d.e,k:d.k,hit:d.hit.map(E.pub),iHit:d.hit.includes(p),no:d.no[p]||'',near:!!d.near[p],a:g.ph==='show'||d.hit.includes(p)?d.a[0]:''}}},
 
 quiz:{name:'أسرع جواب',min:2,desc:'سؤال وأربع خيارات قدامك. ضغطة وحدة بس، واللي يجاوب صح وأسرع ياخذ أكثر.',
   round(g){const[q]=E.take('quiz',1);g.d={q:q[0],real:q[1],o:shuffle([q[1],...q[2]]),v:[]};E.phase('pick',18,g.A)},
@@ -407,12 +406,11 @@ mine:{name:'مين كتبها؟',min:3,desc:'سؤال عنك أنت. كل واح
 mathal:{name:'كمّل المثل',min:2,desc:'يطلع لك أول المثل، وأنت تكمّله. أول من يكمّلها صح ياخذ أكثر.',
   round(g){const[q]=E.take('mathal',1);g.d={q:q[0],a:q[1],hit:[],no:{},near:{}};E.phase('write',40)},
   timeout(g){if(g.ph==='write')E.phase('show')},
-  tick(g,l){if(g.ph!=='write'||g.d.tip||l>.5)return false;g.d.tip=1;return true},
   // تكفي الكلمة المهمة من التكملة
   act(g,p,a){const d=g.d;if(g.ph!=='write'||d.hit.includes(p))return;const t=clean(a.t,40);if(!nz(t))return;const w=t.split(' ');
     if(d.a.some(x=>same(x,t)||(!x.includes(' ')&&nz(x).length>2&&w.length<6&&w.some(y=>same(x,y))))){d.hit.push(p);E.award(p,[100,80,65,50,40][d.hit.length-1]||30);if(E.active(g).every(q=>d.hit.includes(q)))E.phase('show')}
     else{d.no[p]=t;d.near[p]=d.a.some(x=>close(t,x))}},
-  view(g,p){const d=g.d,k=g.ph==='show'||d.hit.includes(p);return{q:d.q,hit:d.hit.map(E.pub),iHit:d.hit.includes(p),no:d.no[p]||'',near:!!d.near[p],tip:d.tip?[d.a[0][0],d.a[0].split(' ').length]:null,a:k?d.a[0]:''}}},
+  view(g,p){const d=g.d,k=g.ph==='show'||d.hit.includes(p);return{q:d.q,hit:d.hit.map(E.pub),iHit:d.hit.includes(p),no:d.no[p]||'',near:!!d.near[p],a:k?d.a[0]:''}}},
 
 seven:{name:'احذر السبعة',min:2,desc:'نردين ينرمون والنقاط تتجمع قدامكم. اسحبها لك بأي وقت، أو كمّل وخاطر. إذا طلع مجموعهم سبعة، ضاعت على كل اللي ما سحب.',
   round(g){g.d={al:[...g.A],n:0,pot:0,z:[],out:{},st:{},boom:0};this.roll(g)},
