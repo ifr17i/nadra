@@ -1,0 +1,73 @@
+// تظليل واقعي: ظل الكور على القماش وعلى بعضها محسوب بالمعادلة، وعمق الصورة، ووهج اللمبات
+import * as T from 'three';
+import { R, L, W } from './physics.js';
+export const U = { uB: { value: Array.from({ length: 16 }, () => new T.Vector4()) }, uN: { value: 16 }, uLp: { value: [new T.Vector3(), new T.Vector3(), new T.Vector3()] }, uLc: { value: new T.Color() }, uAm: { value: new T.Color() }, uSoft: { value: 9 }, uCl: { value: new T.Color() }, uFelt: { value: null }, uPk: { value: Array.from({ length: 6 }, () => new T.Vector3()) } };
+const COMMON = `
+uniform vec4 uB[16];uniform vec3 uLp[3];uniform vec3 uLc,uAm,uCl;uniform float uSoft;uniform vec3 uPk[6];
+float ballAO(vec3 p,vec3 n){float a=1.;for(int i=0;i<16;i++){vec4 b=uB[i];if(b.w<=0.)continue;vec3 d=b.xyz-p;float l2=dot(d,d);if(l2>.05||l2<b.w*b.w*1.03&&dot(n,d)<0.)continue;float l=sqrt(l2);a*=1.-clamp(dot(n,d)/l,0.,1.)*min(1.,b.w*b.w/l2)*.96;}return a;}
+float ballSh(vec3 p,vec3 lp){vec3 rd=normalize(lp-p);float s=1.;for(int i=0;i<16;i++){vec4 b=uB[i];if(b.w<=0.)continue;vec3 oc=p-b.xyz;float c2=dot(oc,oc);if(c2>.045)continue;float q=dot(oc,rd),c=c2-b.w*b.w,h=q*q-c;float d=-b.w+sqrt(max(0.,b.w*b.w-h)),t=-q-sqrt(max(0.,h));if(t>0.)s*=smoothstep(-.12,1.,1.4*uSoft*d/t+.25);}return s;}
+`;
+const V3 = `varying vec3 vW,vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`;
+export const clothMat = () => new T.ShaderMaterial({ uniforms: { ...U }, vertexShader: V3, fragmentShader: COMMON + `
+uniform sampler2D uFelt;varying vec3 vW,vN;
+void main(){vec3 n=normalize(vN),v=normalize(cameraPosition-vW);float bed=step(vW.y,.0008)*step(.9,n.y);
+ vec2 uv=abs(n.y)>.5?vW.xz:(abs(n.x)>abs(n.z)?vW.zy:vW.xy);float dist=distance(cameraPosition,vW);
+ float f1=texture2D(uFelt,uv*4.6).r,f2=texture2D(uFelt,uv.yx*1.7+.31).r,f3=texture2D(uFelt,uv*.37).r;
+ float fib=mix(1.,.08+f1*1.95,clamp(1.5-dist*.42,.3,.95))*(.82+.36*f2)*(.93+.14*f3);
+ vec3 dif=vec3(0.),sh=vec3(0.);
+ for(int i=0;i<3;i++){vec3 l=uLp[i]-vW;float d2=dot(l,l);l/=sqrt(d2);float w=max(0.,dot(n,l));float cone=smoothstep(.28,.75,l.y);float s=ballSh(vW,uLp[i]);dif+=uLc*w*cone*s/d2;sh+=uLc*cone*s/d2;}
+ float ao=ballAO(vW,n);
+ float dx=L_-abs(vW.x),dz=W_-abs(vW.z);float rail=1.;
+ if(bed>.5){float pk=1.;for(int i=0;i<6;i++)pk=min(pk,smoothstep(uPk[i].z-.004,uPk[i].z+.05,distance(vW.xz,uPk[i].xy)));
+  float e=min(dx,dz);rail=mix(.3,1.,smoothstep(-.012,.05,e))*mix(.72,1.,smoothstep(0.,.16,e));rail*=mix(.35,1.,pk);
+  float r=1.-smoothstep(uPk[0].z,uPk[0].z+.006,0.);} else rail=mix(.35,1.,smoothstep(.0,.034,vW.y));
+ float fr=pow(1.-max(0.,dot(n,v)),3.);
+ vec3 c=uCl*fib*(dif*rail+uAm*ao*rail)+mix(uCl,vec3(dot(uCl,vec3(.33))),.25)*fr*.55*fib*(sh*rail+uAm*ao);
+ c*=mix(.55,1.,ao);
+ gl_FragColor=vec4(c,1.);}`.replace(/L_/g, L.toFixed(4)).replace(/W_/g, W.toFixed(4)) });
+
+// كورة: تعكس المكان، وتظلم عند ملامسة القماش وبجنب جاراتها
+export function ballMat(map) { const m = new T.MeshPhysicalMaterial({ map, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.025, envMapIntensity: 1, ior: 1.52 });
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBw,vBn;').replace('#include <project_vertex>', '#include <project_vertex>\nvBw=(modelMatrix*vec4(transformed,1.)).xyz;vBn=normalize(mat3(modelMatrix)*objectNormal);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBw,vBn;\n' + COMMON).replace('#include <opaque_fragment>', `
+ {vec3 n=normalize(vBn),v=normalize(cameraPosition-vBw),r=reflect(-v,n);float ao=ballAO(vBw,n);float g=smoothstep(-1.,.35,n.y);float gao=mix(.22,1.,g)*mix(.45,1.,ao);
+ float up=smoothstep(-.75,.12,r.y);vec3 dfl=reflectedLight.indirectDiffuse+reflectedLight.directDiffuse;
+ float cr=ballAO(vBw,r);
+ vec3 bounce=uCl*diffuseColor.rgb*uLc*.16*(1.-g)*ao;
+ outgoingLight=dfl*gao+bounce+(outgoingLight-dfl-0.*n)*mix(.3,1.,up)*mix(.35,1.,cr);}
+#include <opaque_fragment>`); }; return m; }
+
+// خشب الحواف: العروق تمشي مع طول كل ضلع، وفوقها لكر
+export function woodMat(map, o = {}) { map.wrapS = map.wrapT = T.RepeatWrapping; const m = new T.MeshPhysicalMaterial({ map, roughness: 0.42, clearcoat: 0.85, clearcoatRoughness: 0.09, ...o });
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBw,vBn;').replace('#include <project_vertex>', '#include <project_vertex>\nvBw=(modelMatrix*vec4(transformed,1.)).xyz;vBn=normalize(mat3(modelMatrix)*objectNormal);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBw,vBn;\n').replace('#include <map_fragment>', `{float ax=abs(vBw.x)-${L.toFixed(3)},az=abs(vBw.z)-${W.toFixed(3)};bool lng=az>ax;vec2 q=lng?vec2(vBw.x*.62+(vBw.z>0.?.37:0.),(vBw.z+vBw.y*sign(vBw.z)*-1.)*2.4):vec2(vBw.z*.62+(vBw.x>0.?.61:.13),(vBw.x+vBw.y*sign(vBw.x)*-1.)*2.4);vec4 t=texture2D(map,q);diffuseColor*=t;float mt=abs(ax-az);if(vBn.y>.5)diffuseColor.rgb*=mix(.45,1.,smoothstep(0.,.0016,mt));float un=smoothstep(-.02,-.2,vBw.y);diffuseColor.rgb*=1.-.6*un;}`); }; return m; }
+
+// ---------- عمق ووهج وألوان ----------
+const FS = `varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}`;
+export class Post {
+  constructor(gl) { this.gl = gl; const rt = (d, s) => { const t = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: s || 0, depthBuffer: !!d, minFilter: T.LinearFilter, magFilter: T.LinearFilter }); if (d) { t.depthTexture = new T.DepthTexture(4, 4, T.UnsignedIntType); } return t; };
+    this.main = rt(1, 4); this.a = rt(); this.b = rt(); this.g1 = rt(); this.g2 = rt(); this.g3 = rt(); this.g4 = rt(); this.cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.quad = new T.Mesh(new T.PlaneGeometry(2, 2)); this.sc = new T.Scene(); this.sc.add(this.quad); this.quad.frustumCulled = false;
+    const m = (u, f) => new T.ShaderMaterial({ uniforms: Object.fromEntries(Object.entries(u).map(([k, v]) => [k, { value: v }])), vertexShader: FS, fragmentShader: 'varying vec2 vU;' + f, depthTest: false, depthWrite: false });
+    const Z = `uniform sampler2D tD;uniform float n,f,zf,zr;float vz(vec2 u){float d=texture2D(tD,u).r;return n*f/(f-d*(f-n));}float coc(vec2 u){return clamp((vz(u)-zf)/zr,0.,1.);}`;
+    this.down = m({ t: null, tD: null, n: 0, f: 0, zf: 0, zr: 1 }, Z + 'uniform sampler2D t;void main(){vec3 c=texture2D(t,vU).rgb;gl_FragColor=vec4(min(c,vec3(9.)),coc(vU));}');
+    this.blur = m({ t: null, px: new T.Vector2(), r: 9 }, 'uniform sampler2D t;uniform vec2 px;uniform float r;void main(){vec4 c=texture2D(t,vU);float R=c.a*r;vec3 s=c.rgb;float w=1.;if(R>.4)for(int i=1;i<30;i++){float k=float(i),q=sqrt(k/30.)*R,a=k*2.39996;vec4 e=texture2D(t,vU+vec2(cos(a),sin(a))*q*px);float g=smoothstep(q-1.5,q+.5,e.a*r);s+=e.rgb*g;w+=g;}gl_FragColor=vec4(s/w,c.a);}');
+    this.bright = m({ t: null }, 'uniform sampler2D t;void main(){vec3 c=texture2D(t,vU).rgb;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(1.1,2.6,l)*min(1.,5./max(l,.01)),1.);}');
+    this.gauss = m({ t: null, d: new T.Vector2() }, 'uniform sampler2D t;uniform vec2 d;void main(){vec3 s=texture2D(t,vU).rgb*.196;s+=(texture2D(t,vU+d*1.41).rgb+texture2D(t,vU-d*1.41).rgb)*.297;s+=(texture2D(t,vU+d*3.29).rgb+texture2D(t,vU-d*3.29).rgb)*.0945;s+=(texture2D(t,vU+d*5.2).rgb+texture2D(t,vU-d*5.2).rgb)*.0104;gl_FragColor=vec4(s,1.);}');
+    this.fin = m({ t: null, tB: null, tG: null, tH: null, tD: null, n: 0, f: 0, zf: 0, zr: 1, ex: 1, tm: 0, sat: 1.16 }, Z + `uniform sampler2D t,tB,tG,tH;uniform float ex,tm,sat;
+float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+tm)*43758.5453);}
+vec3 aces(vec3 x){x=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*x;vec3 a=x*(x+.0245786)-.000090537,b=x*(.983729*x+.4329510)+.238081;return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b),0.,1.);}
+void main(){vec3 c=texture2D(t,vU).rgb;vec4 b=texture2D(tB,vU);vec2 e=vec2(dFdx(vU.x),dFdy(vU.y))*.9;float k=0.;for(int i=0;i<4;i++){k+=smoothstep(.02,.2,coc(vU+(i==1?vec2(-1.,.4)*e:i==2?vec2(.4,1.)*e:i==0?vec2(-.4,-1.)*e:vec2(1.,-.4)*e)));}c=mix(c,b.rgb,k*.25);c+=texture2D(tG,vU).rgb*.1+texture2D(tH,vU).rgb*.16;
+ vec2 q=vU-.5;c*=1.-dot(q,q)*.62;c*=ex;float l=dot(c,vec3(.2126,.7152,.0722));c=max(vec3(0.),mix(vec3(l),c,sat));c=aces(c);c=pow(c,vec3(1./2.2));c+=(hs(gl_FragCoord.xy)-.5)*.018;gl_FragColor=vec4(c,1.);}`); }
+  size(w, h, dpr) { const W_ = Math.round(w * dpr), H_ = Math.round(h * dpr); this.w = W_; this.h = H_; this.main.setSize(W_, H_); const q = k => [Math.max(2, W_ >> k), Math.max(2, H_ >> k)]; this.a.setSize(...q(1)); this.b.setSize(...q(1)); this.g1.setSize(...q(2)); this.g2.setSize(...q(2)); this.g3.setSize(...q(4)); this.g4.setSize(...q(4)); }
+  pass(m, to) { this.quad.material = m; this.gl.setRenderTarget(to); this.gl.render(this.sc, this.cam); }
+  render(scene, cam, zf, zr, ex, t) { const g = this.gl, s = (m, o) => { for (const k in o) m.uniforms[k].value = o[k]; return m; }, z = { tD: this.main.depthTexture, n: cam.near, f: cam.far, zf, zr }, H2 = this.a.height;
+    g.setRenderTarget(this.main); g.render(scene, cam); this.pass(s(this.down, { t: this.main.texture, ...z }), this.a); this.blur.uniforms.px.value.set(1 / this.a.width, 1 / H2); this.pass(s(this.blur, { t: this.a.texture, r: H2 * 0.0135 }), this.b);
+    const G = (a, b, src) => { this.pass(s(this.bright, { t: src }), a); };
+    this.pass(s(this.bright, { t: this.a.texture }), this.g1); const bl = (x, y, k) => { this.gauss.uniforms.d.value.set(k / x.width, 0); this.pass(s(this.gauss, { t: x.texture }), y); this.gauss.uniforms.d.value.set(0, k / x.height); this.pass(s(this.gauss, { t: y.texture }), x); }; bl(this.g1, this.g2, 1.4); this.gauss.uniforms.d.value.set(1 / this.g3.width, 0); this.pass(s(this.gauss, { t: this.g1.texture }), this.g3); bl(this.g3, this.g4, 1.3); bl(this.g3, this.g4, 2.2);
+    this.pass(s(this.fin, { t: this.main.texture, tB: this.b.texture, tG: this.g1.texture, tH: this.g3.texture, ...z, ex, tm: t % 10 }), null); }
+}
+
+// صورة المكان الكاملة: مخزنة بلوغاريتم، ولون القماش ينضاف وقت الفتح
+export function envFrom(gl, img, cl, wb) { const w = img.width, h = img.height, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); const s = g.getImageData(0, 0, w, h).data, o = new Float32Array(w * h * 4), lut = Float32Array.from({ length: 256 }, (_, i) => i ? Math.pow(2, i / 255 * 16 - 9) : 0);
+  for (let y = 0; y < h; y++) { const el = (0.5 - (y + 0.5) / h) * Math.PI, dy = Math.sin(el), ce = Math.cos(el); for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, j = ((h - 1 - y) * w + x) * 4; let r = lut[s[i]], gg = lut[s[i + 1]], b = lut[s[i + 2]]; if (dy < 0) { const a = ((x + 0.5) / w - 0.5) * 2 * Math.PI, t = 0.147 / -dy, X = Math.cos(a) * ce * t, Z = Math.sin(a) * ce * t; if (Math.abs(X) < L && Math.abs(Z) < W) { r *= cl.r * 4; gg *= cl.g * 4; b *= cl.b * 4; } } o[j] = r * wb[0]; o[j + 1] = gg * wb[1]; o[j + 2] = b * wb[2]; o[j + 3] = 1; } }
+  const t = new T.DataTexture(o, w, h, T.RGBAFormat, T.FloatType); t.mapping = T.EquirectangularReflectionMapping; t.colorSpace = T.LinearSRGBColorSpace; t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; const p = new T.PMREMGenerator(gl), e = p.fromEquirectangular(t); p.dispose(); t.dispose(); return e; }

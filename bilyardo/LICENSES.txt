@@ -1,0 +1,6 @@
+three.js 0.170: MIT, Copyright 2010-2024 three.js authors
+PeerJS: MIT, Copyright 2015 Michelle Bu, Eric Zhang and contributors
+Marhey: SIL Open Font License 1.1, Copyright The Marhey Project Authors
+Almarai: SIL Open Font License 1.1, Copyright The Almarai Project Authors
+MIT: https://opensource.org/license/mit
+OFL: https://openfontlicense.org
