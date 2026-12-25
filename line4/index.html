@@ -35,7 +35,7 @@ const SZ={2:[7,6],3:[8,7],4:[9,8]};
 const fresh=()=>{[S.w,S.h]=SZ[S.pl.length];S.b=Array.from({length:S.w},()=>[]);S.lz=null;S.win=null;S.ln=[];S.cur=S.k%S.pl.length;S.v='play'};
 const line=(c,r)=>{const p=S.b[c][r];for(const[dx,dy]of[[1,0],[0,1],[1,1],[1,-1]]){const l=[[c,r]];for(const s of[1,-1])for(let x=c+dx*s,y=r+dy*s;S.b[x]&&S.b[x][y]===p&&y>=0;x+=dx*s,y+=dy*s)l.push([x,y]);if(l.length>=4)return l}return null};
 const grid=dis=>`<div class="bd" style="grid-template-columns:repeat(${S.w},minmax(0,1fr))">${S.b.map((col,c)=>`<button data-act="put" data-i="${c}"${dis||col.length>=S.h?' disabled':''} aria-label="العمود ${c+1}">${Array.from({length:S.h},(_,k)=>{const r=S.h-1-k,o=col[r];return`<i class="${o==null?'':'f'}${S.lz&&S.lz[0]===c&&S.lz[1]===r?' z':''}${S.ln.some(x=>x[0]===c&&x[1]===r)?' w':''}"${o==null?'':` style="--k:${K(o)}"`}></i>`}).join('')}</button>`).join('')}</div>`;
-Kit.run({id:'line4',min:2,max:4,start:3,cfg:{rounds:5},set:s=>{S=s},def:()=>({k:0}),
+Kit.run({id:'line4',dbl:['put'],min:2,max:4,start:3,cfg:{rounds:5},set:s=>{S=s},def:()=>({k:0}),
 begin(){S.k=0;fresh()},timeup(){},
 acts:{put(e){const c=+e.dataset.i;if(S.v!=='play'||!S.b[c]||S.b[c].length>=S.h)return false;S.b[c].push(S.cur);const r=S.b[c].length-1;S.lz=[c,r];const l=line(c,r);
     if(l){S.ln=l;S.win=S.cur;S.pl[S.cur].s++;S.k++;S.v='won';Kit.beep(880,.2);return}
