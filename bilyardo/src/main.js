@@ -1,3 +1,4 @@
+import './nosel.js';
 import { make, ar, BALL, CLOTH, hex } from './scene.js';
 import { simulate, strike, ray, free, ball, R, L, W, FPS } from './physics.js';
 import { newGame, judge, player, group, left, legal, canPlace, place, late, rack, kind, HEAD } from './rules.js';
@@ -73,7 +74,7 @@ function begin(mode, teams, st) {
 }
 function aimNearest() { const c = cueBall(), s = M.S, t = M.mode === 'free' || s.brk ? s.b.filter(o => o.id && !o.out) : s.b.filter(o => !o.out && legal(s, o.id)); if (!t.length) return; const see = t.filter(o => ray(s.b, c.x, c.z, Math.atan2(o.z - c.z, o.x - c.x)).id === o.id), n = (see.length ? see : t).reduce((a, b) => Math.hypot(a.x - c.x, a.z - c.z) < Math.hypot(b.x - c.x, b.z - c.z) ? a : b); aim.ang = Math.atan2(n.z - c.z, n.x - c.x); }
 function turn(first) {
-  const s = M.S; Object.assign(aim, { a: 0, b: 0, el: 0, p: 0 }); G.set(s.b); keep(); spinOpen = false; run = null;
+  const s = M.S; Object.assign(aim, { a: 0, b: 0, el: 0, p: 0 }); lock = null; G.set(s.b); keep(); spinOpen = false; run = null;
   if (s.over !== null) { ph = 'over'; G.cue(0); G.aim(null); if (first !== 2) beep('win'); go('end'); return; }
   if (scr === 'end' || scr === 'spin') scr = '';
   aimNearest(); clockEnd = s.cfg.clock && M.mode !== 'free' ? Date.now() + s.cfg.clock * 1000 : 0; top = away = false; if (mine()) wk.on = false;
@@ -83,7 +84,7 @@ function turn(first) {
 }
 // يمسك البيضا: يقرب للضربة. ولو لمس كورة ثانية يصوّب عليها
 const hold = o => { if (ph !== 'aim' || !mine()) return; stand = false; top = pv === 'top'; wk.on = false; if (o?.id) { const c = cueBall(); aim.ang = Math.atan2(o.z - c.z, o.x - c.x); } beep('turn'); draw(); tell(1); };
-const VM = 9.7, vel = p => 0.3 + Math.pow(p, 1.6) * VM;
+const VM = 10.7, vel = p => 0.3 + Math.pow(p, 1.6) * VM;
 // تنطلق الضربة: تنحسب كاملة، وبعدها تنعرض
 const calm = r => { const f = r.frames, n = r.ids.length; let i = f.length - 1; for (; i > 1; i--) { let m = 0; for (let j = 0; j < n; j++) m = Math.max(m, Math.hypot(f[i][j * 8] - f[i - 1][j * 8], f[i][j * 8 + 2] - f[i - 1][j * 8 + 2])); if (m * FPS > 0.3) break; } return Math.max(i / FPS, r.ev.length ? r.ev.at(-1).t : 0) + 0.15; };
 function shoot(shot, res) {
@@ -123,11 +124,11 @@ function openRoom(sv) {
       if (m.t === 'bye') return this.onDrop(id, 1); if (!inGame()) return; const turnNow = ['aim', 'place', 'replay'].includes(ph) && player(M.S)?.id === id && M.S.over === null;
       if (m.t === 'pos') { const v = { ...m, id }; seen(v); H.net.all(v, id); return; }
       if (m.t === 'aim' && turnNow) { ghost(m); H.net.all(m, id); }
-      else if (m.t === 'shot' && turnNow && m.n === M.S.n && okShot(m.shot)) { if (M.S.hand && canPlace(M.S, +m.x, +m.z)) Object.assign(cueBall(), { x: +m.x, z: +m.z }); aim.p = clamp((m.shot.v - 0.3) / 9.7, 0, 1); aim.ang = m.shot.ang; shoot(m.shot); } },
+      else if (m.t === 'shot' && turnNow && m.n === M.S.n && okShot(m.shot)) { if (M.S.hand && canPlace(M.S, +m.x, +m.z)) Object.assign(cueBall(), { x: +m.x, z: +m.z }); aim.p = clamp((m.shot.v - 0.3) / VM, 0, 1); aim.ang = m.shot.ang; shoot(m.shot); } },
     onDrop(id, bye) { const p = H.pl.find(x => x.id === id); if (!p) return; p.on = false; G.leave(id); if (!inGame()) H.pl = H.pl.filter(x => x.id !== id); else toast(`${p.n} انقطع اتصاله. ننتظره، أو تخطَّ دوره من القائمة.`, 0, 5000); lobby(); } });
   scr = 'lobby'; ph = 'menu'; lobby(); draw();
 }
-const okShot = s => s && [s.ang, s.v, s.a, s.b, s.el].every(Number.isFinite) && s.v > 0 && s.v <= 10.1 && s.a * s.a + s.b * s.b <= 0.31 && s.el >= 0 && s.el <= 1.06 && (delete s.s, true);
+const okShot = s => s && [s.ang, s.v, s.a, s.b, s.el].every(Number.isFinite) && s.v > 0 && s.v <= 11.1 && s.a * s.a + s.b * s.b <= 0.31 && s.el >= 0 && s.el <= 1.06 && (delete s.s, true);
 const ghost = m => { if (ph === 'replay' || ph === 'run' || mine() || ![m.g, m.p, m.x, m.z, m.a, m.b, m.e].every(Number.isFinite)) return; away = !!m.s; Object.assign(aim, { ang: m.g, p: clamp(m.p, 0, 1), a: m.a, b: m.b, el: m.e }); if (M.S.hand) { const c = cueBall(); c.x = clamp(m.x, -L, L); c.z = clamp(m.z, -W, W); G.set(M.S.b); if (ph === 'place' && m.d) ph = 'aim'; } dirty(); };
 function joinRoom(code) {
   J = {}; lob = null; J.net = NET.join({ room: code, onNet: setNet, hello: () => ({ id: me, n: nameOf() }), onEnd(m) { J = null; lob = null; if (m) toast(m, 0, 5000); home(); },
@@ -135,7 +136,7 @@ function joinRoom(code) {
       else if (m.t === 'aim' && M) ghost(m);
       else if (m.t === 'pos') seen(m);
       else if (m.t === 'st' && m.S) { if (m.m) toast(m.m, 1); if (!M) begin('net', null, m.S); else { if (ph === 'replay') endRep(true); epoch++; M.S = m.S; setup(m.S.cfg); if (scr === 'end') scr = ''; turn(m.S.over !== null ? 2 : 0); } }
-      else if (m.t === 'shot' && M) { if (ph === 'run' && run && m.n === M.S.n) { run.res = m.res; if (run.done) settle(); } else if (m.n === M.S.n) { M.S.b = m.b; aim.p = clamp((m.shot.v - 0.3) / 9.7, 0, 1); aim.ang = m.shot.ang; shoot(m.shot, m.res); } else { M.S = m.res.S; turn(); } } } });
+      else if (m.t === 'shot' && M) { if (ph === 'run' && run && m.n === M.S.n) { run.res = m.res; if (run.done) settle(); } else if (m.n === M.S.n) { M.S.b = m.b; aim.p = clamp((m.shot.v - 0.3) / VM, 0, 1); aim.ang = m.shot.ang; shoot(m.shot, m.res); } else { M.S = m.res.S; turn(); } } } });
   scr = 'lobby'; ph = 'menu'; draw();
 }
 // كل واحد يشوف الباقين واقفين حول الطاولة
@@ -193,7 +194,11 @@ const up = e => { if (!P.delete(e.pointerId)) return; pinch = 0; if (grab) { gra
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 cv.addEventListener('wheel', e => { if (ph === 'replay') orbit.d = clamp(orbit.d * (1 + e.deltaY * 0.001), 0.5, 2.9); else if (roam()) { walk0(); wk.o = clamp(wk.o + e.deltaY * 0.001, 0.3, 1.25); } else tilt = clamp(tilt + e.deltaY * 0.0006, 0, 1); dirty(); }, { passive: true });
 // شريط القوة ونقطة الضرب
-let pow = null; const setP = p => { aim.p = clamp(p, 0, 1); const el = $('pow'); if (el) { el.children[0].style.transform = `scaleY(${aim.p})`; el.children[1].style.top = aim.p * 100 + '%'; el.children[2].style.opacity = el.children[3].style.opacity = aim.p > 0.02 ? 0 : 1; el.setAttribute('aria-valuenow', Math.round(aim.p * 100)); } dirty(); tell(); };
+// اتجاه الكورة الثانية الفعلي: احتكاك الكورتين يحرفها شوي، وأكثر مع الضربة الهادية
+const goes = (c, o, ang, v) => { const r = simulate([ball(0, c.x, c.z), ball(1, o.x, o.z)], { s: strike(ang, v, aim.a, aim.b, aim.el) }, M.S.cfg.pocket, { max: 2.5, stop: 1 }); return r.dir; };
+// وأنت تسحب القوة يبقى الخط على المكان اللي اخترته: نعدّل العصا شعرة بدل ما يزحف الخط
+let lock = null; const hush = () => { if (!mine() || M.S.cfg.aim === 'none') return; if (aim.p <= 0.03) { if (lock) { aim.ang = lock.ang; lock = null; } return; } const c = cueBall(); if (!lock) { const h = ray(M.S.b, c.x, c.z, aim.ang), o = h.id != null && M.S.b.find(k => k.id === h.id), w = o ? goes(c, o, aim.ang, vel(0.42)) : null; lock = { ang: aim.ang, o: w === null ? null : o, w }; } if (!lock.o) return; let a = lock.ang; const v = vel(aim.p), f = x => { const g = goes(c, lock.o, x, v); return g === null ? null : Math.atan2(Math.sin(g - lock.w), Math.cos(g - lock.w)); }; for (let i = 0; i < 2; i++) { const e = f(a), e2 = f(a + 5e-4); if (e === null || e2 === null || e2 === e) return; a -= clamp(e * 5e-4 / (e2 - e), -0.004, 0.004); } if (Math.abs(a - lock.ang) < 0.012) aim.ang = a; };
+let pow = null; const setP = p => { aim.p = clamp(p, 0, 1); hush(); const el = $('pow'); if (el) { el.children[0].style.transform = `scaleY(${aim.p})`; el.children[1].style.top = aim.p * 100 + '%'; el.children[2].style.opacity = el.children[3].style.opacity = aim.p > 0.02 ? 0 : 1; el.setAttribute('aria-valuenow', Math.round(aim.p * 100)); } dirty(); tell(); };
 const fire = () => { if (ph === 'aim' && mine() && !stand && aim.p > 0.03) shoot({ ang: aim.ang, v: vel(aim.p), a: aim.a, b: aim.b, el: aim.el }); else setP(0); };
 document.addEventListener('pointerdown', e => { const el = e.target.closest('#pow'); if (el) { wake(); pow = { y: e.clientY, h: el.clientHeight * 0.86, id: e.pointerId }; el.setPointerCapture(e.pointerId); setP(0); } const b = e.target.closest('#big'); if (b) { b.setPointerCapture(e.pointerId); b.on = 1; dot(b, e); } });
 document.addEventListener('pointermove', e => { if (pow && e.pointerId === pow.id) setP((e.clientY - pow.y) / pow.h); const b = e.target.closest?.('#big'); if (b?.on) dot(b, e); });
@@ -236,7 +241,7 @@ function camera(now, dt) {
 // أسماء الواقفين فوق روسهم
 const tagE = new Map(); function tags() { const on = M && ph !== 'replay' && ph !== 'over' && !['end', 'pause', 'spin'].includes(scr), l = on ? G.tags() : []; for (const [id, e] of tagE) if (!l.some(x => x.id === id)) { e.remove(); tagE.delete(id); } for (const x of l) { let e = tagE.get(x.id); if (!e) { e = document.createElement('span'); e.className = 'tag'; $('tags').append(e); tagE.set(x.id, e); } if (e.textContent !== x.n) e.textContent = x.n; e.style.transform = `translate(${(x.x * innerWidth).toFixed(1)}px,${(x.y * innerHeight).toFixed(1)}px) translate(-50%,-100%)`; } }
 // وين تروح البيضا بعد ما تضرب: نحسبها بنفس الفيزياء، حسب الدوران والقوة
-let afK = '', afV = null; const after = (c, o, h) => { const v = vel(aim.p > 0.03 ? aim.p : 0.42), k = [aim.ang, aim.a, aim.b, aim.el, v, c.x, c.z, o.x, o.z].join(); if (k === afK) return afV; afK = k; const r = simulate([ball(0, c.x, c.z), ball(1, o.x, o.z)], { s: strike(aim.ang, v, aim.a, aim.b, aim.el) }, M.S.cfg.pocket, { max: h.d / v * 1.6 + 0.5 }); if (r.first === null) return afV = null; const i = Math.min(r.frames.length - 1, Math.round((r.firstT + 0.32) * FPS)), f = r.frames[i], dx = f[0] - h.x, dz = f[2] - h.z, d = Math.hypot(dx, dz); return afV = { a: Math.atan2(dz, dx), d: f[7] ? 0 : Math.min(0.24, d) }; };
+let afK = '', afV = null; const after = (c, o, h) => { const v = vel(aim.p > 0.03 ? aim.p : 0.42), k = [aim.ang, aim.a, aim.b, aim.el, v, c.x, c.z, o.x, o.z].join(); if (k === afK) return afV; afK = k; const r = simulate([ball(0, c.x, c.z), ball(1, o.x, o.z)], { s: strike(aim.ang, v, aim.a, aim.b, aim.el) }, M.S.cfg.pocket, { max: h.d / v * 1.6 + 0.5 }); if (r.first === null) return afV = null; const i = Math.min(r.frames.length - 1, Math.round((r.firstT + 0.32) * FPS)), f = r.frames[i], dx = f[0] - h.x, dz = f[2] - h.z, d = Math.hypot(dx, dz); return afV = { a: Math.atan2(dz, dx), d: f[7] ? 0 : Math.min(0.24, d), o: r.dir }; };
 let last = 0, slow = 0, tk = 0;
 function loop(now) {
   requestAnimationFrame(loop); const dt = Math.min(0.1, (now - last) / 1000 || 0.016); last = now;

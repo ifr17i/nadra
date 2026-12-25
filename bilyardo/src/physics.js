@@ -1,9 +1,16 @@
 // فيزياء الطاولة بالمتر والثانية: انزلاق ثم تدحرج، ودوران على كل المحاور، وتصادم الكور والمطاط.
 // كل ضربة تنحسب كاملة مرة وحدة وتطلع لقطات، والعرض والإعادة يقرون من نفس اللقطات.
 export const R = 0.028575, L = 1.12, W = 0.56, FPS = 60;
-const G = 9.81, MU_S = 0.2, MU_R = 0.0105, SPIN_DEC = 11, E_BALL = 0.965, MU_BALL = 0.01, E_CUSH = 0.89, MU_CUSH = 0.16, ROLL_CUSH = 0.35, DT = 1 / 1000;
+// الأرقام من قياسات منشورة لطاولات البطولات، والمصدر جنب كل رقم. المقارنة بـ tools/check.mjs
+const G = 9.81, DT = 1 / 1000,
+  MU_S = 0.2, MU_R = 0.01, SPIN_DEC = 10, // القماش: Alciatore TP B.12 وTP 4.1
+  E_BALL = 0.93, // كورة بكورة: TP A.5
+  NOSE = 0.635, // ارتفاع حافة المطاط من قطر الكورة: مواصفات الاتحاد الدولي WPA
+  E_CUSH = 0.8, MU_CUSH = 0.14; // المطاط: Mathavan وJackson وParkin 2010
+// احتكاك الكورتين يقل كل ما زادت سرعة الانزلاق (Marlow، TP A.14): 0.00995 + 0.108·e^(-1.088v)
+const grip = v => { let x = 1 - 1.088 * Math.min(v, 8) / 64; for (let i = 0; i < 6; i++) x *= x; return 0.009951 + 0.108 * x; };
 
-export const POCKETS = { wide: { corner: 0.134, side: 0.146 }, normal: { corner: 0.118, side: 0.131 }, tight: { corner: 0.105, side: 0.118 } };
+export const POCKETS = { wide: { corner: 0.134, side: 0.146 }, normal: { corner: 0.118, side: 0.131 }, tight: { corner: 0.108, side: 0.121 } };
 
 // الجذر دقيق بكل المتصفحات، عشان الضربة تطلع نفسها عند كل اللاعبين
 const hyp = (a, b, c = 0, d = 0) => Math.sqrt(a * a + b * b + c * c + d * d), r6 = v => Math.round(v * 1e6) / 1e6;
@@ -38,7 +45,7 @@ export { FR as STRIDE };
 
 export function simulate(balls, shot, size, opt = {}) {
   const T = table(size), n = balls.length, rec = !opt.fast, b = balls.map(o => ({ id: o.id, x: o.x, z: o.z, y: 0, out: o.out, vx: 0, vz: 0, wx: 0, wy: 0, wz: 0, q: o.q ? [...o.q] : [0, 0, 0, 1], fall: 0, live: false }));
-  const cue = b.find(o => o.id === 0), ev = [], frames = [], potted = [], rails = new Set(); let first = null, firstT = 0, railAfter = false;
+  const cue = b.find(o => o.id === 0), ev = [], frames = [], potted = [], rails = new Set(); let first = null, firstT = 0, dir = null, railAfter = false;
   Object.assign(cue, shot.s || strike(shot.ang, shot.v, shot.a, shot.b, shot.el)); cue.live = true;
   const snap = () => { const f = new Float32Array(n * FR); b.forEach((o, i) => { f.set([o.x, o.y, o.z, ...o.q, o.out && !o.fall ? 1 : 0], i * FR); }); frames.push(f); };
   if (rec) snap();
@@ -60,7 +67,7 @@ export function simulate(balls, shot, size, opt = {}) {
         }
       }
       for (let i = 0; i < n; i++) { const p = b[i]; if (p.out) continue; for (let j = i + 1; j < n; j++) { const q = b[j]; if (q.out || (!p.live && !q.live)) continue; const dx = q.x - p.x, dz = q.z - p.z, d2 = dx * dx + dz * dz; if (d2 >= 4 * R * R || d2 === 0) continue;
-        const v = hit(p, q, dx, dz, Math.sqrt(d2), dt, b); if (v > 0) { if (v > 0.02) ev.push({ t, k: 'ball', v }); if (!first && (p === cue || q === cue)) { first = p === cue ? q.id : p.id; firstT = t; } } } }
+        const v = hit(p, q, dx, dz, Math.sqrt(d2), dt, b); if (v > 0) { if (v > 0.02) ev.push({ t, k: 'ball', v }); if (!first && (p === cue || q === cue)) { first = p === cue ? q.id : p.id; firstT = t; const o = p === cue ? q : p; if (o.vx || o.vz) dir = Math.atan2(o.vz, o.vx); if (opt.stop) return { dir }; } } } }
       for (const o of b) if (o.fall) { // تنزل بالجيب
         o.fall += dt; o.x += o.vx * dt; o.z += o.vz * dt; o.vx += ((o.px - o.x) * 60 - o.vx * 9) * dt; o.vz += ((o.pz - o.z) * 60 - o.vz * 9) * dt; o.y = -Math.min(0.17, 4.9 * o.fall * o.fall); spin(o, dt); if (o.fall > 0.3) { o.fall = 0; o.live = false; o.vx = o.vz = 0; } }
       t += dt;
@@ -68,7 +75,7 @@ export function simulate(balls, shot, size, opt = {}) {
     if (rec) while (t >= next) { snap(); next += 1 / FPS; }
   }
   if (rec) snap();
-  return { balls: b.map(o => ({ id: o.id, x: o.x, z: o.z, out: o.out, q: o.q })), frames, ev, first, firstT, potted, rails: [...rails], railAfter, t };
+  return { balls: b.map(o => ({ id: o.id, x: o.x, z: o.z, out: o.out, q: o.q })), frames, ev, first, firstT, dir, potted, rails: [...rails], railAfter, t };
 }
 
 function spin(o, dt) {
@@ -93,24 +100,27 @@ function rail(o, [ax, az, bx, bz]) {
   if (d >= R || d === 0) return 0;
   const nx = dx / d, nz = dz / d; o.x += nx * (R - d); o.z += nz * (R - d);
   const vn = o.vx * nx + o.vz * nz; if (vn >= 0) return 0;
-  const e = Math.max(0.6, E_CUSH - 0.028 * -vn), j = -(1 + e) * vn, tx = -nz, tz = nx;
-  // احتكاك المطاط: الدوران الجانبي يغير زاوية الردة
-  const ut = o.vx * tx + o.vz * tz + R * o.wy, up = -R * (o.wz * nx - o.wx * nz), sl = hyp(ut, up);
-  o.vx += nx * j; o.vz += nz * j;
-  if (sl > 1e-6) { const f = Math.min(MU_CUSH * j, sl * 2 / 7), jt = -ut / sl * f, jy = -up / sl * f; o.vx += tx * jt; o.vz += tz * jt; o.wy += 5 * jt / (2 * R); const c = -5 * jy / (2 * R); o.wz += c * nx; o.wx -= c * nz; }
-  // المطاط يمسك الكورة من فوق وسطها، فيقتل أغلب تدحرجها ناحيته
-  const wr = (o.wz * nx - o.wx * nz) * (1 - ROLL_CUSH); o.wz -= wr * nx; o.wx += wr * nz;
+  // معادلات Mathavan 2010: الحافة أعلى من وسط الكورة، فتضغطها على القماش وتحتك فيها بنفس الوقت. y جهة المطاط وx معه
+  let x = o.vx * nz - o.vz * nx, y = -vn, a = o.wx * nz - o.wz * nx, b = -(o.wx * nx + o.wz * nz), c = o.wy;
+  const st = 2 * NOSE - 1, ct = Math.sqrt(1 - st * st), dp = y / 90, K = 5 / (2 * R), e = E_CUSH - 0.02 * Math.max(0, y - 2.5); let work = 0, goal = -1;
+  for (let i = 0; i < 1200; i++) {
+    const p = x + b * R * st - c * R * ct, q = -y * st + a * R, l = Math.sqrt(p * p + q * q) || 1, f = x - b * R, g = y + a * R, m = Math.sqrt(f * f + g * g) || 1;
+    const cp = MU_CUSH * p / l, sp = MU_CUSH * q / l, n = Math.max(0, st + sp * ct), cq = MU_S * f / m * n, sq = MU_S * g / m * n, y0 = y;
+    x -= (cp + cq) * dp; y -= (ct - st * sp + sq) * dp; a -= K * (sp + sq) * dp; b -= K * (cp * st - cq) * dp; c += K * cp * ct * dp; work += Math.abs(y0 + y) / 2 * ct * dp;
+    if (goal < 0 && y <= 0) { goal = work * e * e; work = 0; } else if (goal >= 0 && work >= goal) break;
+  }
+  o.vx = x * nz - y * nx; o.vz = -x * nx - y * nz; o.wx = a * nz - b * nx; o.wz = -a * nx - b * nz; o.wy = c;
   return -vn;
 }
 
 // كور متلاصقة: تنضغط على بعضها كلها بنفس اللحظة مثل النوابض، بخطوات ٤ أجزاء من مليون من الثانية
-const KH = 3.0e9, H = 4e-6, LOSS = 0.012;
+const KH = 3.0e9, H = 4e-6, LOSS = 0.115;
 function cluster(b, p, q) {
   const g = [p, q]; for (let i = 0; i < g.length; i++) for (const o of b) if (!o.out && !g.includes(o) && (o.x - g[i].x) ** 2 + (o.z - g[i].z) ** 2 < (2 * R + 0.0007) ** 2) g.push(o);
   if (g.length < 3) return false;
-  const n = g.length, pr = []; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if ((g[i].x - g[j].x) ** 2 + (g[i].z - g[j].z) ** 2 < (2 * R + 0.012) ** 2) pr.push([g[i], g[j]]);
+  const n = g.length, pr = [], v0 = LOSS / Math.max(0.15, hyp(p.vx - q.vx, p.vz - q.vz)); for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if ((g[i].x - g[j].x) ** 2 + (g[i].z - g[j].z) ** 2 < (2 * R + 0.012) ** 2) pr.push([g[i], g[j]]);
   let idle = 0; for (let s = 0; s < 1500 && idle < 60; s++) { let on = false;
-    for (const [a, c] of pr) { const dx = c.x - a.x, dz = c.z - a.z, d2 = dx * dx + dz * dz; if (d2 >= 4 * R * R) continue; on = true; const d = Math.sqrt(d2), k = 2 * R - d, nx = dx / d, nz = dz / d, vn = (a.vx - c.vx) * nx + (a.vz - c.vz) * nz, f = Math.max(0, KH * k * Math.sqrt(k) * (1 + LOSS * Math.max(-20, Math.min(20, vn * 3)))) * H; a.vx -= nx * f; a.vz -= nz * f; c.vx += nx * f; c.vz += nz * f; }
+    for (const [a, c] of pr) { const dx = c.x - a.x, dz = c.z - a.z, d2 = dx * dx + dz * dz; if (d2 >= 4 * R * R) continue; on = true; const d = Math.sqrt(d2), k = 2 * R - d, nx = dx / d, nz = dz / d, vn = (a.vx - c.vx) * nx + (a.vz - c.vz) * nz, f = Math.max(0, KH * k * Math.sqrt(k) * (1 + v0 * vn)) * H; a.vx -= nx * f; a.vz -= nz * f; c.vx += nx * f; c.vz += nz * f; }
     for (const o of g) { o.x += o.vx * H; o.z += o.vz * H; } idle = on ? 0 : idle + 1; }
   for (const o of g) if (o.vx || o.vz) o.live = true; return true;
 }
@@ -125,7 +135,7 @@ function hit(p, q, dx, dz, d, dt, b) {
   const j = (1 + E_BALL) / 2 * vn, tx = -nz, tz = nx;
   const ut = (p.vx - q.vx) * tx + (p.vz - q.vz) * tz - R * (p.wy + q.wy), up = R * ((p.wz + q.wz) * nx - (p.wx + q.wx) * nz), sl = hyp(ut, up);
   p.vx -= nx * j; p.vz -= nz * j; q.vx += nx * j; q.vz += nz * j;
-  if (sl > 1e-6) { const f = Math.min(MU_BALL * j, sl / 7), jt = ut / sl * f, jy = up / sl * f, k = 5 / (2 * R); p.vx -= tx * jt; p.vz -= tz * jt; q.vx += tx * jt; q.vz += tz * jt; p.wy += k * jt; q.wy += k * jt; const c = -k * jy; p.wz += c * nx; p.wx -= c * nz; q.wz += c * nx; q.wx -= c * nz; }
+  if (sl > 1e-6) { const f = Math.min(grip(sl) * j, sl / 7), jt = ut / sl * f, jy = up / sl * f, k = 5 / (2 * R); p.vx -= tx * jt; p.vz -= tz * jt; q.vx += tx * jt; q.vz += tz * jt; p.wy += k * jt; q.wy += k * jt; const c = -k * jy; p.wz += c * nx; p.wx -= c * nz; q.wz += c * nx; q.wx -= c * nz; }
   p.x += p.vx * bk; p.z += p.vz * bk; q.x += q.vx * bk; q.z += q.vz * bk; p.live = q.live = true; return vn;
 }
 
