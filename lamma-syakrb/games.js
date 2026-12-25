@@ -6,7 +6,7 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math
 const{nz,same,close,learn}=window.MATCH;
 // كل كلمة بالألعاب معروفة، فما تنحسب وحدة منها خطأ إملائي للثانية
 // المحتوى يوصل بعد ما تفتح الصفحة، وتشتغل هذي أول ما يكتمل
-const warm=()=>{D=window.D;D.code=[...new Set(D.hint)].filter(w=>w.length<=9&&!w.includes(' '));D.draw.forEach(w=>learn(w));D.emoji.forEach(e=>{const w=e[1].split('|');learn(w[0],w)});D.clue.forEach(c=>learn(c[0][0],c[0]));D.sus.flat().forEach(w=>learn(w));D.fake.forEach(f=>learn(f[1]));D.four.flat().forEach(f=>f[1].forEach(w=>learn(w)));};
+const warm=()=>{D=window.D;D.code=[...new Set(D.hint)].filter(w=>w.length<=9&&!w.includes(' '));D.draw.forEach(w=>learn(w));D.emoji.forEach(e=>{const w=e[1].split('|');learn(w[0],w)});D.clue.forEach(c=>learn(c[0][0],c[0]));D.sus.flat().forEach(w=>learn(w));D.fake.forEach(f=>learn(f[1]));D.four.flat().forEach(f=>f[1].forEach(w=>learn(w)));D.mathal.forEach(m=>learn(m[1][0],m[1]));};
 const clean=(t,n=40)=>String(t??'').replace(/\s+/g,' ').trim().slice(0,n);
 // الدور يلف على اللاعبين بالترتيب
 const turn=g=>{const d=g.d;d.order=d.order||shuffle(g.A);g.A.forEach(p=>{if(!d.order.includes(p))d.order.push(p)});let p;for(let i=0;i<d.order.length;i++){p=d.order.shift();d.order.push(p);if(g.A.includes(p))break}return p};
@@ -388,6 +388,47 @@ code:{name:'كلمة السر',min:4,one:1,desc:'فريقين ولكل فريق 
   gone(g,p){const d=g.d,t=d.T[p];delete d.v[p];const L=this.tm(g,t);if(L.length<2)return this.fin(g,1-t,'q');if(d.cap[t]===p){d.cap[t]=L[0];delete d.v[L[0]]}this.chk(g)},
   view(g,p){const d=g.d,s=g.ph==='show',t=g.A.includes(p)?d.T[p]:-1,cap=t>=0&&d.cap[t]===p;return{b:d.b.map((x,i)=>({w:x.w,k:x.o||cap||s?x.k:-1,o:x.o,v:t===d.t?Object.keys(d.v).filter(q=>d.v[q]===i).map(E.pub):[]})),t,cap,on:d.t,caps:d.cap.map(E.pub),tm:[0,1].map(x=>this.tm(g,x).map(E.pub)),lf:[this.left(g,0),this.left(g,1)],h:d.hn,bad:cap&&t===d.t?d.bad||'':'',ps:t===d.t?Object.keys(d.v).filter(q=>d.v[q]===-1).map(E.pub):[],my:p in d.v?d.v[p]:-2,
     ...(s?{win:d.win,why:d.why,res:g.A.map(q=>({x:E.pub(q),t:d.T[q],pt:d.pt[q]||0})).sort((a,b)=>b.pt-a.pt)}:{})}}},
+
+mine:{name:'مين كتبها؟',min:3,desc:'سؤال عنك أنت. كل واحد يكتب جوابه بالسر، وبعدها تطلع الأجوبة بدون أسماء وتخمنون مين كتب كل واحد.',
+  // لين خمس أجوبة بالجولة، والأولوية للي ما طلع جوابه قبل
+  round(g){g.seen=g.seen||{};g.d={q:E.take('mine',1)[0],al:[...g.A],a:{},o:[],i:0,v:[],pt:{}};E.phase('write',75,g.A)},
+  // صاحب الجواب يختار تمويه، ولا كان انكشف من علامة ✓ اللي ما تطلع عليه
+  ask(g){g.d.v[g.d.i]={};E.phase('guess',30,g.A)},
+  timeout(g){const d=g.d;
+    if(g.ph==='write'){d.o=shuffle(shuffle(Object.keys(d.a)).sort((a,b)=>(g.seen[a]||0)-(g.seen[b]||0)).slice(0,5));d.o.forEach(p=>g.seen[p]=(g.seen[p]||0)+1);return d.o.length?this.ask(g):E.phase('show')}
+    if(g.ph==='guess'){if(++d.i<d.o.length)return this.ask(g);
+      d.o.forEach((p,i)=>{for(const q in d.v[i]){if(q===p)continue;const w=d.v[i][q]===p?q:p,n=w===q?50:20;d.pt[w]=(d.pt[w]||0)+n}});for(const p in d.pt)E.award(p,d.pt[p]);E.phase('show')}},
+  act(g,p,a){const d=g.d;if(g.ph==='write'){const t=clean(a.t,60);if(!nz(t))return;d.a[p]=t;E.done(p)}
+    else if(g.ph==='guess'){const t=E.pid(a.x);if(!t||!d.al.includes(t)||t===p||p in d.v[d.i])return;d.v[d.i][p]=t;E.done(p)}},
+  ed(g,p){delete(g.ph==='write'?g.d.a:g.d.v[g.d.i])[p]},
+  view(g,p){const d=g.d,k=g.ph==='guess',s=g.ph==='show';return{q:d.q,my:d.a[p]||'',...(k?{t:d.a[d.o[d.i]],i:d.i+1,n:d.o.length,own:d.o[d.i]===p,v:d.v[d.i][p]?E.pub(d.v[d.i][p]):0,can:d.al.filter(q=>q!==p&&E.pub(q)).map(E.pub)}:{}),
+    ...(s?{o:d.o.map((q,i)=>({x:E.pub(q),t:d.a[q],by:Object.keys(d.v[i]||{}).filter(r=>r!==q&&d.v[i][r]===q).map(E.pub)})),pt:d.al.filter(E.pub).map(q=>({x:E.pub(q),pt:d.pt[q]||0})).sort((a,b)=>b.pt-a.pt)}:{})}}},
+
+mathal:{name:'كمّل المثل',min:2,desc:'يطلع لك أول المثل، وأنت تكمّله. أول من يكمّلها صح ياخذ أكثر.',
+  round(g){const[q]=E.take('mathal',1);g.d={q:q[0],a:q[1],hit:[],no:{},near:{}};E.phase('write',40)},
+  timeout(g){if(g.ph==='write')E.phase('show')},
+  tick(g,l){if(g.ph!=='write'||g.d.tip||l>.5)return false;g.d.tip=1;return true},
+  // تكفي الكلمة المهمة من التكملة
+  act(g,p,a){const d=g.d;if(g.ph!=='write'||d.hit.includes(p))return;const t=clean(a.t,40);if(!nz(t))return;const w=t.split(' ');
+    if(d.a.some(x=>same(x,t)||(!x.includes(' ')&&nz(x).length>2&&w.length<6&&w.some(y=>same(x,y))))){d.hit.push(p);E.award(p,[100,80,65,50,40][d.hit.length-1]||30);if(E.active(g).every(q=>d.hit.includes(q)))E.phase('show')}
+    else{d.no[p]=t;d.near[p]=d.a.some(x=>close(t,x))}},
+  view(g,p){const d=g.d,k=g.ph==='show'||d.hit.includes(p);return{q:d.q,hit:d.hit.map(E.pub),iHit:d.hit.includes(p),no:d.no[p]||'',near:!!d.near[p],tip:d.tip?[d.a[0][0],d.a[0].split(' ').length]:null,a:k?d.a[0]:''}}},
+
+seven:{name:'احذر السبعة',min:2,desc:'نردين ينرمون والنقاط تتجمع قدامكم. اسحبها لك بأي وقت، أو كمّل وخاطر. إذا طلع مجموعهم سبعة، ضاعت على كل اللي ما سحب.',
+  round(g){g.d={al:[...g.A],n:0,pot:0,z:[],out:{},st:{},boom:0};this.roll(g)},
+  in(g){return g.A.filter(p=>!(p in g.d.out))},
+  // أول ثلاث رميات أمان. بعدها السبعة تضيّع، والنردين المتشابهين يدبلون
+  roll(g){const d=g.d;if(!this.in(g).length||d.n>=12)return this.fin(g);const r=()=>1+Math.floor(Math.random()*6);d.n++;d.z=[r(),r()];d.st={};const s=d.z[0]+d.z[1],safe=d.n<=3;d.was=d.pot;
+    if(s===7&&!safe){d.boom=d.pot;d.pot=0;return E.phase('show')}
+    d.pot=Math.min(500,s===7?d.pot+40:d.z[0]===d.z[1]&&!safe?d.pot*2:d.pot+s);E.phase('roll',10,this.in(g))},
+  fin(g){const d=g.d;this.in(g).forEach(p=>this.bank(g,p));E.phase('show')},
+  bank(g,p){g.d.out[p]=g.d.pot;E.award(p,g.d.pot)},
+  timeout(g){if(g.ph==='roll')this.roll(g)},
+  end(g){if(g.ph==='roll')this.fin(g)},
+  act(g,p,a){const d=g.d;if(g.ph!=='roll'||p in d.out||p in d.st)return;if(a.y===1){this.bank(g,p);d.st[p]=1}else if(a.y===0)d.st[p]=0;else return;E.done(p)},
+  view(g,p){const d=g.d,s=g.ph==='show';return{n:d.n,pot:d.pot,z:d.z,safe:d.n<=3,dbl:d.n>3&&d.z[0]===d.z[1],boom:d.boom,my:p in d.out?d.out[p]:-1,k:p in d.st,
+    // اللي سحب بهالرمية ما ينكشف لين الرمية الجاية
+    out:Object.keys(d.out).filter(q=>E.pub(q)&&(s||d.st[q]!==1||q===p)).map(q=>({x:E.pub(q),pt:d.out[q]})).sort((a,b)=>b.pt-a.pt),lost:s?d.al.filter(q=>E.pub(q)&&!(q in d.out)).map(E.pub):[]}}},
 
 wolf:{name:'الذيب',min:5,one:1,desc:'بينكم ذيب ياكل واحد كل ليلة. الطبيب يحمي، والعرّاف يكشف، والباقين يتناقشون ويطردون اللي يشكون فيه.',
   round(g){const o=shuffle(g.A),n=o.length,w=n<=6?1:n<=10?2:3,r={};o.forEach((p,i)=>r[p]=i<w?'w':i===w?'d':i===w+1?'s':'v');g.d={r,al:[...g.A],day:0,pk:{},seen:{},log:[],out:null,win:''};E.phase('role',20,g.A)},
