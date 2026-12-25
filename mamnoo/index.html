@@ -31,7 +31,7 @@ const L={ok:'صح +1',no:'ممنوع -1',sk:'تعدية'};
 const sum=()=>S.log.reduce((a,l)=>a+(l.r==='ok'?1:l.r==='no'?-1:0),0),apply=()=>S.pl[S.turn].s=S.base+sum();
 const mark=r=>{S.log.push({w:S.card,r});apply();Kit.beep(r==='ok'?880:r==='no'?200:420,.09);S.card=take('mamnoo',CARDS)[0]};
 const nx=()=>{S.k++;if(S.k>=S.cfg.rounds*S.pl.length){S.v='end';return}S.turn=S.k%S.pl.length;S.v='ready'};
-Kit.run({id:'mamnoo',teams:true,min:2,max:4,cfg:{sec:60,rounds:3},set:s=>S=s,on:s=>s.turn,
+Kit.run({id:'mamnoo',dbl:['r'],teams:true,min:2,max:4,cfg:{sec:60,rounds:3},set:s=>S=s,on:s=>s.turn,
 begin(){S.k=0;S.turn=0;S.v='ready'},timeup(){S.log.push({w:S.card,r:'sk'});S.v='sum'},
 acts:{go(){S.base=S.pl[S.turn].s;S.log=[];S.card=take('mamnoo',CARDS)[0];S.v='play';Kit.timer(S.cfg.sec)},
   r(e){if(!S.end)return false;mark(e.dataset.r)},
@@ -43,7 +43,7 @@ setup:()=>`<h2>ممنوع تقولها</h2>${Kit.names('الفرق')}${Kit.seg('
 ready:()=>`<div class="meta">الجولة ${Math.floor(S.k/S.pl.length)+1} من ${S.cfg.rounds}</div><h2>دور <span style="color:${Kit.col(S.turn)}">${esc(S.pl[S.turn].n)}</span></h2><p>${Kit.member(S,S.turn,Math.floor(S.k/S.pl.length))?`اللي يوصف: <b class="who">${esc(Kit.member(S,S.turn,Math.floor(S.k/S.pl.length)))}</b>. عطوه الجوال،`:'عطوا الجوال للي بيوصف،'} وواحد من ${S.pl.length>2?'فريق ثاني':esc(S.pl[1-S.turn].n)} يوقف وراه يراقب.</p><button class="pri big" data-act="go">ابدأ الوقت</button>${Kit.host('<button data-act="next">تعدية دور هالفريق</button>')}`,
 play:()=>{const[w,f]=S.card.split(':');return `${Kit.clock()}<div class="word"><b>${esc(w)}</b><ul>${f.split(',').map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
   <div class="tri"><button class="good" data-act="r" data-r="ok">صح</button><button class="no" data-act="r" data-r="no">ممنوع</button><button data-act="r" data-r="sk">تعدية</button></div>${Kit.host(`${Kit.pauseBtn()}<button data-act="stopturn">إنهاء الدور الحين</button>`)}`},
-sum:()=>`<h2>${esc(S.pl[S.turn].n)}: ${sum()>0?'+':''}${sum()}</h2><p class="meta">لو فيه شي انحسب غلط، اضغط عليه يتعدل.</p>${S.log.map((l,i)=>`<button class="li" data-act="fix" data-i="${i}"><span>${esc(l.w.split(':')[0])}</span><span style="color:var(--${l.r==='ok'?'ok':l.r==='no'?'no':'mut'})">${L[l.r]}</span></button>`).join('')||'<p>ما فيه كلمات</p>'}
+sum:()=>`<h2>${esc(S.pl[S.turn].n)}: <span dir="ltr">${sum()>0?'+':''}${sum()}</span></h2><p class="meta">لو فيه شي انحسب غلط، اضغط عليه يتعدل.</p>${S.log.map((l,i)=>`<button class="li" data-act="fix" data-i="${i}"><span>${esc(l.w.split(':')[0])}</span><span style="color:var(--${l.r==='ok'?'ok':l.r==='no'?'no':'mut'})">${L[l.r]}</span></button>`).join('')||'<p>ما فيه كلمات</p>'}
   <button class="pri big" data-act="next">${S.k+1>=S.cfg.rounds*S.pl.length?'النتيجة النهائية':'الدور الجاي'}</button>${Kit.host('')}`
 }});
 }
