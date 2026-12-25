@@ -38,8 +38,8 @@ const grid=dis=>`<div class="bd" style="grid-template-columns:repeat(${S.w},minm
 Kit.run({id:'line4',dbl:['put'],min:2,max:4,start:3,cfg:{rounds:5},set:s=>{S=s},def:()=>({k:0}),
 begin(){S.k=0;fresh()},timeup(){},
 acts:{put(e){const c=+e.dataset.i;if(S.v!=='play'||!S.b[c]||S.b[c].length>=S.h)return false;S.b[c].push(S.cur);const r=S.b[c].length-1;S.lz=[c,r];const l=line(c,r);
-    if(l){S.ln=l;S.win=S.cur;S.pl[S.cur].s++;S.k++;S.v='won';Kit.beep(880,.2);return}
-    if(S.b.every(x=>x.length>=S.h)){S.k++;S.v='won';Kit.beep(240,.2);return}
+    if(l){S.ln=l;S.win=S.cur;S.pl[S.cur].s++;S.k++;S.v='won';Kit.fx('ok');return}
+    if(S.b.every(x=>x.length>=S.h)){S.k++;S.v='won';Kit.fx('no');return}
     Kit.beep(480,.05);S.cur=(S.cur+1)%S.pl.length},
   next(){if(S.k>=S.cfg.rounds)S.v='end';else fresh()}},
 V:{

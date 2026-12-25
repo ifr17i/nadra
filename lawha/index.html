@@ -47,7 +47,7 @@ acts:{
   bad(){S.st=0;fresh();Kit.timer(S.cfg.sec)},
   back(){Kit.stop();S.v='board'},
   ans(){Kit.stop();S.v='ans'},
-  give(e){const i=+e.dataset.i,p=(S.cur[1]+1)*100;if(i>=0)S.pl[i].s+=p*(S.x2&&i===S.turn?2:1);if(S.x2)S.dbl[S.turn]=0;S.x2=0;
+  give(e){const i=+e.dataset.i,p=(S.cur[1]+1)*100;Kit.fx(i>=0?'ok':'no');if(i>=0)S.pl[i].s+=p*(S.x2&&i===S.turn?2:1);if(S.x2)S.dbl[S.turn]=0;S.x2=0;
     S.grid[S.cur[0]].done[S.cur[1]]=1;S.turn=(S.turn+1)%S.pl.length;S.v=S.grid.every(g=>g.done.every(Boolean))?'end':'board'},
   skipteam(){S.x2=0;S.turn=(S.turn+1)%S.pl.length}
 },

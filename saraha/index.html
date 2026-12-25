@@ -31,7 +31,7 @@ const pull=()=>{const l=S.cfg.lv==='خلطة'?(Math.random()<.5?1:2):S.cfg.lv===
 const txt=()=>S.t==='s'?'السؤال':'الحكم';
 Kit.run({id:'saraha',min:2,max:14,start:4,cfg:{lv:'خلطة',rounds:3},set:s=>S=s,
 begin(){S.q=[];S.who=-1;nx()},timeup(){},
-acts:{once(){if(S.sw)return false;S.sw=1;pull()},t(e){S.sw=0;S.t=e.dataset.t==='x'?Kit.rnd(['s','h']):e.dataset.t;pull()},swap(){pull()},done(){S.pl[S.who].s++;nx()},no(){nx()}},
+acts:{once(){if(S.sw)return false;S.sw=1;pull()},t(e){S.sw=0;S.t=e.dataset.t==='x'?Kit.rnd(['s','h']):e.dataset.t;pull()},swap(){pull()},done(){Kit.fx('ok');S.pl[S.who].s++;nx()},no(){Kit.fx('no');nx()}},
 V:{
 setup:()=>`<h2>صراحة ولا حكم</h2>${Kit.names('اللاعبين')}${Kit.seg('lv','الأسئلة',['خفيفة','أقوى','خلطة'])}${Kit.seg('rounds','كم جولة؟ (كل واحد يجيه الدور مرة بالجولة)',Kit.ROUNDS)}
   <h3>كيف تنلعب؟</h3><ol class="how"><li>يطلع اسم واحد منكم.</li><li>يختار: سؤال يجاوبه بصراحة، ولا حكم ينفذه قدام الكل.</li><li>سواها؟ له نقطة. انسحب؟ ما له شي.</li></ol><button class="pri big" data-act="begin">ابدأ</button>`,

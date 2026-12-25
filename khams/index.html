@@ -32,9 +32,9 @@ const ask=()=>`<div class="ask">اذكر <span class="n">3</span><br>${esc(S.q)}
 Kit.run({id:'khams',min:2,max:12,start:3,cfg:{sec:5,rounds:5},set:s=>S=s,
 begin(){S.k=0;S.steal=0;S.v='ready'},timeup(){S.v='judge'},
 acts:{go(){if(!S.steal)S.q=take('khams',LIST)[0];S.v='play';S.c=0;Kit.timer(S.cfg.sec);Kit.beep(700,.1)},
-  one(){S.c=(S.c||0)+1;Kit.beep(700+S.c*120,.07);if(S.c>=3){Kit.stop();(S.steal?stealer():who()).s++;nx()}},
-  yes(){Kit.stop();(S.steal?stealer():who()).s++;nx()},
-  no(){Kit.stop();if(S.steal)return nx();S.steal=1;S.v='ready'},
+  one(){S.c=(S.c||0)+1;if(S.c<3)Kit.beep(700+S.c*120,.07);else{Kit.fx('ok');Kit.stop();(S.steal?stealer():who()).s++;nx()}},
+  yes(){Kit.fx('ok');Kit.stop();(S.steal?stealer():who()).s++;nx()},
+  no(){Kit.fx('no');Kit.stop();if(S.steal)return nx();S.steal=1;S.v='ready'},
   swap(){S.c=0;S.q=take('khams',LIST)[0];Kit.timer(S.cfg.sec);S.v='play'},skip(){nx()}},
 V:{
 setup:()=>`<h2>خمس ثواني</h2>${Kit.names('اللاعبين بالترتيب')}${Kit.seg('sec','الوقت',[5,7,10],v=>v+' ثواني')}${Kit.seg('rounds','كم جولة؟ (كل واحد يلعب مرة بالجولة)',Kit.ROUNDS)}

@@ -29,7 +29,7 @@
 const {esc,take}=Kit;let S;const CARDS=MAMNOO.split('|');
 const L={ok:'صح +1',no:'ممنوع -1',sk:'تعدية'};
 const sum=()=>S.log.reduce((a,l)=>a+(l.r==='ok'?1:l.r==='no'?-1:0),0),apply=()=>S.pl[S.turn].s=S.base+sum();
-const mark=r=>{S.log.push({w:S.card,r});apply();Kit.beep(r==='ok'?880:r==='no'?200:420,.09);S.card=take('mamnoo',CARDS)[0]};
+const mark=r=>{S.log.push({w:S.card,r});apply();r==='sk'?Kit.beep(420,.09):Kit.fx(r);S.card=take('mamnoo',CARDS)[0]};
 const nx=()=>{S.k++;if(S.k>=S.cfg.rounds*S.pl.length){S.v='end';return}S.turn=S.k%S.pl.length;S.v='ready'};
 Kit.run({id:'mamnoo',dbl:['r'],teams:true,min:2,max:4,cfg:{sec:60,rounds:3},set:s=>S=s,on:s=>s.turn,
 begin(){S.k=0;S.turn=0;S.v='ready'},timeup(){S.log.push({w:S.card,r:'sk'});S.v='sum'},

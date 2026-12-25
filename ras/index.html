@@ -38,10 +38,10 @@ const math=()=>{const t=R(3),a=2+R(t===2?8:18),b=2+R(t===2?8:12),x=Math.max(a,b)
 const RK=RAS.map(x=>x[0]),ask=()=>{const q=R(4)?RAS[RK.indexOf(take('ras',RK)[0])]:math();S.q={t:q[0],a:q[1],o:shuffle(q.slice(1))};S.pk=[null,null];S.w=null;S.ph='go'};
 const later=(ms,f)=>{const id=++tk;clearTimeout(tm);tm=setTimeout(()=>{if(id===tk&&S.v==='duel'){f();Kit.draw()}},ms)};
 const go=()=>{ask();Kit.beep(900,.07);later(10000,()=>close(null))};
-const close=w=>{S.ph='res';S.w=w;if(w!=null){S.sc[w]++;Kit.beep(880,.12)}else Kit.beep(240,.2);later(w!=null?1300:1900,()=>{if(w!=null&&S.sc[w]>=S.cfg.to)won(w);else go()})};
+const close=w=>{S.ph='res';S.w=w;if(w!=null){S.sc[w]++;Kit.fx('ok')}else Kit.fx('no');later(w!=null?1300:1900,()=>{if(w!=null&&S.sc[w]>=S.cfg.to)won(w);else go()})};
 const won=w=>{S.win=w;const W=S.d[w];S.pl[W].s++;S.st=S.last===W?S.st+1:1;S.last=W;S.k++;S.v='won'};
 const count=n=>{S.ph='cnt';S.n=n;Kit.beep(560,.06);later(700,()=>n>1?count(n-1):go())};
-const tap=(p,i)=>{if(S.v!=='duel'||S.ph!=='go'||S.pk[p]!=null||!S.q.o[i])return false;S.pk[p]=i;if(S.q.o[i]===S.q.a)close(p);else{Kit.beep(220,.12);if(S.pk[1-p]!=null)close(null)}};
+const tap=(p,i)=>{if(S.v!=='duel'||S.ph!=='go'||S.pk[p]!=null||!S.q.o[i])return false;S.pk[p]=i;if(S.q.o[i]===S.q.a)close(p);else{Kit.fx('no');if(S.pk[1-p]!=null)close(null)}};
 // الفايز يبقى والخسران يروح آخر الدور. ثلاث انتصارات ورا بعض والفايز يرتاح
 const nextPair=()=>{const W=S.d[S.win],L=S.d[1-S.win];S.qz.push(L);if(S.st>=3&&S.pl.length>2){S.qz.push(W);S.st=0;S.last=null;S.d=[S.qz.shift(),S.qz.shift()]}else S.d=[W,S.qz.shift()];S.sc=[0,0]};
 // اللمس مباشر عشان لو ضغطوا الاثنين بنفس اللحظة تنحسب الأولى

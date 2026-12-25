@@ -41,7 +41,7 @@ const team=()=>S.turn%S.teams.length;
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 let gt=0;const wait=()=>S.go-Date.now(),face=()=>{const w=S.v==='play'?wait():0;$('pw').textContent=w>0?Math.ceil(w/1000):S.cur?S.cur.w:'';$('pc').textContent=w>0?'حط الجوال على جبهتك':S.cur?S.cur.c:''};
 function nextWord(){const c=S.cfg.cat==='خلطة'?rnd(CATS):S.cfg.cat;S.cur={w:Kit.take('w-'+c,W[c])[0],c}}
-function beep(f,d){if(Kit.muted())return;try{const a=beep.ctx||(beep.ctx=new (window.AudioContext||window.webkitAudioContext)());const o=a.createOscillator(),g=a.createGain();o.frequency.value=f;g.gain.value=.15;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+d)}catch(e){}}
+const beep=Kit.beep;
 // الميلان: الشاشة للأرض = صح، والشاشة للسقف = تعدية. لازم يرجع الجوال مستقيم قبل الحركة الجاية
 let armed=false,seen=false,tl=null;
 const tilt=e=>{if(e.beta==null||e.gamma==null)return;seen=true;if(S.v!=='play'||!S.cfg.tilt)return;const z=Math.cos(e.beta*Math.PI/180)*Math.cos(e.gamma*Math.PI/180);
@@ -55,12 +55,12 @@ const acts={
   cfg(e){const k=e.dataset.k;S.cfg[k]=k==='cat'?e.dataset.val:+e.dataset.val},
   start(){S.teams.forEach((t,i)=>{t.s=0;t.n=t.n.trim()||'فريق '+(i+1)});S.turn=0;S.v='ready'},
   go(){armed=false;if(S.cfg.tilt)ask();S.log=[];nextWord();S.go=Date.now()+3000;S.end=S.go+S.cfg.sec*1000;S.v='play';beep(660,.15);try{document.documentElement.requestFullscreen?.()}catch(e){}},
-  okw(){if(S.v!=='play'||wait()>0||Date.now()-gt<350)return;gt=Date.now();S.log.push({w:S.cur.w,ok:1});S.teams[team()].s++;flash('ok');beep(880,.12);nextWord()},
+  okw(){if(S.v!=='play'||wait()>0||Date.now()-gt<350)return;gt=Date.now();S.log.push({w:S.cur.w,ok:1});S.teams[team()].s++;flash('ok');Kit.fx('ok');nextWord()},
   skipw(){if(S.v!=='play'||wait()>0||Date.now()-gt<350)return;gt=Date.now();S.log.push({w:S.cur.w,ok:0});flash('no');beep(220,.15);nextWord()},
-  next(){S.turn++;S.v=S.turn>=totalTurns()?'end':'ready'},
+  next(){S.turn++;S.v=S.turn>=totalTurns()?'end':'ready';Kit.fx(S.v==='end'?'win':'turn')},
   fix(e){const i=+e.dataset.i,l=S.log[i];l.ok=l.ok?0:1;S.teams[team()].s+=l.ok?1:-1},
   again(){S.teams.forEach(t=>t.s=0);S.turn=0;S.v='ready'},
-  endturn(){S.v='sum'},skipteam(){acts.next()},finish(){S.v='end'},
+  endturn(){S.v='sum'},skipteam(){acts.next()},finish(){S.v='end';Kit.fx('win')},
   setup(){S.v='setup'}
 };
 function flash(k){const p=$('play');p.classList.add('flash-'+k);setTimeout(()=>p.classList.remove('flash-'+k),180)}
@@ -98,7 +98,7 @@ function draw(){
   let cd=0;
   const tick=()=>{const l=Math.max(0,S.end-Date.now());face();if(wait()>0){$('ptime').textContent=S.cfg.sec;const n=Math.ceil(wait()/1000);if(n!==cd){cd=n;beep(560,.06)}return}
     if(cd){cd=0;beep(880,.12)}$('ptime').textContent=Math.ceil(l/1000);
-    if(l<=0){clearInterval(tmr);beep(330,.5);S.log.push({w:S.cur.w,ok:0});S.v='sum';draw()}else if(l<=5000&&Math.ceil(l/1000)!==tick.last){tick.last=Math.ceil(l/1000);beep(520,.06)}};
+    if(l<=0){clearInterval(tmr);Kit.fx('time');S.log.push({w:S.cur.w,ok:0});S.v='sum';draw()}else if(l<=5000&&Math.ceil(l/1000)!==tick.last){tick.last=Math.ceil(l/1000);Kit.fx('tick')}};
   tick();tmr=setInterval(tick,200);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||S.v!=='setup'&&G.hit())return;acts[b.dataset.act](b);if(!['okw','skipw'].includes(b.dataset.act))draw();else{face();scores()}});

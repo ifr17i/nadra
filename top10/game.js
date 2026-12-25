@@ -92,12 +92,13 @@ function answer(v){
     if(at.length&&at.every(i=>S.got[i])){const i=at[0];S.msg={k:'info',t:`${name} مكرر بنفس المركز ${i+1} مع ${S.got[i].n}، والمركز انأخذ. غيّر جوابك، ما انحسب عليك خطأ`};keep=v;draw();return}}
   push();
   const inTop=name&&L().slots.some(sl=>sl.some(o=>o.n===name));
-  if(inTop&&!S.used.includes(name)){const r=fill(name);S.msg={k:'ok',t:L().all?`${name} صح! +${pts(r)}`:`${name}: المركز ${r+1}، +${pts(r)}`};
+  if(inTop&&!S.used.includes(name)){Kit.fx('ok');const r=fill(name);S.msg={k:'ok',t:L().all?`${name} صح! +${pts(r)}`:`${name}: المركز ${r+1}، +${pts(r)}`};
     if(roundOver())endRound();else if(S.cfg.mode==='turn')nextTurn();
     draw();return}
   wrong(inTop?`${name} انقال قبل`:name?`${name} معروف، بس خارج العشرة`:`«${v}» مو بالقائمة`);
 }
 function wrong(t){
+  Kit.fx('no');
   if(S.cfg.mode==='speed'){S.msg={k:'no',t};draw();return}
   S.x[S.cur]++;const out=S.x[S.cur]>=MX();if(out)S.out[S.cur]=true;
   S.msg={k:'no',t:t+(out?`، ${S.teams[S.cur].n} طلع من الجولة`:'')};
@@ -116,10 +117,10 @@ const acts={
   back(){if(!S.pre)return;const t=L().t,pv=S.prevU;const p=JSON.parse(S.pre);S=p;S.v='cat';S.pre=null;hist=[];if(pv){U[t]=pv;saveU()}else unmarkU(t)},
   undo(){if(hist.length){S=JSON.parse(hist.pop());S.end=0}},
   stop(){push();endRound()},
-  next(){S.done.push({c:CAT().name,t:L().t});S.ri++;S.v=S.ri>=S.cfg.rounds?'end':'cat'},
+  next(){S.done.push({c:CAT().name,t:L().t});S.ri++;S.v=S.ri>=S.cfg.rounds?'end':'cat';if(S.v==='end')Kit.fx('win')},
   // قائمة غيرها: نلغي نقاط الجولة ونسحب قائمة جديدة من نفس الكاتيقوري
   swap(){if(!S.pre)return;const t=L().t,id=S.cat,p=JSON.parse(S.pre);S=p;S.played=(S.played||[]).concat(t);pickCat(id)},
-  setup(){S.v='setup'},finish(){S.v='end';hist=[]},
+  setup(){S.v='setup'},finish(){S.v='end';hist=[];Kit.fx('win')},
   reset(){U={};saveU()}
 };
 
@@ -174,8 +175,8 @@ function draw(){
   const sp=S.cfg.mode==='speed',dur=(sp?S.cfg.sp:S.cfg.t)*1000;if(!dur)return;
   if(!S.end)S.end=Date.now()+dur;
   const tb=$('tb'),tl=$('tl');
-  const tick=()=>{const left=Math.max(0,S.end-Date.now());tb.firstChild.style.width=(left/dur*100)+'%';tb.classList.toggle('low',left<6000);tl.textContent=Math.ceil(left/1000)+' ثانية';
-    if(left<=0){clearInterval(tmr);push();if(sp){endRound();draw()}else wrong('خلص الوقت')}};
+  let ls=0;const tick=()=>{const left=Math.max(0,S.end-Date.now()),q=Math.ceil(left/1000);if(q!==ls){ls=q;if(q>0&&q<6)Kit.fx('tick')}tb.firstChild.style.width=(left/dur*100)+'%';tb.classList.toggle('low',left<6000);tl.textContent=Math.ceil(left/1000)+' ثانية';
+    if(left<=0){clearInterval(tmr);push();if(sp){Kit.fx('time');endRound();draw()}else wrong('خلص الوقت')}};
   tick();tmr=setInterval(tick,100);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!['home','setup'].includes(S.v)&&G.hit())return;acts[b.dataset.act](b);draw()});

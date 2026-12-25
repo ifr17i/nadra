@@ -32,7 +32,7 @@ const it=()=>SALFA.find(x=>x[0]===S.id);
 Kit.run({id:'salfa',min:2,max:12,start:3,cfg:{lv:'خلطة',rounds:5},set:s=>{S=s;S.sol=0},
 begin(){S.round=1;load()},timeup(){},
 acts:{see(){S.sol=1},tell(){S.sol=0;S.v='play'},tip(){if(S.tips<3)S.tips++},sol(){S.sol=S.sol?0:1},
-  got(e){const i=+e.dataset.i;S.got=i;S.pt=pts();if(i>=0)S.pl[i].s+=S.pt;S.v='over'},
+  got(e){const i=+e.dataset.i;S.got=i;S.pt=pts();Kit.fx(i>=0?'ok':'no');if(i>=0)S.pl[i].s+=S.pt;S.v='over'},
   swap(){load()},next(){if(S.round>=S.cfg.rounds){S.v='end';return}S.round++;load()}},
 V:{
 setup:()=>`<h2>وش السالفة؟</h2>${Kit.names('اللي بيخمنون (بدون الهوست)')}${Kit.seg('lv','السوالف',['سهلة','أصعب','خلطة'])}${Kit.seg('rounds','كم سالفة؟',Kit.ROUNDS)}

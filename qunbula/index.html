@@ -42,8 +42,8 @@ try{const n=Kit.get('jawal-players',null)||JSON.parse(localStorage.getItem('qunb
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 function prompt(){const useFree=S.mode==='free'||(S.mode==='mix'&&Math.random()<.35);
   if(useFree)S.pr={c:Kit.take('bomb-free',FREE)[0],l:''};else{const[c,l]=Kit.take('bomb-letter',PAIRS)[0].split('/');S.pr={c,l}}S.count++}
-let ac=null;function beep(f,d,v=.12){if(Kit.muted())return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
-function boomSound(){if(!Kit.muted())try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const n=ac.createBufferSource(),b=ac.createBuffer(1,ac.sampleRate*.8,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);n.buffer=b;const g=ac.createGain();g.gain.value=.6;n.connect(g);g.connect(ac.destination);n.start()}catch(e){}try{navigator.vibrate?.([300,80,300])}catch(e){}}
+const beep=Kit.beep;
+function boomSound(){if(!Kit.muted())try{const{ac,mg}=Kit.out(),n=ac.createBufferSource(),b=ac.createBuffer(1,ac.sampleRate*.8,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);n.buffer=b;const g=ac.createGain();g.gain.value=.6;n.connect(g);g.connect(mg);n.start()}catch(e){}try{navigator.vibrate?.([300,80,300])}catch(e){}}
 const FUSE={short:[12,25],mid:[20,45],long:[35,70]};
 const acts={
   add(){if(S.pl.length<14)S.pl.push({n:'لاعب '+(S.pl.length+1),s:0})},
@@ -59,7 +59,7 @@ const acts={
   skiplose(){S.loser=null;S.v='after'},
   again(){acts.start()},
   setup(){S.v='setup'},
-  cancel(){S.off=1;S.loser=null;S.v='after'},finish(){S.v='end'}
+  cancel(){S.off=1;S.loser=null;S.v='after'},finish(){S.v='end';Kit.fx('win')}
 };
 const score=()=>S.pl.length&&S.pl.some(p=>p.s)?`<h3>الخسارات</h3><div class="score">${S.pl.map(p=>`<span>${esc(p.n)}<b>${p.s}</b></span>`).join('')}</div>`:'';
 const hostBox=b=>`<details class="host" id="hb"${HO?' open':''}><summary>تحكم الهوست</summary><div class="acts">${b}</div></details>`;let HO=false;

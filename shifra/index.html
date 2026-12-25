@@ -38,7 +38,7 @@ const POOL=[...new Set(['أماكن','أكل','حيوانات','مهن','أغر�
 const rest=t=>S.keys.filter((k,i)=>k==='rb'[t]&&!S.open[i]).length;
 function deal(){S.round++;S.first=S.first===0?1:0;S.turn=S.first;S.words=take('shifra',POOL,25);const a='rb'[S.first],b='rb'[1-S.first];
   S.keys=shuffle([...a.repeat(9),...b.repeat(8),...'n'.repeat(7),'k']);S.open=Array(25).fill(0);S.num=1;S.sel=-1;S.note='';S.show=0;S.back=null;S.v='key'}
-function pass(n){S.note=n;S.turn=1-S.turn;S.num=1;S.sel=-1;S.v='clue'}
+function pass(n){S.note=n;S.turn=1-S.turn;S.num=1;S.sel=-1;S.v='clue';Kit.fx('turn')}
 function win(t,why){S.pl[t].s++;S.won=t;S.why=S.pl[why[0]==='ف'?1-t:t].n+' '+why;S.v='over'}
 const head=()=>`<div class="meta">الجولة ${S.round} من ${S.cfg.rounds}، باقي ${esc(S.pl[0].n)}: ${rest(0)}، ${esc(S.pl[1].n)}: ${rest(1)}</div><div class="turn"><h2>دور</h2><b style="background:${Kit.col(S.turn)}">${esc(S.pl[S.turn].n)}</b></div>`;
 const grid=m=>`<div class="grid5">${S.words.map((w,i)=>{const o=S.open[i]||m===2;return `<button data-act="sel" data-i="${i}" class="${o?S.keys[i]:''}${S.sel===i&&m===1?' pick':''}"${o||m!==1?' disabled':''}>${esc(w)}</button>`}).join('')}</div>`;
@@ -52,7 +52,7 @@ acts:{
   n(e){S.num=Math.min(9,Math.max(1,S.num+ +e.dataset.d))},
   go(){S.left=0;S.tries=S.num+1;S.got=0;S.sel=-1;S.v='guess';S.note=''},
   sel(e){const i=+e.dataset.i;S.sel=S.sel===i?-1:i},
-  ok(){const i=S.sel;if(i<0||S.open[i])return false;S.open[i]=1;S.sel=-1;const k=S.keys[i],me='rb'[S.turn];
+  ok(){const i=S.sel;if(i<0||S.open[i])return false;S.open[i]=1;S.sel=-1;const k=S.keys[i],me='rb'[S.turn];Kit.fx(k===me?'ok':'no');
     if(k==='k')return win(1-S.turn,'فتحوا الكلمة السودا');
     for(const t of[0,1])if(!rest(t))return win(t,'كشفوا كل كلماتهم');
     if(k===me){S.got++;S.tries--;S.note='صح! '+S.words[i]+' لكم';if(S.tries<=0)pass('خلصت محاولات '+S.pl[S.turn].n)}

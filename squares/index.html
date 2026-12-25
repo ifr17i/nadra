@@ -38,7 +38,7 @@ Kit.run({id:'squares',min:2,max:4,start:3,cfg:{size:5,rounds:3},set:s=>{S=s},def
 begin(){S.k=0;fresh()},timeup(){},
 acts:{ln(e){const k=e.dataset.i;if(S.v!=='play'||k in S.ln)return false;const n=N();S.ln[k]=S.cur;S.lz=k;let got=0;
     for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(!((r+'-'+c) in S.bx)&&sides(r,c).every(x=>x in S.ln)){S.bx[r+'-'+c]=S.cur;got++}
-    Kit.beep(got?880:520,got?.12:.05);
+    got?Kit.fx('ok'):Kit.beep(520,.05);
     if(Object.keys(S.bx).length===n*n){S.k++;S.pl.forEach((p,i)=>p.s+=Object.values(S.bx).filter(x=>x===i).length);S.v='won';return}
     if(got)S.msg=got>1?'قفل مربعين، ويلعب مرة ثانية':'قفل مربع، ويلعب مرة ثانية';else{S.msg='';S.cur=(S.cur+1)%S.pl.length}},
   next(){if(S.k>=S.cfg.rounds)S.v='end';else fresh()}},
