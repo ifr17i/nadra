@@ -139,7 +139,7 @@ canvas{width:100%;aspect-ratio:4/3;max-height:52vh;background:var(--wool);border
 .cols{display:grid;grid-template-columns:repeat(2,minmax(110px,150px));gap:10px}.cols button{min-height:64px;font-size:18px}
 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.gal figure{margin:0;font-weight:600;font-size:14px}.gal canvas{margin-bottom:6px}
 .pod{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:14px 0 18px}.pod>div{display:grid;justify-items:center;width:31%;max-width:150px;text-align:center;font-weight:600;font-size:15px}.pod svg{width:74px;height:74px}
-.pod i{display:grid;place-items:center;width:100%;background:var(--s2);border-radius:6px 6px 0 0;font:800 24px/1 var(--f)}.pod>div:nth-child(2) i{background:var(--c);color:var(--dk)}
+.pod i{display:grid;place-items:center;width:100%;background:var(--s2);border-radius:6px 6px 0 0;font:800 24px/1 var(--f)}.pod>.on i{background:var(--c);color:var(--dk)}
 .tile i{font-style:normal}.tile .need{display:block;font-size:13.5px;color:var(--mut);margin-top:4px}.tile .want{display:flex;align-items:center;gap:12px;margin-top:12px;font-weight:600;font-size:14px;color:var(--c)}button.tile[aria-pressed=true]{outline:3px solid var(--c);outline-offset:-3px}
 .fx{display:flex;gap:16px;align-items:flex-start}.me1{flex:none;width:112px;text-align:center}.me1 svg{width:112px;height:112px;display:block}.me1 button{min-height:44px;padding:6px 14px;font-size:14px;margin-top:8px}.fxr{flex:1}
 .fx .msg{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 8px 8px 8px;padding-inline-start:14px}.fx .msg button{min-height:44px;padding:4px 14px;font-size:14px}
