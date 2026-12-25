@@ -1,14 +1,15 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" style="--c:#8ea88f">
+<html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1a1816">
-<link rel="manifest" href="../icons/jawal.json"><link rel="apple-touch-icon" href="../icons/jawal-180.png"><link rel="icon" href="../icons/jawal-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="لفّة"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#2b1925">
+<link rel="manifest" href="../icons/jawal.json?v=2"><link rel="apple-touch-icon" href="../icons/laffa-180.png"><link rel="icon" href="../icons/laffa-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="لفّة"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>وش السالفة؟</title>
-<link rel="stylesheet" href="../ui/ui.css">
+<link rel="preload" href="../ui/f/ruqaa-700-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../ui/ui.css?v=2">
 <style>
-.story{font-size:18px;line-height:1.95;background:var(--bg);border-radius:20px;padding:18px;margin-top:10px}.tip{background:var(--s2);border-radius:14px;padding:11px 14px;margin-top:8px}
+.story{font-size:18px;line-height:1.95;background:var(--s1);border-radius:18px;padding:18px;margin-top:10px}.tip{background:var(--s2);border-radius:12px;padding:11px 14px;margin-top:8px}
 
-.ans{display:flex;gap:8px;margin:8px 0 14px}.ans span{flex:1;text-align:center;padding:10px 4px;border-radius:12px;border:1px solid var(--line,#8883);font-weight:700}</style>
+.ans{display:flex;gap:8px;margin:8px 0 14px}.ans span{flex:1;text-align:center;padding:10px 4px;border-radius:8px;border:1px solid var(--line,#8883);font-weight:700}</style>
 </head>
 <body>
 <div class="shell">
@@ -19,7 +20,7 @@
 <script src="../ui/ui.js"></script>
 <script src="../ui/art.js?v=2"></script>
 <script>document.getElementById('art').innerHTML=ART.salfa[1]</script>
-<script src="../ui/kit.js"></script>
+<script src="../ui/kit.js?v=2"></script>
 <script src="data.js"></script>
 <script>
 {
@@ -37,7 +38,7 @@ setup:()=>`<h2>وش السالفة؟</h2>${Kit.names('اللي بيخمنون (�
   <h3>كيف تنلعب؟</h3><ol class="how"><li>اختاروا هوست. هو بس يشوف السالفة وحلها.</li><li>الهوست يقرا السالفة عليكم، والحل يخليه عنده.</li><li>اسألوه أسئلة جوابها <b>نعم</b> أو <b>لا</b> أو <b>ما يهم</b>، مثل: "كان لحاله؟"</li><li>اللي يقول الحل ياخذ 4 نقاط. وكل تلميح من الهوست ينقصها نقطة.</li></ol><button class="pri big" data-act="begin">أول سالفة</button>`,
 host:()=>{const x=it();return S.sol?`<div class="meta">الهوست بس يشوف هالشاشة</div><h2>${esc(x[0])}</h2><div class="story">${esc(x[2])}</div><div class="msg ok"><b>الحل:</b> ${esc(x[4])}</div><p style="margin:12px 0">افهم الحل زين، لأنهم بيسألونك عنه.</p><button class="pri big" data-act="tell">فهمته، خبّ الحل ونبدأ</button><div class="acts"><button data-act="swap">نعرفها، غيّرها</button></div>`
   :`<div class="res"><div class="meta">السالفة ${S.round} من ${S.cfg.rounds}</div><div class="w" style="color:var(--c)">عط الجوال للهوست</div><p>لا أحد غيره يشوف الشاشة، لأن الحل بيطلع له.</p></div><button class="pri big" data-act="see">أنا الهوست، ورّني السالفة وحلها</button>${Kit.host('')}`},
-play:()=>{const x=it();return `<div class="meta">السالفة ${S.round} من ${S.cfg.rounds} · ${['','سهلة','متوسطة','صعبة'][x[1]]} · الحين بـ ${pts()} ${pts()>2?'نقاط':pts()===2?'نقطتين':'نقطة'}</div><h3>1. اقراها عليهم بصوت عالي</h3><div class="story">${esc(x[2])}</div>
+play:()=>{const x=it();return `<div class="meta">السالفة ${S.round} من ${S.cfg.rounds}، ${['','سهلة','متوسطة','صعبة'][x[1]]}، الحين بـ ${pts()} ${pts()>2?'نقاط':pts()===2?'نقطتين':'نقطة'}</div><h3>1. اقراها عليهم بصوت عالي</h3><div class="story">${esc(x[2])}</div>
   <h3>2. يسألونك، وترد بوحدة من هذي بس</h3><div class="ans"><span>نعم</span><span>لا</span><span>ما يهم</span></div>
   ${x[3].slice(0,S.tips).map((t,i)=>`<div class="tip"><b>تلميح ${i+1}:</b> ${esc(t)}</div>`).join('')}
   <div class="acts"><button data-act="tip"${S.tips>2?' disabled':''}>${S.tips>2?'خلصت التلميحات':'عطهم تلميح'}</button><button data-act="sol" aria-pressed="${!!S.sol}">${S.sol?'خبّ الحل':'نسيت الحل؟ شوفه'}</button><button data-act="swap">نعرفها، غيّرها</button></div>${S.sol?`<div class="msg ok">${esc(x[4])}</div>`:''}

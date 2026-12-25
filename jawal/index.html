@@ -1,20 +1,22 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1a1816">
-<link rel="manifest" href="../icons/jawal.json"><link rel="apple-touch-icon" href="../icons/jawal-180.png"><link rel="icon" href="../icons/jawal-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="لفّة"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#2b1925">
+<link rel="manifest" href="../icons/jawal.json?v=2"><link rel="apple-touch-icon" href="../icons/laffa-180.png"><link rel="icon" href="../icons/laffa-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="لفّة"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>لفّة</title>
-<link rel="stylesheet" href="../ui/ui.css">
+<link rel="preload" href="../ui/f/ruqaa-700-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../ui/ui.css?v=2">
 </head>
 <body>
-<main class="site menu">
-  <header class="mh"><img src="../icons/jawal-192.png" alt=""><b>لفّة</b><button id="rd">اختر لنا</button></header>
+<main class="site menu hub">
+  <div class="band"></div>
+  <header class="mh"><b>لفّة</b><button id="rd">اختر لنا</button></header>
   <div id="top"></div>
   <div class="chips" id="fl"></div>
   <div id="t"></div>
 <details class="all inst"><summary>أضفها للشاشة الرئيسية</summary><p><b>آيفون:</b> افتح هالصفحة بسفاري، اضغط زر المشاركة، وبعدها «إضافة إلى الصفحة الرئيسية».</p><p><b>أندرويد:</b> افتحها بكروم، اضغط النقاط الثلاث، وبعدها «إضافة إلى الشاشة الرئيسية».</p></details>
 </main>
-<script src="../ui/art.js?v=2"></script>
+<script src="../ui/art.js?v=4"></script>
 <script>
 // [المجلد، الاسم، سطر قصير، العدد، القسم]
 const G=[
@@ -35,12 +37,14 @@ const G=[
 ['salfa','وش السالفة؟','سالفة غريبة، اكشفوا وش صار','3 إلى 13','p']
 ];
 const $=i=>document.getElementById(i),SEC=[['t','فرق'],['p','كل واحد لحاله'],['b','ألعاب طاولة']];let f='',hit='';
+// لون لكل قسم
+const TONE={t:'#a83e46',p:'#5f6fa3',b:'#55805f'};G.forEach(g=>{const a=ART[g[0]],c=TONE[g[4]];a[1]=a[1].replaceAll(a[0],c);a[0]=c});
 const list=()=>G.filter(g=>!f||g[4]===f);
-const tile=([k,n,d,c])=>`<a class="gt" href="../${k}/" style="--c:${ART[k][0]}">${ART[k][1]}<b>${n}</b><span>${d}</span><em>${c}</em></a>`;
+const tile=([k,n,d,c])=>`<a class="gt" href="../${k}/">${ART[k][1]}<b>${n}</b><span>${d}</span><em>${c}</em></a>`;
 // فيه لعبة ما خلصت؟ تطلع فوق. وإلا تطلع لعبة اليوم
 const open1=()=>{let b=null;for(const g of G)try{const v=JSON.parse(localStorage.getItem('jawal-game-'+g[0]));if(v&&v.S&&Date.now()-v.t<12*36e5&&(!b||v.t>b.t))b={g,t:v.t}}catch(e){}return b&&b.g};
 const show=()=>{const o=open1(),h=o||G[Math.floor(Date.now()/864e5)%G.length];
-  $('top').innerHTML=`<a class="feat" href="../${h[0]}/" style="--c:${ART[h[0]][0]}">${ART[h[0]][1]}<div><small>${o?'لعبة ما خلصت':'لعبة اليوم'}</small><b>${h[1]}</b><span>${h[2]}</span></div><i>${o?'كمّل':'العب'}</i></a>`;
+  $('top').innerHTML=`<a class="feat" href="../${h[0]}/">${ART[h[0]][1]}<div><small>${o?'لعبة ما خلصت':'لعبة اليوم'}</small><b>${h[1]}</b><span>${h[2]}</span></div><i>${o?'كمّل':'العب'}</i></a>`;
   $('fl').innerHTML=[['','الكل'],...SEC].map(([v,t])=>`<button data-f="${v}" aria-pressed="${f===v}">${t}</button>`).join('');
   $('t').innerHTML=SEC.filter(s=>!f||s[0]===f).map(([s,t])=>`<h2 class="sec">${t}</h2><div class="gts">${G.filter(g=>g[4]===s).map(tile).join('')}</div>`).join('')};
 $('fl').onclick=e=>{const b=e.target.closest('[data-f]');if(b){f=b.dataset.f;show()}};

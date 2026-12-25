@@ -74,6 +74,7 @@ const core={
 function draw(){
   clearInterval(tmr);const v=saved?'resume':S.v;
   $('app').innerHTML=(saved?resumeView():v==='end'&&!C.V.end?endView():C.V[v](S))+(!saved&&v!=='setup'&&hist.length?'<div class="undo"><button class="quiet" data-act="undo">تراجع عن آخر ضغطة</button></div>':'');
+  {const h=$('app').querySelector('h2'),t=document.querySelector('.head h1');if(h&&t&&h.textContent.trim()===t.textContent.trim())h.hidden=true} // الاسم موجود فوق
   $('sc').innerHTML=saved||v==='setup'||v==='end'||!C.teams?'':S.pl.map((p,i)=>`<span class="chip${C.on?.(S)===i?' on':''}" style="background:${col(i)}">${esc(p.n)} <b>${p.s}</b></span>`).join('');
   if(v!==lastV){if(lastV!==undefined){chg=Date.now();scrollTo(0,0)}lastV=v}
   keep();if(saved||!$('tm'))return;let was=null;
@@ -87,7 +88,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
 document.addEventListener('input',e=>{const i=e.target.dataset.name;if(i!=null&&S)S.pl[+i].n=e.target.value});
 document.addEventListener('change',e=>{const i=e.target.dataset.name;if(i!=null&&S&&C&&!C.teams&&fix(S.pl,+i,C.max||4,fresh))setTimeout(draw,150)});
 // زر الصوت فوق بكل لعبة
-{const h=document.querySelector('.head'),b=document.createElement('button');b.className='snd';const t=()=>{b.textContent=mute?'🔇':'🔊';b.setAttribute('aria-label','الصوت');b.setAttribute('aria-pressed',!mute)};t();b.onclick=()=>{mute=!mute;set('jawal-mute',mute?1:0);t();beep(700,.08)};h?.appendChild(b)}
+{const h=document.querySelector('.head'),b=document.createElement('button');b.className='snd';const t=()=>{b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>'+(mute?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M17 9q2 3 0 6M20 6q4 6 0 12"/>')+'</svg>';b.setAttribute('aria-label','الصوت');b.setAttribute('aria-pressed',!mute)};t();b.onclick=()=>{mute=!mute;set('jawal-mute',mute?1:0);t();beep(700,.08)};h?.appendChild(b)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S&&S.v!=='setup')awake()});
 function run(c){C=c;S=base();C.set(S);const g=get('jawal-game-'+C.id,null);
   if(g&&g.S&&g.S.pl&&(C.V[g.S.v])&&Date.now()-g.t<12*3600e3)saved=g.S;draw()}

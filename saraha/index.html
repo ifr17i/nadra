@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" style="--c:#b08aa8">
+<html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1a1816">
-<link rel="manifest" href="../icons/jawal.json"><link rel="apple-touch-icon" href="../icons/jawal-180.png"><link rel="icon" href="../icons/jawal-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="لفّة"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#2b1925">
+<link rel="manifest" href="../icons/jawal.json?v=2"><link rel="apple-touch-icon" href="../icons/laffa-180.png"><link rel="icon" href="../icons/laffa-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="لفّة"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>صراحة ولا حكم</title>
-<link rel="stylesheet" href="../ui/ui.css">
+<link rel="preload" href="../ui/f/ruqaa-700-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../ui/ui.css?v=2">
 <style>
 
 
@@ -19,7 +20,7 @@
 <script src="../ui/ui.js"></script>
 <script src="../ui/art.js?v=2"></script>
 <script>document.getElementById('art').innerHTML=ART.saraha[1]</script>
-<script src="../ui/kit.js"></script>
+<script src="../ui/kit.js?v=2"></script>
 <script src="data.js"></script>
 <script>
 {
@@ -35,7 +36,7 @@ setup:()=>`<h2>صراحة ولا حكم</h2>${Kit.names('اللاعبين')}${Ki
   <h3>كيف تنلعب؟</h3><ol class="how"><li>يطلع اسم واحد منكم.</li><li>يختار: سؤال يجاوبه بصراحة، ولا حكم ينفذه قدام الكل.</li><li>سواها؟ له نقطة. انسحب؟ ما له شي.</li></ol><button class="pri big" data-act="begin">ابدأ</button>`,
 pick:()=>`<div class="meta">الجولة ${S.round} من ${S.cfg.rounds}</div><div class="ask"><small>الدور على</small><b style="font-size:clamp(32px,9vw,48px);font-weight:800;color:var(--c)">${esc(S.pl[S.who].n)}</b></div>
   <div class="duo"><button data-act="t" data-t="s" style="background:var(--t1);color:var(--dk)">صراحة</button><button data-act="t" data-t="h" style="background:var(--t0);color:var(--dk)">حكم</button></div><div class="acts"><button data-act="t" data-t="x">اختاروا لي</button></div>${Kit.host('<button data-act="no">تعدية هاللاعب</button>')}`,
-card:()=>`<div class="meta">${esc(S.pl[S.who].n)} · ${S.t==='s'?'صراحة':'حكم'}</div><div class="ask">${esc(S.card)}</div><div class="duo"><button class="good" data-act="done">${S.t==='s'?'جاوب بصراحة':'سوّاها'}</button><button data-act="no">انسحب</button></div>${S.sw?'':`<div class="acts"><button data-act="once">غيّر ${txt()} (مرة وحدة)</button></div>`}${Kit.host(`<button data-act="swap">${S.t==='s'?'سؤال':'حكم'} غيره</button>`)}`
+card:()=>`<div class="meta">${esc(S.pl[S.who].n)}، ${S.t==='s'?'صراحة':'حكم'}</div><div class="ask">${esc(S.card)}</div><div class="duo"><button class="good" data-act="done">${S.t==='s'?'جاوب بصراحة':'سوّاها'}</button><button data-act="no">انسحب</button></div>${S.sw?'':`<div class="acts"><button data-act="once">غيّر ${txt()} (مرة وحدة)</button></div>`}${Kit.host(`<button data-act="swap">${S.t==='s'?'سؤال':'حكم'} غيره</button>`)}`
 }});
 }
 </script>

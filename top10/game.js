@@ -100,7 +100,7 @@ function answer(v){
 function wrong(t){
   if(S.cfg.mode==='speed'){S.msg={k:'no',t};draw();return}
   S.x[S.cur]++;const out=S.x[S.cur]>=MX();if(out)S.out[S.cur]=true;
-  S.msg={k:'no',t:t+(out?` · ${S.teams[S.cur].n} طلع من الجولة`:'')};
+  S.msg={k:'no',t:t+(out?`، ${S.teams[S.cur].n} طلع من الجولة`:'')};
   if(roundOver()||!nextTurn())endRound();draw();
 }
 const acts={
@@ -143,12 +143,12 @@ const V={
     ${S.cfg.mode==='turn'?seg('mx','عدد الأخطاء لكل فريق بالجولة',[1,2,3,5],v=>v):''}
     ${S.cfg.mode==='turn'?seg('t','وقت كل دور',[0,20,30,45],v=>v?v+' ثانية':'بدون وقت'):seg('sp','وقت كل فريق',[45,60,90],v=>v+' ثانية')}
     <button class="pri big" data-act="start">التالي: اختيار الكاتيقوري</button><div class="acts"><button data-act="home">رجوع</button></div>`,
-  cat:()=>`<div class="meta">الجولة ${S.ri+1} من ${S.cfg.rounds}${S.cfg.mode==='speed'?` · دور ${esc(S.teams[S.ri%S.teams.length].n)}`:''}</div><h2>اختاروا الكاتيقوري</h2>
-    <div class="cats">${CATS.map(c=>{const f=freshIn(c);return `<button class="catb" data-act="cat" data-id="${c.id}"><b>${esc(c.name)}</b><small>الجاية: ${LVN[target(c.id)]} · ${f?`${f} قائمة جديدة`:'بتتعاد'}</small></button>`}).join('')}</div>
+  cat:()=>`<div class="meta">الجولة ${S.ri+1} من ${S.cfg.rounds}${S.cfg.mode==='speed'?`، دور ${esc(S.teams[S.ri%S.teams.length].n)}`:''}</div><h2>اختاروا الكاتيقوري</h2>
+    <div class="cats">${CATS.map(c=>{const f=freshIn(c);return `<button class="catb" data-act="cat" data-id="${c.id}"><b>${esc(c.name)}</b><small>الجاية: ${LVN[target(c.id)]}، ${f?`${f} قائمة جديدة`:'بتتعاد'}</small></button>`}).join('')}</div>
     ${S.ri===0?'<div class="acts"><button data-act="setup">رجوع للإعدادات</button></div>':`<div class="acts">${FIN}</div>`}
     <p class="meta" style="margin-top:14px">القوائم اللي انلعبت ما تتكرر لين تخلص كل قوائم الكاتيقوري. <button data-act="reset">رجّع كل القوائم</button></p>`,
   play:()=>{const t=S.teams[S.cur],sp=S.cfg.mode==='speed',dur=sp?S.cfg.sp:S.cfg.t;return `${S.note?`<div class="msg info">${esc(S.note)}</div>`:''}
-    <div class="meta">الجولة ${S.ri+1} من ${S.cfg.rounds} · ${esc(CAT().name)} · قائمة ${LVN[L().lv]} · ${Object.keys(S.got).length} من ${N()}</div><h2>${esc(L().t)}</h2><p>${L().all?`كل الأجوبة مفتوحة، وعددها ${N()}. الأصعب نقاطه أكثر.`:L().fame?'الترتيب بالشهرة، وهو تقديرنا. الأقل شهرة نقاطه أكثر.':'العاشر بـ 10 نقاط والأول بنقطة.'}</p>
+    <div class="meta">الجولة ${S.ri+1} من ${S.cfg.rounds}، ${esc(CAT().name)}، قائمة ${LVN[L().lv]}، ${Object.keys(S.got).length} من ${N()}</div><h2>${esc(L().t)}</h2><p>${L().all?`كل الأجوبة مفتوحة، وعددها ${N()}. الأصعب نقاطه أكثر.`:L().fame?'الترتيب بالشهرة، وهو تقديرنا. الأقل شهرة نقاطه أكثر.':'العاشر بـ 10 نقاط والأول بنقطة.'}</p>
     <div class="turn">الدور على <b style="background:${COL[S.cur]}">${esc(t.n)}</b>${sp?'':`<span class="str" aria-label="الأخطاء">${'✕'.repeat(S.x[S.cur])}</span><span class="meta">باقي له ${MX()-S.x[S.cur]} من ${MX()}</span>`}</div>
     ${dur?'<div class="timer" id="tb"><i></i></div><div class="meta" id="tl"></div>':''}
     <form id="f"><input id="ans" autocomplete="off" placeholder="اكتب جوابك" aria-label="الجواب"><button class="pri">تأكيد</button></form>
@@ -157,7 +157,7 @@ const V={
     ${boardHtml(false)}
     ${hostBox(`<button data-act="swap">قائمة غيرها بنفس الكاتيقوري</button><button data-act="back">تغيير الكاتيقوري</button>${FIN}`)}${Object.keys(S.got).length?'<p class="meta" style="margin-top:10px">تغيير القائمة أو الكاتيقوري يلغي نقاط هالجولة.</p>':''}`},
   round:()=>{const won=S.teams.map((t,i)=>({n:t.n,i,p:Object.entries(S.got).filter(([,g])=>g.t===i).reduce((a,[r])=>a+pts(+r),0)}));
-    return `<div class="meta">نهاية الجولة ${S.ri+1} من ${S.cfg.rounds} · ${esc(CAT().name)}</div><h2>${esc(L().t)}</h2>
+    return `<div class="meta">نهاية الجولة ${S.ri+1} من ${S.cfg.rounds}، ${esc(CAT().name)}</div><h2>${esc(L().t)}</h2>
     <div class="acts">${won.map(w=>`<span class="chip" style="background:${COL[w.i]}">${esc(w.n)} <b>+${w.p}</b></span>`).join('')}</div>
     ${boardHtml(true)}
     <button class="pri big" data-act="next">${S.ri+1>=S.cfg.rounds?'النتيجة النهائية':'الجولة الجاية: اختاروا الكاتيقوري'}</button>${hist.length?'<div class="acts"><button data-act="undo">تراجع</button></div>':''}`},

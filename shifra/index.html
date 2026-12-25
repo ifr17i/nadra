@@ -1,13 +1,14 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" style="--c:#7f9fae">
+<html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1a1816">
-<link rel="manifest" href="../icons/jawal.json"><link rel="apple-touch-icon" href="../icons/jawal-180.png"><link rel="icon" href="../icons/jawal-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="لفّة"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#2b1925">
+<link rel="manifest" href="../icons/jawal.json?v=2"><link rel="apple-touch-icon" href="../icons/laffa-180.png"><link rel="icon" href="../icons/laffa-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="لفّة"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>الشفرة</title>
-<link rel="stylesheet" href="../ui/ui.css">
+<link rel="preload" href="../ui/f/ruqaa-700-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../ui/ui.css?v=2">
 <style>
-.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:14px -12px 0}.grid5 button,.grid5 span{min-height:62px;padding:3px 2px;border-radius:11px;font-size:clamp(12.5px,3.5vw,17px);font-weight:600;line-height:1.35;display:grid;place-items:center;text-align:center;overflow-wrap:anywhere;border:2px solid transparent}
-.grid5 button{background:#e9dfce;color:#1a1816}.grid5 button:disabled{opacity:1}.grid5 .r{background:var(--t0);color:#1a1816}.grid5 .b{background:var(--t1);color:#1a1816}.grid5 .n{background:#5a524b;color:#d9d0c3}.grid5 .k{background:#000;color:#fff;border-color:#8a817a}.grid5 .pick{border-color:var(--c);outline:3px solid var(--c)}
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:14px -12px 0}.grid5 button,.grid5 span{min-height:62px;padding:3px 2px;border-radius:8px;font-size:clamp(12.5px,3.5vw,17px);font-weight:600;line-height:1.35;display:grid;place-items:center;text-align:center;overflow-wrap:anywhere;border:2px solid transparent}
+.grid5 button{background:#f0e4d8;color:var(--dk)}.grid5 button:disabled{opacity:1}.grid5 .r{background:var(--t0);color:var(--dk)}.grid5 .b{background:var(--t1);color:var(--dk)}.grid5 .n{background:#5d4354;color:#e6d5dc}.grid5 .k{background:#000;color:#fff;border-color:#b79aa9}.grid5 .pick{border-color:var(--c);outline:3px solid var(--c)}
 .step{display:flex;align-items:center;justify-content:center;gap:18px;margin:12px 0}.step b{font-size:44px;font-weight:800;min-width:60px;text-align:center}.step button{width:64px;min-height:60px;font-size:26px;padding:0}
 
 </style>
@@ -22,7 +23,7 @@
 <script src="../ui/art.js?v=2"></script>
 <script>document.getElementById('art').innerHTML=ART.shifra[1]</script>
 <script src="../vendor/qrcode.js"></script>
-<script src="../ui/kit.js"></script>
+<script src="../ui/kit.js?v=2"></script>
 <script src="../jawal/words.js"></script>
 <script>
 {
@@ -38,7 +39,7 @@ function deal(){S.round++;S.first=S.first===0?1:0;S.turn=S.first;S.words=take('s
   S.keys=shuffle([...a.repeat(9),...b.repeat(8),...'n'.repeat(7),'k']);S.open=Array(25).fill(0);S.num=1;S.sel=-1;S.note='';S.show=0;S.back=null;S.v='key'}
 function pass(n){S.note=n;S.turn=1-S.turn;S.num=1;S.sel=-1;S.v='clue'}
 function win(t,why){S.pl[t].s++;S.won=t;S.why=S.pl[why[0]==='ف'?1-t:t].n+' '+why;S.v='over'}
-const head=()=>`<div class="meta">الجولة ${S.round} من ${S.cfg.rounds} · باقي ${esc(S.pl[0].n)}: ${rest(0)}، ${esc(S.pl[1].n)}: ${rest(1)}</div><div class="turn"><h2>دور</h2><b style="background:${Kit.col(S.turn)}">${esc(S.pl[S.turn].n)}</b></div>`;
+const head=()=>`<div class="meta">الجولة ${S.round} من ${S.cfg.rounds}، باقي ${esc(S.pl[0].n)}: ${rest(0)}، ${esc(S.pl[1].n)}: ${rest(1)}</div><div class="turn"><h2>دور</h2><b style="background:${Kit.col(S.turn)}">${esc(S.pl[S.turn].n)}</b></div>`;
 const grid=m=>`<div class="grid5">${S.words.map((w,i)=>{const o=S.open[i]||m===2;return `<button data-act="sel" data-i="${i}" class="${o?S.keys[i]:''}${S.sel===i&&m===1?' pick':''}"${o||m!==1?' disabled':''}>${esc(w)}</button>`}).join('')}</div>`;
 const tools=()=>Kit.host('<button data-act="key">خريطة القادة مرة ثانية</button><button data-act="redo" data-sure>جولة جديدة بكلمات ثانية</button>');
 Kit.run({id:'shifra',teams:true,min:2,max:2,cfg:{rounds:3},
@@ -70,7 +71,7 @@ clue:()=>`${head()}<p>${S.note?`<b>${esc(S.note)}.</b> `:''}${S.tm?`<b class="wh
   <div class="step"><button data-act="n" data-d="1" aria-label="زود">+</button><b>${S.num}</b><button data-act="n" data-d="-1" aria-label="نقص">−</button></div><button class="pri big" style="margin-top:0" data-act="go">قالها، نبدأ نخمّن</button>${grid(0)}${tools()}`,
 guess:()=>`${head()}<p>${S.note?`<b>${esc(S.note)}.</b> `:''}الرقم ${S.num}، وباقي لكم ${S.tries>2?S.tries+' محاولات':S.tries===2?'محاولتين':'محاولة وحدة'}.</p>${grid(1)}
   <button class="pri big" data-act="ok"${S.sel<0?' disabled':''}>${S.sel<0?'اختاروا كلمة':'اكشف: '+esc(S.words[S.sel])}</button><div class="acts"><button data-act="done"${S.got?'':' disabled'}>نكتفي، الدور عليهم</button></div>${tools()}`,
-over:()=>`<div class="res"><div class="meta">الجولة ${S.round} من ${S.cfg.rounds} · ${esc(S.why)}</div><div class="w" style="color:${Kit.col(S.won)}">الجولة لـ ${esc(S.pl[S.won].n)}</div></div>${grid(2)}<button class="pri big" data-act="next">${S.round>=S.cfg.rounds?'النتيجة النهائية':'الجولة الجاية'}</button>${S.round>=S.cfg.rounds?'':Kit.host('')}`
+over:()=>`<div class="res"><div class="meta">الجولة ${S.round} من ${S.cfg.rounds}، ${esc(S.why)}</div><div class="w" style="color:${Kit.col(S.won)}">الجولة لـ ${esc(S.pl[S.won].n)}</div></div>${grid(2)}<button class="pri big" data-act="next">${S.round>=S.cfg.rounds?'النتيجة النهائية':'الجولة الجاية'}</button>${S.round>=S.cfg.rounds?'':Kit.host('')}`
 }});
 }}
 </script>

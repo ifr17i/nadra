@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" style="--c:#c9a26d">
+<html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1a1816">
-<link rel="manifest" href="../icons/jawal.json"><link rel="apple-touch-icon" href="../icons/jawal-180.png"><link rel="icon" href="../icons/jawal-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="لفّة"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#2b1925">
+<link rel="manifest" href="../icons/jawal.json?v=2"><link rel="apple-touch-icon" href="../icons/laffa-180.png"><link rel="icon" href="../icons/laffa-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="لفّة"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>لوحة التحدي</title>
-<link rel="stylesheet" href="../ui/ui.css">
+<link rel="preload" href="../ui/f/ruqaa-700-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../ui/ui.css?v=2">
 <style>
 
 .cells{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.cells button{padding:0;font-size:17px;font-weight:800;color:var(--c)}.cells button:disabled{opacity:.25}#app h3{margin:16px 0 6px;color:var(--ink)}.cats button{font-size:15px;padding:8px 13px}
@@ -19,7 +20,7 @@
 <script src="../ui/ui.js"></script>
 <script src="../ui/art.js?v=2"></script>
 <script>document.getElementById('art').innerHTML=ART.lawha[1]</script>
-<script src="../ui/kit.js"></script>
+<script src="../ui/kit.js?v=2"></script>
 <script src="data.js?v=2"></script>
 <script src="more.js?v=2"></script>
 <script>
@@ -59,11 +60,11 @@ setup:()=>`<h2>لوحة التحدي</h2>${Kit.names('الفرق')}
 board:()=>`<div class="turn"><h2>دور</h2><b style="background:${Kit.col(S.turn)}">${esc(S.pl[S.turn].n)}</b><span class="meta">باقي ${S.grid.reduce((a,g)=>a+g.done.filter(x=>!x).length,0)} سؤال</span>${S.dbl[S.turn]?`<button data-act="x2" aria-pressed="${!!S.x2}" class="${S.x2?'pri':''}">${S.x2?'دبل شغال على السؤال الجاي':'استخدم دبل'}</button>`:''}</div>
   ${S.grid.map((g,i)=>`<h3>${esc(g.c)}</h3><div class="cells">${g.done.map((d,l)=>`<button data-act="open" data-g="${i}" data-l="${l}"${d?' disabled':''} aria-label="${esc(g.c)} ${(l+1)*100}">${d?'':(l+1)*100}</button>`).join('')}</div>`).join('')}
   ${Kit.host('<button data-act="skipteam">تعدية دور هالفريق</button>')}`,
-q:()=>{const[c,q]=cur();return `<div class="meta">${esc(c)} · ${(S.cur[1]+1)*100} نقطة${S.x2?' · دبل':''}</div>${Kit.clock()}<div class="ask">${esc(q)}</div>
+q:()=>{const[c,q]=cur();return `<div class="meta">${esc(c)}، ${(S.cur[1]+1)*100} نقطة${S.x2?'، دبل':''}</div>${Kit.clock()}<div class="ask">${esc(q)}</div>
   ${S.st?`<p style="margin-top:12px">الفرصة الحين لـ <b style="color:${Kit.col(now())}">${esc(S.pl[now()].n)}</b></p>`:''}<button class="pri big" data-act="ans">ورّنا الجواب</button><div class="acts">${left()?`<button data-act="steal">ما عرفوا، الفرصة لـ ${esc(nxt().n)}</button>`:''}${S.swp[S.turn]&&!S.st?`<button data-act="swap">تغيير السؤال (مرة وحدة لفريق ${esc(S.pl[S.turn].n.replace('الفريق ',''))})</button>`:''}</div>
   ${Kit.host(`${S.cfg.sec?Kit.pauseBtn():''}<button data-act="bad">السؤال خربان، غيّره</button><button data-act="back">رجوع للوحة</button>`)}`},
-late:()=>{const[c,q]=cur();return `<div class="meta">${esc(c)} · ${(S.cur[1]+1)*100} نقطة</div><h2>خلص وقت ${esc(S.pl[now()].n)}</h2><div class="ask">${esc(q)}</div><button class="pri big" data-act="steal">الفرصة لـ ${esc(nxt().n)}، 15 ثانية</button><div class="acts"><button data-act="ans">ورّنا الجواب</button></div>${Kit.host('<button data-act="back">رجوع للوحة</button>')}`},
-ans:()=>{const[c,q,a]=cur();return `<div class="meta">${esc(c)} · ${(S.cur[1]+1)*100} نقطة${S.x2?' · دبل لـ '+esc(S.pl[S.turn].n):''}</div><div class="ask"><small>${esc(q)}</small>${esc(a)}</div><h3>مين جاوب صح؟</h3>
+late:()=>{const[c,q]=cur();return `<div class="meta">${esc(c)}، ${(S.cur[1]+1)*100} نقطة</div><h2>خلص وقت ${esc(S.pl[now()].n)}</h2><div class="ask">${esc(q)}</div><button class="pri big" data-act="steal">الفرصة لـ ${esc(nxt().n)}، 15 ثانية</button><div class="acts"><button data-act="ans">ورّنا الجواب</button></div>${Kit.host('<button data-act="back">رجوع للوحة</button>')}`},
+ans:()=>{const[c,q,a]=cur();return `<div class="meta">${esc(c)}، ${(S.cur[1]+1)*100} نقطة${S.x2?'، دبل لـ '+esc(S.pl[S.turn].n):''}</div><div class="ask"><small>${esc(q)}</small>${esc(a)}</div><h3>مين جاوب صح؟</h3>
   <div class="duo">${S.pl.map((p,i)=>`<button data-act="give" data-i="${i}" style="background:${Kit.col(i)};color:var(--dk)">${esc(p.n)}</button>`).join('')}<button data-act="give" data-i="-1">محد</button></div>${Kit.host('')}`}
 }});
 }
