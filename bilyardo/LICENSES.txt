@@ -4,4 +4,5 @@ Marhey: SIL Open Font License 1.1, Copyright The Marhey Project Authors
 Almarai: SIL Open Font License 1.1, Copyright The Almarai Project Authors
 MIT: https://opensource.org/license/mit
 OFL: https://openfontlicense.org
+MakeHuman characters and clothes: CC0 1.0, released by the MakeHuman project
 qrcode-generator: MIT, Copyright 2009 Kazuhiko Arase

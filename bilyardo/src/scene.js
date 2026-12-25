@@ -1,6 +1,7 @@
 // الطاولة والمكان والكور والعصا والكاميرا
 import * as T from 'three';
 import { R, L, W, table, STRIDE, FPS } from './physics.js';
+import { people } from './men.js';
 import { U, clothMat, ballMat, woodMat, Post, envFrom } from './shade.js';
 const FLOOR = -0.8, B = 0.05, V = (x, y, z) => new T.Vector3(x, y, z);
 export const CLOTH = { green: 0x0b6b38, blue: 0x0a4fc0, wine: 0x8c1129, camel: 0xa8763a };
@@ -34,7 +35,7 @@ export function make(cv) {
   // ---------- الطاولة ----------
   function buildTable(cfg) {
     if (tbl) dispose(tbl); tbl = new T.Group(); const t = table(cfg.pocket), hall = cfg.place === 'hall', put = m => { tbl.add(m); return m; };
-    U.uCl.value.set(CLOTH[cfg.cloth] || CLOTH.green); t.pockets.forEach((p, i) => U.uPk.value[i].set(p.x, p.z, p.r));
+    api.pk = t.pockets; U.uCl.value.set(CLOTH[cfg.cloth] || CLOTH.green); t.pockets.forEach((p, i) => U.uPk.value[i].set(p.x, p.z, p.r));
     const bed = new T.Shape(), bx = L + 0.11, bz = W + 0.125; bed.moveTo(-bx, -bz); bed.lineTo(bx, -bz); bed.lineTo(bx, bz); bed.lineTo(-bx, bz); bed.closePath();
     for (const p of t.pockets) { const h = new T.Path(); h.absarc(p.x, p.z, p.r, 0, P2 * 2); bed.holes.push(h); }
     const bg = new T.ShapeGeometry(bed, 48); bg.rotateX(-P2 / 2); put(new T.Mesh(bg, felt));
@@ -95,12 +96,7 @@ export function make(cv) {
   const l1 = strip(0.75), l2 = strip(0.9), l3 = strip(0.62), halo = new T.Mesh(new T.RingGeometry(R * 1.45, R * 1.7, 40).rotateX(-Math.PI / 2), lm(0.9, 0x8fd0ff)); scene.add(halo);
   const seg = (m, x, z, a, d) => { m.visible = d > 0.002; m.position.set(x, 0.0025, z); m.rotation.y = -a; m.scale.x = Math.max(d, 1e-4); };
   const trails = new T.Group(); scene.add(trails);
-
-  // ---------- الواقفين حول الطاولة: ثوب وشماغ ----------
-  const men = new Map(), kit = () => { if (MT.man) return MT.man; const m = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: 0.95, envMapIntensity: 0.7, side: T.DoubleSide, ...o }), sh = c => tex(canvas(256, 256, (g, w) => { g.fillStyle = '#f4efe6'; g.fillRect(0, 0, w, w); g.fillStyle = c; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if ((x + y) % 2) { g.fillRect(x * 16 + 2, y * 16 + 2, 12, 12); g.fillRect(x * 16 - 2, y * 16 + 6, 20, 4); } }), 5, 3), lt = (p, a = 0, l = P2 * 2) => new T.LatheGeometry(p.map(q => new T.Vector2(...q)), 40, a, l);
-    const body = lt([[0.2, 0.05], [0.205, 0.07], [0.185, 0.5], [0.178, 0.9], [0.19, 1.2], [0.196, 1.32], [0.17, 1.4], [0.1, 1.45], [0.055, 1.48], [0.052, 1.53]]); body.scale(1, 1, 0.68); const arm = lt([[0.0, 0], [0.036, 0.01], [0.043, 0.06], [0.05, 0.3], [0.058, 0.56], [0.03, 0.63], [0, 0.64]]), gh = lt([[0, 1.765], [0.05, 1.758], [0.09, 1.73], [0.113, 1.685], [0.12, 1.62], [0.135, 1.54], [0.18, 1.43], [0.215, 1.34], [0.2, 1.22]], 0.62, P2 * 2 - 1.24), top = lt([[0, 1.767], [0.05, 1.76], [0.092, 1.732], [0.115, 1.69]]); gh.scale(0.98, 1, 0.95);
-    return MT.man = { body, arm, gh, top, head: new T.SphereGeometry(0.093, 28, 20).scale(0.9, 1.18, 1), hand: new T.SphereGeometry(0.04, 14, 10), ag: new T.TorusGeometry(0.114, 0.011, 10, 36).rotateX(P2 / 2), foot: new T.SphereGeometry(0.06, 14, 8).scale(0.8, 0.5, 1.7), th: m(0xf2eee6), skin: m(0xa9714c, { roughness: 0.6 }), blk: m(0x0d0c0c), sh: [m(0xffffff, { map: sh('#b3161d') }), m(0xf6f3ec)] }; };
-  const man = i => { const k = kit(), g = new T.Group(), add = (geo, mat, x = 0, y = 0, z = 0, rz = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.z = rz; g.add(m); }, s = k.sh[i % 2]; add(k.body, k.th); for (const x of [-1, 1]) { add(k.arm, k.th, x * 0.235, 0.79, 0.02, x * 0.09); add(k.hand, k.skin, x * 0.24, 0.77, 0.025); add(k.foot, k.blk, x * 0.08, 0.03, 0.05); } add(k.head, k.skin, 0, 1.625, 0.012); add(k.gh, s); add(k.top, s); add(k.ag, k.blk, 0, 1.7, 0); add(k.ag, k.blk, 0, 1.722, 0); return g; };
+  const marks = new T.Group(); for (let i = 0; i < 6; i++) { const m = new T.Mesh(new T.RingGeometry(0.86, 1.08, 44).rotateX(-Math.PI / 2), lm(0.6)); m.renderOrder = 3; marks.add(m); } marks.visible = false; scene.add(marks); const dot = new T.Mesh(new T.CircleGeometry(1, 32).rotateX(-Math.PI / 2), lm(0.55, 0x2aa4ff)); dot.renderOrder = 3; marks.add(dot);
 
   // الخامات المشتركة: تتحمل مرة وحدة
   const base = async () => { try { const [wd, , ft, lt] = await Promise.all([img('wood'), img('maple'), img('felt'), img('leather'), document.fonts.load('700 60px Marhey', '٨ب').catch(() => {})]), rep = { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping }; MT.woodT = sTex(wd, rep); MT.wood = woodMat(MT.woodT); MT.leather = sTex(lt, rep); MT.leather.repeat.set(9, 1); U.uFelt.value = sTex(ft, { ...rep, colorSpace: T.NoColorSpace, anisotropy: 16 }); for (const [id, m] of balls) { m.material.map.dispose(); m.material.map = ballTex(id); } buildCue(); } catch (e) { api.base = null; throw e; } };
@@ -112,25 +108,25 @@ export function make(cv) {
     set(list) { const seen = new Set(); for (const o of list) { seen.add(o.id); const m = geoBall(o.id); m.visible = !o.out; m.position.set(o.x, R, o.z); if (o.q) m.quaternion.set(...o.q); } for (const [id, m] of balls) if (!seen.has(id)) m.visible = false; },
     frame(rep, t) { const n = rep.frames.length - 1, f = Math.min(n, Math.max(0, t * FPS)), i = Math.floor(f), k = f - i, a = rep.frames[i], b = rep.frames[Math.min(n, i + 1)], q = new T.Quaternion(); rep.ids.forEach((id, j) => { const o = j * STRIDE, m = geoBall(id); m.visible = !a[o + 7]; if (!m.visible) return; m.position.set(a[o] + (b[o] - a[o]) * k, R + a[o + 1] + (b[o + 1] - a[o + 1]) * k, a[o + 2] + (b[o + 2] - a[o + 2]) * k); m.quaternion.set(a[o + 3], a[o + 4], a[o + 5], a[o + 6]).slerp(q.set(b[o + 3], b[o + 4], b[o + 5], b[o + 6]), k); }); },
     // العصا: pull المسافة عن البيضا
-    cue(show, c, ang, pull = 0, a = 0, b = 0, el = 0) { cue.visible = !!show; if (!show) return; const e = Math.max(0.075, el), dx = Math.cos(ang), dz = Math.sin(ang), d = R + 0.008 + pull, sx = -dz * a * R, sz = dx * a * R; cue.position.set(c.x - dx * d * Math.cos(e) + sx, R + b * R + d * Math.sin(e), c.z - dz * d * Math.cos(e) + sz); cue.quaternion.setFromUnitVectors(V(0, 1, 0), V(dx * Math.cos(e), -Math.sin(e), dz * Math.cos(e))); },
+    cue(show, c, ang, pull = 0, a = 0, b = 0, el = 0) { cue.visible = !!show; if (!show) return; const e = Math.max(0.03, el), dx = Math.cos(ang), dz = Math.sin(ang), d = R + 0.008 + pull, sx = -dz * a * R, sz = dx * a * R; cue.position.set(c.x - dx * d * Math.cos(e) + sx, R + b * R + d * Math.sin(e), c.z - dz * d * Math.cos(e) + sz); cue.quaternion.setFromUnitVectors(V(0, 1, 0), V(dx * Math.cos(e), -Math.sin(e), dz * Math.cos(e))); },
     aim(c, ang, hit, o, mode, cp) { const on = !!c && mode !== 'none'; ring.visible = on; l1.visible = l2.visible = l3.visible = false; if (!on) return; const far = mode === 'long' ? 1 : 0.17; seg(l1, c.x + Math.cos(ang) * R, c.z + Math.sin(ang) * R, ang, hit.d - 2 * R); ring.position.set(hit.x, 0.003, hit.z); if (o) { const a = cp && cp.o !== null ? cp.o : Math.atan2(o.z - hit.z, o.x - hit.x), k = Math.cos(a - ang), dir = Math.sin(ang - a) >= 0 ? a + Math.PI / 2 : a - Math.PI / 2; let len = far * Math.max(0.15, k); if (mode === 'long') { const dx = Math.cos(a), dz = Math.sin(a), w = (l, p, d) => d ? ((d > 0 ? l - R : -l + R) - p) / d : 9; len = Math.max(0, Math.min(w(L, o.x, dx), w(W, o.z, dz))); } seg(l2, o.x + Math.cos(a) * R, o.z + Math.sin(a) * R, a, len); if (cp) seg(l3, hit.x, hit.z, cp.a, cp.d > 0.03 ? cp.d : 0); else seg(l3, hit.x, hit.z, dir, 0.16 * Math.abs(Math.sin(ang - a))); } },
     ringColor(ok) { ring.material.color.set(ok ? 0xffffff : 0xff8a7a); },
+    // دواير على الجيوب وقت اختيار جيب السودا: pick المختار
+    calls(on, pick, t = 0) { marks.visible = !!on; if (!on) return; marks.children.forEach((m, i) => { if (m === dot) return; const p = api.pk[i], me = i === pick; m.position.set(p.x, 0.062, p.z); m.scale.setScalar((p.r + 0.016) * (me ? 1.12 : 1)); m.visible = me || pick == null; m.material.color.set(me ? 0x2aa4ff : 0xf6f1e4); m.material.opacity = me ? 1 : 0.45 + 0.35 * Math.sin(t / 260); }); const p = api.pk[pick]; dot.visible = !!p; if (p) dot.position.set(p.x, 0.02, p.z), dot.scale.setScalar(p.r * 0.8); },
     halo(c, ok = true) { halo.visible = !!c; if (c) { halo.position.set(c.x, 0.003, c.z); halo.material.color.set(ok ? 0x8fd0ff : 0xff7a6a); } },
     trail(rep) { if (!rep) { trails.children.forEach(m => m.geometry.dispose()); trails.clear(); return; } while (trails.children.length > 5) { const m = trails.children[0]; m.geometry.dispose(); trails.remove(m); } trails.children.forEach(m => m.material.opacity *= 0.55); const j = rep.ids.indexOf(0) * STRIDE, p = []; for (const f of rep.frames) if (!f[j + 7]) p.push(f[j], 0.004, f[j + 2]); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); trails.add(new T.Line(g, new T.LineBasicMaterial({ color: 0xbfe4ff, transparent: true, opacity: 0.9 }))); },
     size(w, h) { W0 = w; H0 = h; gl.setPixelRatio(dpr); gl.setSize(w, h, false); post.size(w, h, dpr); cam.aspect = w / h; cam.fov = w < h ? 60 : 42; cam.updateProjectionMatrix(); },
     slower(bad) { const lo = bad ? 1 : 1.2; if (dpr <= lo) return false; dpr = Math.max(lo, dpr - 0.3); api.size(W0, H0); return true; },
     focus(a, b) { foc[0] += (a - foc[0]) * 0.12; foc[1] += (b - foc[1]) * 0.12; },
     render(t = 0) { CUT.value = cam.near > 0.1 ? 1 : 0; let i = 0; if (api.ready) for (const m of balls.values()) if (m.visible) U.uB.value[i++].set(m.position.x, m.position.y, m.position.z, R); while (i < 16) U.uB.value[i++].w = 0; post.render(scene, cam, foc[0], foc[1], look.ex, t); },
-    person(id, x, z, n, i) { let p = men.get(id); if (!p) { p = { g: man(i), x, z, n }; p.g.position.set(x, FLOOR, z); scene.add(p.g); men.set(id, p); } Object.assign(p, { tx: x, tz: z, n }); },
-    people(dt) { let mv = false; const k = 1 - Math.exp(-dt * 5); for (const p of men.values()) { const g = p.g, dx = p.tx - p.x, dz = p.tz - p.z; if (Math.hypot(dx, dz) > 0.004) { mv = true; // يلف حول الطاولة وما يقطعها
-        const A = Math.atan2(p.z / (W + 0.2), p.x / (L + 0.2)), Z = Math.atan2(p.tz / (W + 0.2), p.tx / (L + 0.2)), r = Math.hypot(p.x / (L + 0.2), p.z / (W + 0.2)), q = Math.hypot(p.tx / (L + 0.2), p.tz / (W + 0.2)), d = Math.atan2(Math.sin(Z - A), Math.cos(Z - A)), a = A + Math.max(-2.2 * dt, Math.min(2.2 * dt, d * k * 1.6)), rr = Math.max(1.12, r + (q - r) * k); p.x = Math.cos(a) * rr * (L + 0.2); p.z = Math.sin(a) * rr * (W + 0.2); if (Math.abs(d) < 0.01 && Math.abs(q - r) < 0.01) { p.x = p.tx; p.z = p.tz; } } g.position.x = p.x; g.position.z = p.z; g.rotation.y = Math.atan2(-p.x, -p.z); g.visible = Math.hypot(cam.position.x - p.x, cam.position.z - p.z) > 0.55 && (cam.near < 0.1 || V(p.x, 0.9, p.z).sub(cam.position).dot(cam.getWorldDirection(V())) > cam.near + 0.1); } return mv; },
-    tags() { const o = []; for (const [id, p] of men) { if (!p.g.visible) continue; const v = V(p.x, FLOOR + 1.84, p.z).project(cam); if (v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1) o.push({ id, n: p.n, x: (v.x + 1) / 2, y: (1 - v.y) / 2 }); } return o; },
-    leave(id) { for (const [k, p] of men) if (!id || k === id) { scene.remove(p.g); men.delete(k); } },
     pick(nx, ny) { const r = new T.Raycaster(); r.setFromCamera(new T.Vector2(nx, ny), cam); const p = V(); const hit = r.ray.intersectPlane(new T.Plane(V(0, 1, 0), -R), p); return hit ? { x: p.x, z: p.z } : null; },
+    // إضاءة غرفة اللبس: نقرّب لمبة من اللاعب، وترجع مكانها إذا طلع
+    fitLight(on) { look.p.forEach((p, i) => { lamps[i].position.set(...(on && i < 2 ? [i ? 2.35 : 1.1, 0.95, -0.1] : p)); lamps[i].intensity = on ? 1.5 : look.k * 2.9; }); },
     screen(x, z) { const p = V(x, R, z).project(cam); return { x: (p.x + 1) / 2, y: (1 - p.y) / 2 }; },
     view(pos, at, up, k) { const m = new T.Matrix4().lookAt(pos, at, up), q = new T.Quaternion().setFromRotationMatrix(m); if (k >= 1) { cam.position.copy(pos); cam.quaternion.copy(q); } else { cam.position.lerp(pos, k); cam.quaternion.slerp(q, k); } },
     V
   };
+  const crew = people(scene, cam, () => cue, L, W, () => api.dirty?.()); Object.assign(api, { person: crew.person, shooter: crew.shooter, ready4: crew.ready, people: crew.step, tags: crew.tags, leave: crew.leave, men: crew.men });
   return api;
 }
 export { ar, BALL, hex };

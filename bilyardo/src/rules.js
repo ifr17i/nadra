@@ -22,7 +22,9 @@ export const canPlace = (S, x, z) => free(S.b, x, z) && (S.hand !== 2 || x <= HE
 
 const spot = (b, id, x0) => { const o = b.find(k => k.id === id); o.out = 0; o.q = [0, 0, 0, 1]; o.z = 0; const ok = x => b.every(k => k === o || k.out || (k.x - x) ** 2 + k.z ** 2 >= 4.02 * R * R); let x = x0; while (!ok(x) && x < L - R) x += 0.002; if (!ok(x)) { x = x0; while (!ok(x) && x > -L + R) x -= 0.002; } o.x = x; };
 
-export function judge(S, r) {
+// دور السودا: خلّص كوره، ولازم يختار الجيب قبل الضربة
+export const onEight = S => !S.brk && S.grp !== null && left(S, S.team) === 0;
+export function judge(S, r, call) {
   const n = structuredClone(S), was = { left: left(S, S.team), g: group(S) }, pot = r.potted.map(p => p.id), msg = []; n.n++;
   n.b = r.balls.map(o => ({ ...o })); n.hand = 0; const scratch = pot.includes(0), eight = pot.includes(8), mine = pot.filter(i => i && i !== 8);
   let foul = '';
@@ -37,7 +39,7 @@ export function judge(S, r) {
     keep = !foul && pot.length > 0;
     if (foul) n.hand = 2;
   } else {
-    if (eight) { const ok = !foul && was.g !== null && was.left === 0; n.over = ok ? S.team : 1 - S.team; n.why = ok ? 'نزّل السودا بوقتها' : foul ? `السودا طاحت مع فاول: ${foul}` : 'السودا طاحت قبل وقتها'; n.score[n.over]++; n.foul = ''; return { S: n, foul: '', msg, pot }; }
+    if (eight) { const time = was.g !== null && was.left === 0, right = r.potted.find(p => p.id === 8).p === call, ok = !foul && time && right; n.over = ok ? S.team : 1 - S.team; n.why = ok ? 'نزّل السودا بالجيب اللي اختاره' : !time ? 'السودا طاحت قبل وقتها' : foul ? `السودا طاحت مع فاول: ${foul}` : 'السودا طاحت بجيب غير اللي اختاره'; n.score[n.over]++; n.foul = ''; return { S: n, foul: '', msg, pot }; }
     if (!foul && was.g === null && mine.length) { const g = kind(mine[0]); n.grp = S.team === 0 ? g : 1 - g; msg.push(`${KIND[g]} له`); keep = true; n.set = true; } else if (!foul && was.g !== null) keep = mine.some(i => kind(i) === was.g);
     if (foul) n.hand = 1;
   }

@@ -3,14 +3,14 @@
 export const R = 0.028575, L = 1.12, W = 0.56, FPS = 60;
 // الأرقام من قياسات منشورة لطاولات البطولات، والمصدر جنب كل رقم. المقارنة بـ tools/check.mjs
 const G = 9.81, DT = 1 / 1000,
-  MU_S = 0.2, MU_R = 0.01, SPIN_DEC = 10, // القماش: Alciatore TP B.12 وTP 4.1
+  MU_S = 0.2, MU_R = 0.013, SPIN_DEC = 11, // القماش: Alciatore TP B.12 وTP 4.1. التدحرج المنشور 0.005 إلى 0.015، وهذا قماش صالات مو قماش بطولات
   E_BALL = 0.93, // كورة بكورة: TP A.5
   NOSE = 0.635, // ارتفاع حافة المطاط من قطر الكورة: مواصفات الاتحاد الدولي WPA
   E_CUSH = 0.8, MU_CUSH = 0.14; // المطاط: Mathavan وJackson وParkin 2010
 // احتكاك الكورتين يقل كل ما زادت سرعة الانزلاق (Marlow، TP A.14): 0.00995 + 0.108·e^(-1.088v)
 const grip = v => { let x = 1 - 1.088 * Math.min(v, 8) / 64; for (let i = 0; i < 6; i++) x *= x; return 0.009951 + 0.108 * x; };
 
-export const POCKETS = { wide: { corner: 0.134, side: 0.146 }, normal: { corner: 0.118, side: 0.131 }, tight: { corner: 0.108, side: 0.121 } };
+export const POCKETS = { wide: { corner: 0.13, side: 0.142 }, normal: { corner: 0.115, side: 0.128 }, tight: { corner: 0.107, side: 0.12 } };
 
 // الجذر دقيق بكل المتصفحات، عشان الضربة تطلع نفسها عند كل اللاعبين
 const hyp = (a, b, c = 0, d = 0) => Math.sqrt(a * a + b * b + c * c + d * d), r6 = v => Math.round(v * 1e6) / 1e6;
@@ -24,8 +24,9 @@ export function table(size = 'normal') {
   const add = pts => { cush.push(pts); for (let i = 0; i < 3; i++) segs.push([...pts[i], ...pts[i + 1]]); };
   for (const z of [-1, 1]) for (const x of [-1, 1]) add([[x * (s - cs), z * (W + ss)], [x * s, z * W], [x * (L - m), z * W], [x * (L - m + cx), z * (W + sx)]]);
   for (const x of [-1, 1]) add([[x * (L + sx), -(W - m + cx)], [x * L, -(W - m)], [x * L, W - m], [x * (L + sx), W - m + cx]]);
-  const rc = p.corner * 0.53, rs = p.side * 0.45, pockets = [];
-  for (const x of [-1, 0, 1]) for (const z of [-1, 1]) pockets.push(x ? { x: x * (L + 0.013), z: z * (W + 0.013), r: rc, mx: x * (L - m / 2), mz: z * (W - m / 2) } : { x: 0, z: z * (W + rs - 0.012), r: rs, mx: 0, mz: z * W });
+  // الحفرة ورا فتحة الجيب بمسافة رف: 4.2 سم بالزوايا (WPA: 2.5 إلى 5.7) ونص سم بالوسط (WPA: لين 1). فالكورة تقدر تضرب الفك وترجع
+  const rc = 0.0555, rs = p.side * 0.45, oc = (0.042 + rc) / Math.SQRT2 - m / 2, pockets = [];
+  for (const x of [-1, 0, 1]) for (const z of [-1, 1]) pockets.push(x ? { x: x * (L + oc), z: z * (W + oc), r: rc, mx: x * (L - m / 2), mz: z * (W - m / 2) } : { x: 0, z: z * (W + rs + 0.005), r: rs, mx: 0, mz: z * W });
   return cache[size] = { segs, cush, pockets, size, m, s };
 }
 
@@ -49,7 +50,7 @@ export function simulate(balls, shot, size, opt = {}) {
   Object.assign(cue, shot.s || strike(shot.ang, shot.v, shot.a, shot.b, shot.el)); cue.live = true;
   const snap = () => { const f = new Float32Array(n * FR); b.forEach((o, i) => { f.set([o.x, o.y, o.z, ...o.q, o.out && !o.fall ? 1 : 0], i * FR); }); frames.push(f); };
   if (rec) snap();
-  let t = 0, next = 1 / FPS; const max = opt.max || 22;
+  let t = 0, next = 1 / FPS; const max = opt.max || 60;
   while (t < max) {
     let vm = 0, any = false; for (const o of b) if (o.live) { any = true; const v = o.vx * o.vx + o.vz * o.vz; if (v > vm) vm = v; }
     if (!any && !b.some(o => o.fall)) break;
@@ -149,3 +150,12 @@ export function ray(balls, x, z, ang, size) {
 }
 // تنفع البيضا تنحط هنا؟
 export const free = (balls, x, z) => Math.abs(x) <= L - R - 1e-6 && Math.abs(z) <= W - R - 1e-6 && !balls.some(o => o.id && !o.out && (o.x - x) ** 2 + (o.z - z) ** 2 < 4.04 * R * R);
+
+// أقل ميلان للعصا عشان تعدي من فوق المطاط والخشب وأي كورة وراها، وما تدخل بشي
+export function lift(balls, c, ang, a = 0, b = 0) {
+  const dx = -Math.cos(ang), dz = -Math.sin(ang), x = c.x - dz * -a * R, z = c.z + dx * -a * R, y0 = R + b * R; let e = 0.03; const thick = s => 0.0066 + 0.0057 * Math.min(1.45, s);
+  const s1 = Math.min(dx > 0 ? (L - x) / dx : dx < 0 ? (-L - x) / dx : 9, dz > 0 ? (W - z) / dz : dz < 0 ? (-W - z) / dz : 9);
+  for (const [d, h] of [[0, 0.0365], [0.011, 0.0435], [0.05, 0.0475]]) { const s = Math.max(0.012, s1 + d); if (s < 1.45) e = Math.max(e, Math.atan2(h + 0.002 + thick(s) - y0, s)); }
+  for (const o of balls) { if (o.out || o.id === c.id) continue; const ox = o.x - x, oz = o.z - z, s = ox * dx + oz * dz, h = ox * dz - oz * dx; if (s <= 0 || s > 1.5) continue; const q2 = (R + thick(s) + 0.0015) ** 2 - h * h; if (q2 <= 0) continue; const d = hyp(s, y0 - R); e = Math.max(e, Math.atan2(R - y0, s) + Math.asin(Math.min(1, Math.sqrt(q2) / d))); }
+  return Math.min(1.05, e);
+}
