@@ -33,9 +33,9 @@ const PIC='🐪 🦅 🐟 🦁 🐘 🦋 🐢 🐙 🌵 🌴 🌙 ⭐ 🔥 🌈 
 const CL={8:4,12:4,15:5};let tm=0;
 const fresh=()=>{const p=Kit.take('pairs',PIC,S.cfg.size);S.c=Kit.shuffle([...p,...p]);S.o=[];S.g={};S.got=S.pl.map(()=>0);S.cur=S.k%S.pl.length;S.v='play'};
 const flip=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(S.v==='play'&&S.o.length===2){S.o=[];S.cur=(S.cur+1)%S.pl.length;Kit.draw()}},1100)};
-Kit.run({id:'pairs',min:2,max:4,start:3,cfg:{size:12,rounds:3},set:s=>{S=s;if(S.v==='play'&&S.o.length===2)flip()},def:()=>({k:0}),
+Kit.run({id:'pairs',noUndo:1,min:2,max:4,start:3,cfg:{size:12,rounds:3},set:s=>{S=s;if(S.v==='play'&&S.o.length===2)flip()},def:()=>({k:0}),
 begin(){S.k=0;clearTimeout(tm);fresh()},timeup(){},
-acts:{undo:()=>false,up(e){const i=+e.dataset.i;if(S.v!=='play'||S.o.length>1||S.o.includes(i)||i in S.g||!S.c[i])return false;S.o.push(i);if(S.o.length<2){Kit.beep(520,.05);return}
+acts:{up(e){const i=+e.dataset.i;if(S.v!=='play'||S.o.length>1||S.o.includes(i)||i in S.g||!S.c[i])return false;S.o.push(i);if(S.o.length<2){Kit.beep(520,.05);return}
     if(S.c[S.o[0]]===S.c[S.o[1]]){S.o.forEach(x=>S.g[x]=S.cur);S.o=[];S.got[S.cur]++;Kit.beep(880,.12);if(Object.keys(S.g).length===S.c.length){S.pl.forEach((p,i)=>p.s+=S.got[i]);S.k++;S.v='won'}}
     else{Kit.beep(300,.1);flip()}},
   next(){if(S.k>=S.cfg.rounds)S.v='end';else fresh()}},
