@@ -44,5 +44,5 @@ for(const k in TXT){const s=new Set(TXT[k].split('؛'));off[k]=new Set(D[k].map(
 const SRC={quiz:['quiz'],tf:['tf'],near:['near'],order:['order'],clue:['clue'],lie:['kdb'],emoji:['emoji'],fake:['fake'],draw:['draw'],nadra:['nadra'],last:['quiz','tf'],race:['race'],bid:['race']};
 const of=(k,i)=>k==='race'?D.race[i].c:N[(C9[k]||{})[i]]||'';
 const cats=g=>{const S=SRC[g];if(!S)return[];if(S[0]==='race')return window.RACE.cats;const n=S.map(k=>{const c={};D[k].forEach((_,i)=>{const x=of(k,i);if(x&&!(off[k]&&off[k].has(i)))c[x]=(c[x]||0)+1});return c}),min=g==='draw'?45:15;return Object.values(N).filter(x=>n.every(c=>(c[x]||0)>=min))};
-const memo={};window.CATS9={of,cats:g=>memo[g]||(memo[g]=cats(g)),off:(k,i)=>!!(off[k]&&off[k].has(i))};
+const memo={};window.CATS9={names:N,of,cats:g=>memo[g]||(memo[g]=cats(g)),off:(k,i)=>!!(off[k]&&off[k].has(i))};
 }
