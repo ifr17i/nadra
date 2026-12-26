@@ -1,10 +1,12 @@
 // يجرب حل كل تحدي على نفس فيزياء اللعبة: node bilyardo/tools/tricks.mjs
+// «بعد الحل»: النقطة والرفع مضبوطين، والتصويب والقوة بيد اللاعب. «كلها بيده»: وحتى النقطة والرفع
 import { simulate, lift } from '../src/physics.js';
 import { TRICKS, lay, check } from '../src/tricks.js';
 let bad = 0;
 for (const t of TRICKS) {
-  const b = lay(t), go = s => check(t, simulate(b, { ...s, el: Math.max(s.el, lift(b, b[0], s.ang, s.a, s.b)) }, 'normal', { fast: 1 })), why = go(t.solution), g = () => Math.random() + Math.random() - 1; let k = 0; if (why) bad++;
-  for (let i = 0; i < 100; i++) if (!go({ ...t.solution, ang: t.solution.ang + g() * 0.0052, v: t.solution.v * (1 + g() * 0.03) })) k++; // خطأ يد لين 0.3 درجة و3% قوة
-  console.log(t.name, '|', why || 'نجح', '| ثبات', k + '%', '| الميلان', Math.round(t.solution.el * 57.3));
+  const b = lay(t), s = t.solution, go = s => check(t, simulate(b, { ...s, el: Math.max(s.el, lift(b, b[0], s.ang, s.a, s.b)) }, 'normal', { fast: 1 })), why = go(s), g = () => Math.random() + Math.random() - 1; let d = 0, k = 0;
+  for (let i = 0; i < 200; i++) { const q = { ...s, ang: s.ang + g() * 0.0175, v: s.v * (1 + g() * 0.08) }; if (!go(q)) d++; if (!go({ ...q, a: s.a + g() * 0.05, b: s.b + g() * 0.05, el: s.el ? s.el + g() * 0.052 : 0 })) k++; } // خطأ يد لين درجة تصويب و8% قوة و3 درجات رفع
+  const ok = !why && d >= 80 && k >= 50; if (!ok) bad++;
+  console.log(ok ? '✓' : '✗', t.name, '|', t.lv, '|', why || 'نجح', '| بعد الحل', d / 2 + '%', '| كلها بيده', k / 2 + '%');
 }
 process.exit(bad ? 1 : 0);
