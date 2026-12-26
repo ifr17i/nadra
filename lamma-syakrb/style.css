@@ -246,3 +246,5 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
 .two7 .die{width:72px;height:72px}@media(prefers-reduced-motion:no-preference){.two7 .die{animation:toss .45s cubic-bezier(.2,.8,.3,1)}@keyframes toss{from{transform:translateY(-26px) rotate(-150deg);opacity:0}}}
 /* ضغطة راحت للهوست وما رد للحين */
 button.snt{border-color:var(--c);outline:2px solid var(--c)}button.pri.snt{filter:brightness(.8);outline-color:var(--ink)}
+/* كاتيقوريات الأسئلة: تختار أكثر من وحدة */
+.cts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.cts button{min-height:44px;padding:8px 14px;background:var(--s1);border-radius:8px;box-shadow:none}.cts [aria-pressed=true]{background:var(--c);border-color:var(--c);color:var(--dk);font-weight:800}

@@ -99,7 +99,7 @@ sus:{name:'الكلمة المشبوهة',min:3,desc:'كلكم عندكم نفس
   view(g,p){const d=g.d,s=g.ph==='show';return{w:g.A.includes(p)?d.w[p===d.odd?1:0]:'',order:d.order.filter(q=>g.A.includes(q)).map(E.pub),can:g.A.filter(q=>q!==p).map(E.pub),my:d.vote[p]?E.pub(d.vote[p]):0,
     ...(s?{odd:E.pub(d.odd),ws:d.w,caught:d.caught,votes:Object.keys(d.vote).map(q=>[E.pub(q),E.pub(d.vote[q])])}:{})}}},
 
-nadra:{name:'على الطاير',min:2,desc:'سؤال كورة له أجوبة كثيرة. جاوب بشي صح ما يخطر على بال ربعك: كل ما كان جوابك أندر زادت نقاطك.',
+nadra:{name:'على الطاير',min:2,desc:'سؤال له أجوبة كثيرة، وأغلبها كورة. جاوب بشي صح ما يخطر على بال ربعك: كل ما كان جوابك أندر زادت نقاطك.',
   round(g){g.d={q:E.take('nadra',1)[0],a:{},no:{},ask:{},ok:{}};E.phase('write',45,g.A)},
   timeout(g){if(g.ph!=='write')return;const d=g.d,c={};Object.values(d.a).forEach(i=>c[i]=(c[i]||0)+1);d.pt={};
     for(const p in d.a){const t=NADRA.tier(d.q.a[d.a[p]].p),b=c[d.a[p]]===1?20:0;d.pt[p]=[t,b];E.award(p,t+b)}E.phase('show')},
@@ -115,7 +115,7 @@ nadra:{name:'على الطاير',min:2,desc:'سؤال كورة له أجوبة 
       all:A.map((o,i)=>({t:o.n,n:NADRA.tier(o.p),by:Object.keys(d.a).filter(q=>d.a[q]===i).map(E.pub)})).sort((a,b)=>b.n-a.n)}:{})}}},
 
 race:{name:'سباق القوائم',min:2,desc:'تطلع قائمة، وكل واحد يكتب أكثر أجوبة يقدر عليها قبل ما يخلص الوقت. واللي ما كتبه غيرك نقاطه دبل.',
-  round(g){const c=E.cat(),l=E.take('race',1,c?r=>r.c===c:null)[0];g.d={k:D.race.indexOf(l),f:{},no:{},last:{}};E.phase('write',60)},
+  round(g){const l=E.take('race',1)[0];g.d={k:D.race.indexOf(l),f:{},no:{},last:{}};E.phase('write',60)},
   timeout(g){if(g.ph!=='write')return;const d=g.d,c={};Object.values(d.f).flat().forEach(n=>c[n]=(c[n]||0)+1);d.pt={};
     for(const p in d.f){d.pt[p]=d.f[p].reduce((a,n)=>a+(c[n]===1?20:10),0);E.award(p,d.pt[p])}E.phase('show')},
   act(g,p,a){const d=g.d,l=D.race[d.k];if(g.ph!=='write')return;const f=d.f[p]=d.f[p]||[],r=many(a.t,l,f);if(r)d.last[p]=r},
