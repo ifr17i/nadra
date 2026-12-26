@@ -338,4 +338,7 @@ let wl = null; setInterval(() => { if (M && !document.hidden && !wl && navigator
 G.cue(0); G.aim(null); G.halo(null); cv.addEventListener('webglcontextlost', e => { e.preventDefault(); keep(); const n = Date.now(); if (n - LS.get('lost', 0) > 30000) { LS.set('lost', n); location.reload(); } else toast('الجهاز ضغط على الرسم. افتح الصفحة من جديد.', 1, 9000); });
 const setup = c => G.setup(c).then(ok => { if (ok) $('cv').className = 'rdy'; dirty(); }).catch(() => { toast('ما كملت صور الطاولة. نحاول مرة ثانية…', 0, 4000); setTimeout(() => setup(M ? M.S.cfg : cfg), 4000); });
 size(); demo(); setup(cfg); go(NET.asked ? 'room' : 'menu'); requestAnimationFrame(loop);
+// ملفات اللعبة تنحفظ بالجوال (sw.js)، فالمرة الثانية تفتح بدون تنزيل
+if ('serviceWorker' in navigator) { const keep = () => navigator.serviceWorker.ready.then(r => r.active?.postMessage({ keep: performance.getEntriesByType('resource').map(e => e.name) })).catch(() => {}), wait = () => G.placed ? keep() : setTimeout(wait, 1000);
+  navigator.serviceWorker.register('sw.js').then(wait).catch(() => {}); document.addEventListener('visibilitychange', () => { if (document.hidden && G.placed) keep(); }); }
 if (['localhost', '127.0.0.1'].includes(location.hostname)) window.T = { get M() { return M; }, get ph() { return ph; }, get aim() { return aim; }, get rep() { return rep; }, get H() { return H; }, get rec() { return rec; }, get run() { return run; }, shoot, think, A, G, canPlace, apply, turn, set M_(f) { f(M); } };
