@@ -1,3 +1,14 @@
-{"seen":{},"ops":[
-
+{"seen":{"quiz":12},"ops":[
+{"k":"tf","c":"e","q":["أنمي بوكيمون طلع قبل ألعابه",0,"اللعبة نزلت باليابان 1996، والأنمي 1997."],"src":["https://bulbapedia.bulbagarden.net/wiki/Pokemania","https://www.wikipedia.org/wiki/History_of_Pok%C3%A9mon"],"d":"2026-12-26"},
+{"k":"tf","c":"e","q":["لعبة باك مان أصلها أمريكي",0,"يابانية من نامكو، نزلت سنة 1980."],"src":["https://en.wikipedia.org/wiki/Pac-Man","https://kotaku.com/pac-man-the-japanese-game-that-took-over-the-world-tu-1843548980"],"d":"2026-12-26"},
+{"k":"tf","c":"h","q":["الفايكنق كانوا يلبسون خوذ لها قرون",0,"الفكرة انتشرت من ملابس أوبرا بالقرن 19."],"src":["https://www.snopes.com/articles/459569/vikings-horns-helmets","https://www.history.com/articles/did-vikings-really-wear-horned-helmets"],"d":"2026-12-26"},
+{"k":"tf","c":"h","q":["جائزة الاقتصاد ما كانت بوصية نوبل",1,"أضافها البنك المركزي السويدي سنة 1968."],"src":["https://www.nobelprize.org/prizes/economic-sciences/facts-on-the-prize-in-economic-sciences/","https://www.riksbank.se/en-gb/about-the-riksbank/the-tasks-of-the-riksbank/research/economics-prize/"],"d":"2026-12-26"},
+{"k":"near","c":"a","q":["بأي سنة انولدت النعجة المستنسخة دوللي؟",1996,""],"src":["https://www.ed.ac.uk/roslin/about/dolly","https://www.wikipedia.com/wiki/Dolly_sheep"],"d":"2026-12-26"},
+{"k":"near","c":"f","q":["بأي سنة انفتح أول مطعم بيتزا هت؟",1958,""],"src":["https://www.kansashistory.gov/kansapedia/dan-and-frank-carney/12003","https://wichita.edu/museums/pizzahutmuseum/history.php"],"d":"2026-12-26"},
+{"k":"kdb","c":"s","q":["بالحرب العالمية الثانية تخبى كأس العالم تحت سرير مسؤول إيطالي. وش كان حاطه فيه؟","كرتون جزم",["شنطة سفر","قدر طبخ","كيس طحين","صندوق ذخيرة","كيس مخدة"],"خباه أوتورينو باراسي عن الألمان.","شي ينحط فيه أغراض"],"src":["https://en.wikipedia.org/wiki/Ottorino_Barassi","https://www.foxnews.com/sports/world-cup-2014-the-mystery-of-the-jules-rimet-trophy"],"d":"2026-12-26"},
+{"k":"kdb","c":"f","q":["المارشميلو زمان كان ينسوى من شي ما عاد يحطونه فيه. وش هو؟","جذر نبتة",["شمع عسل","رغوة حليب","طحين رز","قشر ليمون","لب جوز الهند"],"نبتة اسمها مارش مالو، والحين بدلها جيلاتين.","مكون"],"src":["https://www.mentalfloss.com/food/candy/long-sweet-history-marshmallows","https://wikipedia.com/wiki/Marshmallow_plant"],"d":"2026-12-26"},
+{"k":"mathal","q":["الغريق يتعلق",["بقشة","قشة"]],"d":"2026-12-26"},
+{"k":"mathal","q":["رمتني بدائها",["وانسلت","انسلت"]],"d":"2026-12-26"},
+{"k":"mine","q":"لو طفت الكهرب يوم كامل، وش أول شي تسويه؟","d":"2026-12-26"},
+{"k":"four","q":[["تنشحن",["جوال","سيارة كهربائية","ساعة ذكية","سماعة بلوتوث"]],["تنشوى",["كباب","ذرة","كستناء","شيش طاووق"]],["تنفخ فيها",["بالونة","صفارة","بوق","مزمار"]],["تنطوى",["سجادة","فوطة","خيمة","كرسي رحلات"]]],"d":"2026-12-26"}
 ]}
