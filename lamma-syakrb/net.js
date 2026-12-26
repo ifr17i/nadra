@@ -50,8 +50,9 @@ function host(cb){ // cb: H, onView, onStroke, onStrokes, onNet, saved
   // إذا انقطع اللي عليه الدور لحاله ننتظره 15 ثانية بس، ولو رجع يكمل وقته
   const stuck=()=>{if(!g||H.ph!=='game'||g.ph==='show'||!g.end)return[];const w=g.wait?g.wait.filter(p=>!g.ok.includes(p)):g.id==='draw'?[g.d.dr]:g.id==='code'&&g.ph[0]==='h'?[g.d.cap[g.d.t]]:[];return w.length&&w.every(p=>!online(p))?w.filter(p=>H.pl[p]):[]};
   function hold(){if(!g)return;if(stuck().length){if(!g.hold&&g.end-Date.now()>15e3){g.hold=[g.end,g.dur];g.end=Date.now()+15e3;g.dur=15}}else if(g.hold){g.end=Math.max(g.end,g.hold[0]);g.dur=g.hold[1];g.hold=null}}
-  function cast(){if(closed)return;hold();H.g=g;LS.set('sahra-host',JSON.stringify({at:Date.now(),H}));
-    for(const[c,x]of conns)if(x.p)raw(c,{t:'st',s:view(x.p)});cb.onView(view(me))}
+  let sent=0;const mine=x=>({...view(x.p),ak:x.ak||0}); // ak: آخر ضغطة وصلت من هاللاعب
+  function cast(){if(closed)return;sent++;hold();H.g=g;LS.set('sahra-host',JSON.stringify({at:Date.now(),H}));
+    for(const[c,x]of conns)if(x.p)raw(c,{t:'st',s:mine(x)});cb.onView(view(me))}
   // إذا الكل خلص ننتقل بدون ما ننتظر الوقت
   function settle(){let n=0;while(g&&H.ph==='game'&&g.wait&&n++<5){const w=g.wait.filter(online);if(!w.length||!w.every(p=>g.ok.includes(p)))break;GM[g.id].timeout(g)}}
   function act(p,a){if(H.ph!=='game'||!g||!g.A.includes(p)||!a||typeof a!=='object')return;
@@ -89,7 +90,9 @@ function host(cb){ // cb: H, onView, onStroke, onStrokes, onNet, saved
       x.p=p;for(const[o,y]of[...conns])if(o!==c&&y.p===p)conns.delete(o);
       join(p,m.n,m.f);H.pl[p].l=m.l?1:0;cast();if(g&&g.id==='draw')sync(c);return}
     if(!x.p||!H.pl[x.p])return;
-    if(m.t==='bye')kick(x.p,false);else if(m.t==='me'){join(x.p,m.n,m.f);cast()}else if(m.t==='w'){if(H.ph==='lobby'&&GM[m.g]){if(H.want[x.p]===m.g)delete H.want[x.p];else H.want[x.p]=m.g;cast()}}else if(m.t==='l')remote(x.p,m);else if(m.t==='a')act(x.p,m.a);else if(m.t==='k')stroke(x.p,m.o)}
+    const n0=sent;if(Number.isInteger(m.i))x.ak=m.i;
+    if(m.t==='bye')kick(x.p,false);else if(m.t==='me'){join(x.p,m.n,m.f);cast()}else if(m.t==='w'){if(H.ph==='lobby'&&GM[m.g]){if(H.want[x.p]===m.g)delete H.want[x.p];else H.want[x.p]=m.g;cast()}}else if(m.t==='l')remote(x.p,m);else if(m.t==='a')act(x.p,m.a);else if(m.t==='k')stroke(x.p,m.o);
+    if(Number.isInteger(m.i)&&n0===sent&&x.p&&conns.has(c))raw(c,{t:'st',s:mine(x)})}
   function join(p,n,f){n=window.GT.clean(n,14)||'لاعب';f=window.FACE.ok(f);if(H.pl[p]){H.pl[p].n=n;H.pl[p].on=true;H.pl[p].out=0;if(f)H.pl[p].f=f}else H.pl[p]={x:H.nx++,n,f:f||window.FACE.def(H.nx),gs:0,on:true}}
   function open(){cb.onNet('نجهز اللعبة…');peer=new Peer(PRE+H.room,opts());
     peer.on('open',()=>cb.onNet(''));
@@ -140,6 +143,10 @@ function join(cb){ // cb: room,name,onView,onStroke,onNet,onEnd
   const retry=(ms=2500)=>{if(dead)return;if(rt){if(ms)return;clearTimeout(rt)}rt=setTimeout(()=>{rt=null;const c=conn;conn=null;try{c&&c.close()}catch(e){}
     if(miss||!ms)try{peer&&peer.destroy()}catch(e){} // محاولة من أول وجديد، يمكن الشبكة تغيرت
     go()},ms)};
+  // الضغطات اللي ما رد عليها الهوست. onPend(القائمة، اللي ما وصلت)
+  let pend=[],no=0;const lose=f=>{const l=pend.filter(f);if(l.length){pend=pend.filter(o=>!l.includes(o));cb.onPend(pend,l)}};
+  const press=m=>{const k=cb.tap&&cb.tap(),o={i:++no,at:Date.now(),k};send({...m,i:o.i});if(!k)return;pend.push(o);if(conn&&conn.open)cb.onPend(pend,[]);else lose(x=>x===o)};
+  setInterval(()=>lose(o=>Date.now()-o.at>5000),500);
   // لقينا الغرفة بس الجوالين ما وصلوا لبعض
   const fail=()=>{miss++;last=Date.now();cb.onNet(miss>1?'لقينا الغرفة، بس ما وصلنا لها. تأكدوا إن الغرفة مفتوحة عند صاحبها، وادخلوا كلكم على نفس الواي فاي. نحاول لحالنا…':'الاتصال بطيء، نحاول مرة ثانية…');retry()};
   const stop=m=>{dead=true;try{peer.destroy()}catch(e){}cb.onEnd(m)};
@@ -149,15 +156,15 @@ function join(cb){ // cb: room,name,onView,onStroke,onNet,onEnd
       peer.on('disconnected',()=>setTimeout(()=>{try{if(!peer.destroyed)peer.reconnect()}catch(e){}},1500))}
     const link=()=>{const c=peer.connect(PRE+cb.room,{reliable:true,serialization:'json'});if(!c){retry();return}conn=c;last=Date.now();
       c.on('open',()=>{c.was=1;miss=0;last=Date.now();send({t:'hi',id:me,n:cb.name,f:cb.face,l:1})});
-      c.on('data',m=>{last=Date.now();m=whole(buf,m);if(!m)return;if(m.t==='st'&&m.s){const g=m.s.g;at=g?g.id+g.r+g.ph:m.s.ph;cb.onNet('');cb.onView(m.s)}else if(m.t==='k'&&m.o)cb.onStroke(m.o);
+      c.on('data',m=>{last=Date.now();m=whole(buf,m);if(!m)return;if(m.t==='st'&&m.s){const g=m.s.g;at=g?g.id+g.r+g.ph:m.s.ph;cb.onNet('');const ak=m.s.ak;pend=typeof ak==='number'?pend.filter(o=>o.i>ak):[];cb.onPend(pend,[],1);cb.onView(m.s)}else if(m.t==='k'&&m.o)cb.onStroke(m.o);
         else if(m.t==='kick')stop('طلّعوك من الغرفة.');else if(m.t==='end')stop('صاحب الغرفة قفل الغرفة. شكرًا على اللعب!');else if(m.t==='full')stop('الغرفة مليانة (16 لاعب).')});
-      c.on('close',()=>{if(conn===c&&!dead&&!rt){if(c.was)cb.onNet('انقطع الاتصال، نرجع نتصل…');retry()}});
+      c.on('close',()=>{if(conn===c)lose(()=>true);if(conn===c&&!dead&&!rt){if(c.was)cb.onNet('انقطع الاتصال، نرجع نتصل…');retry()}});
       c.on('error',()=>{if(conn===c&&!dead&&!rt&&!c.was)fail()})};
     if(peer.open)link();else peer.once('open',link)}
   cb.onNet('ندخلك اللعبة…');go();
   const back=()=>{if(!dead&&!document.hidden&&!(conn&&conn.open)&&Date.now()-last>1500)retry(0)};addEventListener('online',back);document.addEventListener('visibilitychange',back);
   setInterval(()=>{if(dead)return;send({t:'p'});if(conn&&!conn.open&&!conn.was&&!rt&&last&&Date.now()-last>11000)return fail();if(last&&Date.now()-last>16000){last=Date.now();cb.onNet('انقطع الاتصال، نرجع نتصل…');retry()}},4000);
-  return{me,act:a=>send({t:'a',a}),stroke:o=>send({t:'k',o}),ctl:(k,v)=>send({t:'l',k,v,at}),edit(n,f){cb.name=n;cb.face=f;send({t:'me',n,f})},want:g=>send({t:'w',g}),leave(){send({t:'bye'});setTimeout(()=>stop('طلعت من الغرفة.'),300)}};
+  return{me,act:a=>press({t:'a',a}),stroke:o=>send({t:'k',o}),ctl:(k,v)=>press({t:'l',k,v,at}),edit(n,f){cb.name=n;cb.face=f;send({t:'me',n,f})},want:g=>press({t:'w',g}),leave(){send({t:'bye'});setTimeout(()=>stop('طلعت من الغرفة.'),300)}};
 }
 window.NET={PS,LS,host,join,url:r=>location.origin+location.pathname+'?r='+r+(PS?'&ps='+PS:''),room:(qs.get('r')||'').replace(/\D/g,'').slice(0,6)};
 }

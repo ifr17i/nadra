@@ -475,12 +475,12 @@ function draw(){PICS=[];
   if(put('m',m)){studioDraw();last.an=ak;if(clean){clean();clean=null}
     const cv=$('cv');if(cv){ink(cv,K);if(cv.classList.contains('dr')){clean=pencil(cv);tools()}}
     document.querySelectorAll('[data-h]').forEach(x=>{x.value=(g.v.my||[])[x.dataset.h]||''});
-    const mi=$('mini');if(mi)clean=mini(mi,g.v.type,g.v.seed,v=>room.act({v}));
+    const mi=$('mini');if(mi)clean=mini(mi,g.v.type,g.v.seed,v=>tapped(mi,()=>room.act({v})));
     document.querySelectorAll('[data-ink]').forEach(x=>INK.pic(x,PICS[x.dataset.ink]));
     document.querySelectorAll('[data-gal]').forEach(x=>INK.pic(x,GAL[x.dataset.gal].k));
     const t=$('t');if(t&&t.form&&play||t&&tv){if(refill&&t.value==='')t.value=refill;if(tv&&tv[0]&&!t.value)t.value=tv[0];if(t.form||tv&&tv[2])t.focus({preventScroll:true});if(tv&&tv[0]&&t.value===tv[0])t.setSelectionRange(tv[1],tv[1])}refill=''}
   put('b',b);put('f',foot());put('bar',bar());if(put('sheet',panel()))studioDraw();
-  const gf=$('gf');if(gf)gf.hidden=!!g.v.iHit}
+  const gf=$('gf');if(gf)gf.hidden=!!g.v.iHit;mark()}
 function tools(){document.querySelectorAll('[data-col]').forEach(b=>b.setAttribute('aria-pressed',pen.t>=0&&+b.dataset.col===pen.c));document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.tool===pen.t));const sl=$('sld');if(sl){sl.setAttribute('aria-pressed',!!pen.f);sl.hidden=!(pen.t>1&&pen.t<7)};document.querySelectorAll('[data-wid]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.wid===pen.w))}
 let ldN='',ldT=0;
 function onView(v){const h0=V&&V.hx;V=v;ALL=v.pl;if(!v.host&&!v.own&&sheet==='ctl')sheet='';
@@ -492,7 +492,13 @@ function onView(v){const h0=V&&V.hx;V=v;ALL=v.pl;if(!v.host&&!v.own&&sheet==='ct
   // شد الحبل: الضغطة المزدوجة ما تجاوب السؤال اللي بعده
   if(g&&g.id==='tug'&&g.v.k!==tgK){tgK=g.v.k;tgT=Date.now()}
   ear();draw()}
-const cbs=()=>({name:LS.get('nadra-name')||'لاعب',face:my,onView,onStroke,onNet:n=>{net=n;draw()},onEnd:m=>{V=null;scr='wait';err=m;net='';sheet='';room=null;sessionStorage.removeItem('sahra-in');draw()}});
+// ضغطة اللاعب تبان فورًا على زره، وتروح إذا رد الهوست أو ما وصلت. النتيجة نفسها ما تنعرض إلا من الهوست
+let TAP=null,PD=[];const bk=b=>b.dataset.a!=null?'a'+b.dataset.a+'|'+b.textContent:b.dataset.l?'l'+b.dataset.l+'|'+(b.dataset.i||''):b.form?'f'+b.form.dataset.f:'';
+function mark(){for(const b of document.querySelectorAll('.snt'))b.classList.remove('snt');if(!PD.length)return;const l=PD.filter(o=>o.k.pk===pk).map(o=>o.k.b);if(l.length)for(const b of document.querySelectorAll('#a button,#m button,#b button,#f button,#bar button'))if(l.includes(bk(b)))b.classList.add('snt')}
+function tapped(b,f){TAP={b:bk(b),pk};try{f()}finally{TAP=null}}
+function onPend(l,lost,q){PD=l;if(!q)mark();if(lost.length){for(const o of lost)if(o.k.un&&o.k.pk===pk)o.k.un();ldN='يمكن ضغطتك ما وصلت. شف اختيارك وجرّب مرة ثانية.';clearTimeout(ldT);ldT=setTimeout(()=>{ldN='';draw()},6000);draw()}}
+const undo=f=>{if(TAP)TAP.un=f};
+const cbs=()=>({tap:()=>TAP,onPend,name:LS.get('nadra-name')||'لاعب',face:my,onView,onStroke,onNet:n=>{net=n;draw()},onEnd:m=>{V=null;scr='wait';err=m;net='';sheet='';room=null;sessionStorage.removeItem('sahra-in');draw()}});
 function saveName(){LS.set('nadra-name',GT.clean($('nm')?.value,14));keepFace()}
 // المحتوى والمكتبات نجيبها بعد ما تطلع الصفحة عشان تفتح بسرعة. ترتيب الملفات مهم
 const PACK='data.js?v=4 ../ras/data.js?v=6 more.js?v=3 more2.js?v=3 more3.js?v=3 more4.js?v=3 more5.js?v=2 kdb.js?v=2 more6.js?v=1 fix.js?v=1 new.js?v=1 plus.js?v=2 more7.js?v=1 more8.js?v=1 nadra.js?v=3 ../top10/data.js?v=5 ../top10/more.js?v=5 race.js?v=3'.split(' ');
@@ -530,7 +536,7 @@ const act={
   share(b){const url=NET.url(V.room);if(navigator.share)navigator.share({title:'لمّة',text:'ادخل العب معنا في لمّة! كود الغرفة '+V.room,url}).catch(()=>{});else navigator.clipboard?.writeText(url).then(()=>{b.textContent='انتسخ الرابط';setTimeout(()=>{last.bar=last.m=last.sheet=null;draw()},1500)}).catch(()=>{})},
   ftab(b){ftab=b.dataset.i;studioDraw()},fset(b){my[FACE.KEY.indexOf(ftab)]=+b.dataset.i;keepFace();studioDraw()},nomask(){my[2]=0;keepFace();studioDraw()},frnd(){my=FACE.rnd();keepFace();studioDraw()},
   fopen(){fo=true;studioDraw()},tolist(){document.querySelector('.chips')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})},medit(){fo=true;sheet='me';draw()},mesave(){fo=false;saveName();sheet='';room.edit(LS.get('nadra-name')||'لاعب',my);draw()},
-  gallery(){room.ctl('pick','')},rnd(){room.ctl('pick',GT.shuffle(fit())[0]);scrollTo(0,0)},go2(b){room.ctl('lobby');room.ctl('pick',b.dataset.i);scrollTo(0,0)},want(b){sheet='';room.want(b.dataset.i);draw()},info(b){sheet='i'+b.dataset.i;draw()},grp(b){grp=b.dataset.i;draw()},
+  gallery(){room.ctl('pick','')},rnd(){room.ctl('pick',GT.shuffle(fit())[0]);scrollTo(0,0)},go2(b){room.ctl('lobby');room.ctl('pick',b.dataset.i);scrollTo(0,0)},want(b){sheet='';if(TAP)TAP.b='linfo|'+b.dataset.i;room.want(b.dataset.i);draw()},info(b){sheet='i'+b.dataset.i;draw()},grp(b){grp=b.dataset.i;draw()},
   play(b){room.ctl('play',b.dataset.i)},next(){room.ctl('next')},skip(){room.ctl('skip')},stop(){sheet='';room.ctl('stop')},lobby(){sheet='';room.ctl('lobby')},pick(b){room.ctl('pick',b.dataset.i);scrollTo(0,0)},
   n(b){LS.set('sahra-n',b.dataset.i);room.ctl('n',+b.dataset.i)},pace(b){room.ctl('pace',+b.dataset.i)},ct0(b){room.ctl('ct',[0,+b.dataset.i])},ct1(b){room.ctl('ct',[1,+b.dataset.i])},kick(b){room.ctl('kick',+b.dataset.i)},unban(){room.ctl('unban')},lead(b){sheet='';room.ctl('lead',+b.dataset.i)},
   reveal(){sheet='';room.ctl('reveal')},swap(){sheet='';pk='';room.ctl('swap')},close(){sheet='';room.ctl('close')},leave(){room.leave()},ctl(){sheet='ctl';draw()},x(){sheet='';draw()},
@@ -538,21 +544,22 @@ const act={
   solid(){pen.f=pen.f?0:1;tools()},
   ed(){refill=(V.g.v.my&&typeof V.g.v.my!=='object'&&V.g.v.my!==true?String(V.g.v.my):'');room.act({ed:1})},auto(b){room.ctl('auto',+b.dataset.i)},more(){room.ctl('more')},talk(b){room.ctl('talk',+b.dataset.i)},wvs(b){const r=$('rg');r.value=+r.value+ +b.dataset.i;r.dispatchEvent(new Event('input',{bubbles:true}))},
   teld(){telSend()},fk(){fkSend()},wv(){room.act({v:+$('rg').value})},bd(b){bidN=Math.max(1,Math.min(V.g.v.mx,bidN+ +b.dataset.i));$('bn').textContent=bidN},bs(){room.act({n:bidN})},seq(b){const i=+b.dataset.i,k=seq.indexOf(i);k>=0?seq.splice(k,1):seq.push(i);draw()},seqs(){room.act({o:[...seq]})},cat(b){room.ctl('cat',b.dataset.i)},nx(){room.act({nx:1})},
-  fkey(b){fbad='';if(typed.length<5){typed+=b.dataset.i;draw()}},fdel(){fbad='';typed=typed.slice(0,-1);draw()},fgo(){if(typed.length!==5)return;const t=typed;if(V.g.v.t.some(o=>o[0]===t))fbad='جربتها قبل';else if(t!==V.g.v.w&&window.WORDS5&&!WORDS5.has(t))fbad='«'+t+'» مو كلمة معروفة. ما انحسبت عليك محاولة.';else{fbad='';typed='';return room.act({t})}draw()},
+  fkey(b){fbad='';if(typed.length<5){typed+=b.dataset.i;draw()}},fdel(){fbad='';typed=typed.slice(0,-1);draw()},fgo(){if(typed.length!==5)return;const t=typed;if(V.g.v.t.some(o=>o[0]===t))fbad='جربتها قبل';else if(t!==V.g.v.w&&window.WORDS5&&!WORDS5.has(t))fbad='«'+t+'» مو كلمة معروفة. ما انحسبت عليك محاولة.';else{fbad='';typed='';undo(()=>{if(!typed)typed=t});return room.act({t})}draw()},
   mk(b){const i=+b.dataset.i;mkd.has(i)?mkd.delete(i):mkd.add(i);draw()},
   cn(b){cnN=Math.max(1,Math.min(7,cnN+ +b.dataset.i));$('cn').textContent=cnN},
   fsel(b){const i=+b.dataset.i,k=sel.indexOf(i);if(k>=0)sel.splice(k,1);else if(sel.length<4)sel.push(i);draw()},fsend(){if(sel.length===4)room.act({s:[...sel]})},
-  dc(b){if(!rb)return;const v=V.g.v;rb.c=Math.max(v.b?v.b.c:1,Math.min(v.mx,rb.c+ +b.dataset.i));draw()},df(b){if(rb){rb.f=+b.dataset.i;draw()}},dgo(){if(rb){const o={...rb};rb=null;room.act(o)}},
+  dc(b){if(!rb)return;const v=V.g.v;rb.c=Math.max(v.b?v.b.c:1,Math.min(v.mx,rb.c+ +b.dataset.i));draw()},df(b){if(rb){rb.f=+b.dataset.i;draw()}},dgo(){if(rb){const o={...rb};rb=null;undo(()=>{if(!rb)rb=o});room.act(o)}},
   merge(b){const i=+b.dataset.i;if(merge===null)merge=i;else{const m=merge;merge=null;if(m!==i)return room.act({m:[m,i]})}draw()}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.target.classList.contains('veil'))act.x();return}if(b.disabled)return;
   if(!b.closest('#mini')&&!(b.dataset.a&&V&&V.g&&V.g.id==='tug'))sfx('tap');
-  if(b.dataset.l)act[b.dataset.l](b);else if(b.dataset.a){if(V&&V.ph==='game'&&V.g.id==='tug'&&Date.now()-tgT<250)return;room.act(JSON.parse(b.dataset.a))}
+  if(b.dataset.l)tapped(b,()=>act[b.dataset.l](b));else if(b.dataset.a){if(V&&V.ph==='game'&&V.g.id==='tug'&&Date.now()-tgT<250)return;tapped(b,()=>room.act(JSON.parse(b.dataset.a)))}
   else if(b.dataset.tool){pen.t=+b.dataset.tool;tools()}else if(b.dataset.col){pen.c=+b.dataset.col;if(pen.t<0)pen.t=0;tools()}else if(b.dataset.wid){pen.w=+b.dataset.wid;tools()}});
+const f0=f=>f.querySelector('button')||f;
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.dataset.f;
-  if(f==='t'){const i=$('t'),v=i.value.trim();if(v){const w=['draw','race','emoji','clue','mathal','bid','hint','nadra'].includes(V.g.id);if(w)i.value='';room.act(V.g.id==='code'?{t:v,n:cnN}:{t:v});if(w)$('t')?.focus()}}
+  if(f==='t'){const i=$('t'),v=i.value.trim();if(v){const w=['draw','race','emoji','clue','mathal','bid','hint','nadra'].includes(V.g.id);if(w)i.value='';tapped(f0(e.target),()=>{undo(()=>{const x=$('t');if(x&&!x.value)x.value=v});room.act(V.g.id==='code'?{t:v,n:cnN}:{t:v})});if(w)$('t')?.focus()}}
   if(f==='lock'){const m=$('lm'),v=$('lk').value;if(!v.trim())return;m.innerHTML='<p class="soft" style="margin-top:10px">لحظة…</p>';LOCK.open(v).then(ok=>{if(ok){last.m=null;draw();scrollTo(0,0)}else{m.innerHTML='<div class="msg no">الرمز غلط</div>';$('lk').value='';$('lk').focus()}}).catch(()=>{m.innerHTML='<div class="msg no">ما ضبط، حدّث الصفحة وجرّب</div>'});return}
-  if(f==='ihj')return room.act({w:hAll(),done:1});if(f==='code'){const c=GT.nz($('cd').value).replace(/\D/g,'');if(c.length!==6){$('cd').focus();return}if(!LOCK.ok()&&!$('nm')){location.href=location.pathname+'?r='+c;return}saveName();history.replaceState(null,'','?r='+c);enter(c)}});
+  if(f==='ihj')return tapped(f0(e.target),()=>room.act({w:hAll(),done:1}));if(f==='code'){const c=GT.nz($('cd').value).replace(/\D/g,'');if(c.length!==6){$('cd').focus();return}if(!LOCK.ok()&&!$('nm')){location.href=location.pathname+'?r='+c;return}saveName();history.replaceState(null,'','?r='+c);enter(c)}});
 document.addEventListener('visibilitychange',()=>{if(room&&document.visibilityState==='visible')wake()});
 draw();
 if(NET.room&&sessionStorage.getItem('sahra-in')===NET.room)enter(NET.room);
