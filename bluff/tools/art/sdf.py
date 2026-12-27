@@ -1,0 +1,176 @@
+# Sculpting kit: smooth signed-distance shapes -> one skinned low-poly mesh + baked texture. All shapes are ours.
+import numpy as np, struct, json, io, sys
+from numba import njit, prange
+from skimage.measure import marching_cubes
+from PIL import Image
+import fast_simplification, xatlas
+F = np.float32
+A = lambda *v: np.array(v, F)
+
+def rot(x=0, y=0, z=0):
+    x, y, z = np.radians([x, y, z]); cx, sx, cy, sy, cz, sz = np.cos(x), np.sin(x), np.cos(y), np.sin(y), np.cos(z), np.sin(z)
+    return (np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]]) @ np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]]) @ np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]])).astype(F)
+
+class P:  # one primitive
+    def __init__(s, f, bone, col, k=.02, op='+', lo=None, hi=None): s.f, s.bone, s.col, s.k, s.op = f, bone, np.array(col, F), k, op
+def ell(c, r, bone, col, k=.02, op='+', R=None):
+    c, r = A(*c), A(*(r if np.ndim(r) else (r, r, r)))
+    def f(p):
+        q = p - c
+        if R is not None: q = q @ R
+        a = np.linalg.norm(q / r, axis=1); b = np.linalg.norm(q / (r * r), axis=1); return np.where(b < 1e-6, -r.min(), a * (a - 1) / np.maximum(b, 1e-6))
+    return P(f, bone, col, k, op)
+def cone(a, b, r1, r2, bone, col, k=.02, op='+', flat=None):  # capsule with two radii; flat=(axis, factor) squashes it
+    a, b = A(*a), A(*b); ba = b - a; l2 = ba @ ba
+    if flat is not None: ax = A(*flat[0]); ax = ax / np.linalg.norm(ax); g = flat[1]
+    def f(p):
+        q = p - a
+        if flat is not None:
+            t = np.clip(q @ ba / l2, 0, 1)[:, None]; d = q - t * ba; o = (d @ ax)[:, None]; d = d - o * ax + o * ax / g; return (np.linalg.norm(d, axis=1) - (r1 + (r2 - r1) * t[:, 0])) * min(1, g + .15)
+        t = np.clip(q @ ba / l2, 0, 1); return np.linalg.norm(q - t[:, None] * ba, axis=1) - (r1 + (r2 - r1) * t)
+    return P(f, bone, col, k, op)
+def box(c, h, r, bone, col, k=.02, op='+', R=None):
+    c, h = A(*c), A(*h) - r
+    def f(p):
+        q = p - c
+        if R is not None: q = q @ R
+        q = np.abs(q) - h; return np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0) - r
+    return P(f, bone, col, k, op)
+def tor(c, R1, r, bone, col, k=.02, op='+', R=None, sq=(1, 1)):  # ring around y
+    c = A(*c)
+    def f(p):
+        q = p - c
+        if R is not None: q = q @ R
+        return np.hypot(np.hypot(q[:, 0] / sq[0], q[:, 2] / sq[1]) - R1, q[:, 1]) - r
+    return P(f, bone, col, k, op)
+def shell(c, r, th, bone, col, cut, k=.003, R=None):  # part of a sphere shell, kept where cut(q) < 0
+    c = A(*c)
+    def f(p):
+        q = p - c
+        if R is not None: q = q @ R
+        return np.maximum(np.abs(np.linalg.norm(q, axis=1) - r) - th, cut(q))
+    return P(f, bone, col, k)
+def fn(f, bone, col, k=.02, op='+'): return P(f, bone, col, k, op)
+
+def mirror(ps):  # x -> -x, bones ..L -> ..R
+    out = []
+    for p in ps:
+        g = p.f; q = P((lambda g: lambda x: g(x * A(-1, 1, 1)))(g), p.bone[:-1] + 'R' if p.bone.endswith('L') else p.bone, p.col, p.k, p.op); out += [p, q]
+    return out
+
+def layer(ps, x, full=False):
+    d = None; D = []; 
+    for p in ps:
+        e = p.f(x).astype(F)
+        if p.op == '-':
+            h = np.maximum(p.k - np.abs(-e - d), 0) / p.k; d = np.maximum(-e, d) + h * h * p.k * .25; D.append(np.full_like(e, 9))
+        else:
+            if d is None: d = e
+            else: h = np.maximum(p.k - np.abs(e - d), 0) / p.k; d = np.minimum(e, d) - h * h * p.k * .25
+            D.append(e)
+    return (d, np.stack(D, 1)) if full else d
+def field(layers, x, full=False, step=200000):
+    out = []
+    for i in range(0, len(x), step):
+        y = x[i:i + step]; ds = [layer(l, y, full) for l in layers]
+        out.append((np.stack([a for a, _ in ds], 1), [b for _, b in ds]) if full else np.min(np.stack(ds, 1), 1))
+    if not full: return np.concatenate(out)
+    return np.concatenate([o[0] for o in out]), [np.concatenate([o[1][j] for o in out]) for j in range(len(layers))]
+
+def grad(layers, x, e=.0015):
+    g = np.stack([field(layers, x + A(*(e * (i == j) for j in range(3)))) - field(layers, x - A(*(e * (i == j) for j in range(3)))) for i in range(3)], 1)
+    return g / np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9)
+
+def mesh(layers, lo, hi, vox, tris):
+    lo, hi = A(*lo), A(*hi); n = np.ceil((hi - lo) / vox).astype(int) + 1
+    ax = [lo[i] + np.arange(n[i]) * vox for i in range(3)]; g = np.stack(np.meshgrid(*ax, indexing='ij'), -1).reshape(-1, 3).astype(F)
+    v, f, _, _ = marching_cubes(field(layers, g).reshape(n).astype(F), 0, spacing=(vox,) * 3); v = (v + lo).astype(F); f = f[:, ::-1].astype(np.int32) if True else f
+    if len(f) > tris: v, f = fast_simplification.simplify(v, f, target_reduction=1 - tris / len(f), agg=5)
+    for _ in range(2): v = v - grad(layers, v.astype(F)) * np.clip(field(layers, v.astype(F)), -vox, vox)[:, None]  # pull back onto the surface
+    n = grad(layers, v.astype(F)); fn_ = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    if (np.einsum('ij,ij->i', fn_, n[f[:, 0]]) > 0).mean() < .5: f = f[:, ::-1]
+    return v.astype(F), f.astype(np.int32), n.astype(F)
+
+def weights(layers, x, bones, s=.018):
+    d, D = field(layers, x, True); w = np.zeros((len(x), len(bones)), F); near = d.min(1)
+    for j, l in enumerate(layers):
+        on = np.exp(-np.maximum(d[:, j] - near, 0) / .006)[:, None]; m = np.exp(-np.maximum(D[j] - D[j].min(1, keepdims=True), 0) / s) * on
+        for i, p in enumerate(l):
+            if p.op == '+': w[:, bones.index(p.bone)] += m[:, i]
+    ix = np.argsort(-w, 1)[:, :4]; ww = np.take_along_axis(w, ix, 1); return ix.astype(np.uint8), ww / ww.sum(1, keepdims=True)
+
+def paint(layers, x, s=.004):
+    d, D = field(layers, x, True); which = d.argmin(1); c = np.zeros((len(x), 3), F)
+    for j, l in enumerate(layers):
+        m = np.exp(-np.maximum(D[j] - D[j].min(1, keepdims=True), 0) / s); C = np.stack([p.col for p in l]); cc = (m @ C) / m.sum(1, keepdims=True); c = np.where((which == j)[:, None], cc, c)
+    return c, which
+
+@njit(parallel=True, fastmath=True, cache=True)
+def noise(p, f):
+    o = np.zeros(len(p), np.float32)
+    def h(x, y, z):
+        n = (x * 374761393 + y * 668265263 + z * 2147483647) & 0xffffffff; n = ((n ^ (n >> 13)) * 1274126177) & 0xffffffff; return ((n ^ (n >> 16)) & 0xffff) / 65535.
+    for i in prange(len(p)):
+        x, y, z = p[i, 0] * f + 100, p[i, 1] * f + 100, p[i, 2] * f + 100; a, b, c = int(np.floor(x)), int(np.floor(y)), int(np.floor(z)); u, v, w = x - a, y - b, z - c
+        u, v, w = u * u * (3 - 2 * u), v * v * (3 - 2 * v), w * w * (3 - 2 * w); s = 0.
+        for dx in (0, 1):
+            for dy in (0, 1):
+                for dz in (0, 1): s += h(a + dx, b + dy, c + dz) * (u if dx else 1 - u) * (v if dy else 1 - v) * (w if dz else 1 - w)
+        o[i] = s
+    return o
+def fbm(p, f, o=3): return sum(noise(p.astype(F), F(f * 2 ** i)) * .5 ** i for i in range(o)) / sum(.5 ** i for i in range(o))
+
+@njit(cache=True)
+def raster(uv, f, N):
+    tri = np.full((N, N), -1, np.int32); bc = np.zeros((N, N, 3), np.float32)
+    for t in range(len(f)):
+        a, b, c = uv[f[t, 0]] * N, uv[f[t, 1]] * N, uv[f[t, 2]] * N; den = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+        if abs(den) < 1e-12: continue
+        x0, x1 = max(0, int(min(a[0], b[0], c[0]) - 1.5)), min(N - 1, int(max(a[0], b[0], c[0]) + 1.5)); y0, y1 = max(0, int(min(a[1], b[1], c[1]) - 1.5)), min(N - 1, int(max(a[1], b[1], c[1]) + 1.5))
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                px, py = x + .5, y + .5; u = ((b[1] - c[1]) * (px - c[0]) + (c[0] - b[0]) * (py - c[1])) / den; v = ((c[1] - a[1]) * (px - c[0]) + (a[0] - c[0]) * (py - c[1])) / den; w = 1 - u - v; m = min(u, v, w)
+                if m > -.0001 or (m > -.25 and tri[y, x] < 0): tri[y, x] = t; bc[y, x, 0], bc[y, x, 1], bc[y, x, 2] = u, v, w
+    return tri, bc
+
+def pad(img, mask, n=8):
+    from scipy.ndimage import distance_transform_edt
+    ix = distance_transform_edt(~mask, return_indices=True)[1]; return img[ix[0], ix[1]]
+
+def build(name, regions, bones, N, detail, tint, out):
+    """regions: [(layers, lo, hi, vox, tris, uvscale)]; bones: [(name, parent, xyz)]; detail(p,n,which,region)->height; tint(p,n,col,which,region)->col"""
+    names = [b[0] for b in bones]; V = []; Fc = []; Nn = []; J = []; W = []; Rg = []; o = 0; atlas = xatlas.Atlas()
+    for r, (L, lo, hi, vox, tris, us) in enumerate(regions):
+        v, f, n = mesh(L, lo, hi, vox, tris); j, w = weights(L, v, names); V.append(v); Fc.append(f + o); Nn.append(n); J.append(j); W.append(w); Rg.append(np.full(len(v), r)); o += len(v); atlas.add_mesh(v * us, f.astype(np.uint32), n); print(name, r, len(v), len(f), flush=True)
+    po = xatlas.PackOptions(); po.resolution = N; po.padding = 3; po.bilinear = True; co = xatlas.ChartOptions(); co.max_iterations = 4; co.max_cost = 6.; co.normal_seam_weight = 1.5; atlas.generate(co, po)
+    vv, nn, jj, ww, uv, ff, rg = [], [], [], [], [], [], []; o = 0; b0 = 0
+    for r in range(len(regions)):
+        m, ix, u = atlas[r]; vv.append(V[r][m]); nn.append(Nn[r][m]); jj.append(J[r][m]); ww.append(W[r][m]); uv.append(u); ff.append(ix.astype(np.int32) + o); rg.append(np.full(len(m), r)); o += len(m)
+    v, n, j, w, uv, f, rg = map(np.concatenate, (vv, nn, jj, ww, uv, ff, rg)); v, n, uv = v.astype(F), n.astype(F), uv.astype(F)
+    tri, bc = raster(uv, f, N); mask = tri >= 0; t = tri[mask]; b = bc[mask]; b = np.clip(b, -.25, 1.25); pos = np.einsum('ij,ijk->ik', b, v[f[t]]).astype(F); reg = rg[f[t, 0]]
+    col = np.zeros((len(pos), 3), F); nrm = np.zeros((len(pos), 3), F)
+    e1, e2 = v[f[t, 1]] - v[f[t, 0]], v[f[t, 2]] - v[f[t, 0]]; u1, u2 = uv[f[t, 1]] - uv[f[t, 0]], uv[f[t, 2]] - uv[f[t, 0]]; T = e1 * u2[:, 1:2] - e2 * u1[:, 1:2]; B = e2 * u1[:, 0:1] - e1 * u2[:, 0:1]; det = np.sign(u1[:, 0] * u2[:, 1] - u2[:, 0] * u1[:, 1])[:, None]; T *= det; B *= det
+    vn = np.einsum('ij,ijk->ik', b, n[f[t]]); vn /= np.linalg.norm(vn, axis=1, keepdims=True); T -= vn * np.einsum('ij,ij->i', T, vn)[:, None]; T /= np.maximum(np.linalg.norm(T, axis=1, keepdims=True), 1e-9); hand = np.sign(np.einsum('ij,ij->i', np.cross(vn, T), B))[:, None]; Bt = np.cross(vn, T) * hand
+    for r, (L, *_a) in enumerate(regions):
+        m = reg == r; p = pos[m]
+        for _ in range(2): p = p - grad(L, p) * np.clip(field(L, p), -.01, .01)[:, None]
+        p = p.astype(F); g = grad(L, p); c, wh = paint(L, p)
+        ao = np.ones(len(p), F)
+        for h, k in ((.008, 14), (.025, 9), (.06, 5)): ao -= np.clip(h - field(L, (p + g * h).astype(F)), 0, h) * k * .55
+        ao = np.clip(ao, .22, 1); e = .0012; h0 = detail(p, g, wh, r); dh = np.stack([detail((p + A(*(e * (i == q) for q in range(3)))).astype(F), g, wh, r) - h0 for i in range(3)], 1) / e
+        gn = g - (dh - g * np.einsum('ij,ij->i', dh, g)[:, None]); gn /= np.linalg.norm(gn, axis=1, keepdims=True); c = tint(p, g, c, wh, r); col[m] = np.clip(c * (.35 + .65 * ao[:, None]), 0, 1); nrm[m] = np.stack([np.einsum('ij,ij->i', gn, T[m]), np.einsum('ij,ij->i', gn, Bt[m]), np.einsum('ij,ij->i', gn, vn[m])], 1)
+    C = np.zeros((N, N, 3), F); C[mask] = col; Nm = np.zeros((N, N, 3), F); Nm[mask] = nrm * .5 + .5; Nm[~mask] = (.5, .5, 1)
+    C = pad(C, mask); Nm = pad(Nm, mask)
+    im = lambda a, q, k=1: (lambda b: (Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).resize((N // k, N // k), Image.LANCZOS).save(b, 'WEBP', quality=q, method=6), b.getvalue())[1])(io.BytesIO())
+    write(out, v, n, uv, j, w, f, bones, im(C, 80), im(Nm, 72, 2)); return v, f
+
+def write(out, v, n, uv, j, w, f, bones, col, nrm):
+    # compact: int16 positions, int8 normals, uint16 uvs, uint8 joints and weights
+    lo, hi = v.min(0), v.max(0); sc = (hi - lo).max() / 65535 * 2; mid = (lo + hi) / 2; order = {}
+    q = np.round((v - mid) / sc).astype(np.int16); W8 = np.round(w * 255).astype(int); W8[:, 0] += 255 - W8.sum(1); W8 = W8.astype(np.uint8)
+    parts = [np.concatenate([q, np.zeros((len(q), 1), np.int16)], 1), np.concatenate([np.round(n * 127).astype(np.int8), np.zeros((len(n), 1), np.int8)], 1), np.round(np.clip(uv, 0, 1) * 65535).astype(np.uint16), j, W8, f.astype(np.uint16)]
+    import zlib; blob = b''; off = []; planes = lambda a: np.frombuffer(a.tobytes(), np.uint8).reshape(-1, a.dtype.itemsize * (a.shape[1] if a.ndim > 1 else 1)).T.tobytes()  # byte planes squeeze better
+    for a in parts: z = zlib.compress(planes(a), 9); off += [len(blob), len(z)]; blob += z
+    for a in (col, nrm): off += [len(blob), len(a)]; blob += a
+    head = json.dumps({'nv': len(v), 'nf': len(f), 'sc': float(sc), 'mid': [float(x) for x in mid], 'off': off, 'bones': [[b[0], next((i for i, c in enumerate(bones) if c[0] == b[1]), -1), *[round(float(x), 4) for x in b[2]]] for b in bones]}, separators=(',', ':')).encode(); head += b' ' * (-(len(head) + 4) % 4)
+    open(out, 'wb').write(struct.pack('<I', len(head)) + head + blob); print(out, len(v), len(f), 'geo', off[10] + off[11], 'col', len(col), 'nrm', len(nrm), flush=True)
