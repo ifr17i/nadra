@@ -3,7 +3,7 @@
 // hand: t | wrist x right, y up, z towards me | wrist to knuckles | out of the palm | bend: index, middle, little, thumb
 const S = (n, sx, sy, d, f, p, c) => [(n - 2) / 30, (sx - .5) * 2.053 * d, (.5 - sy) * 1.155 * d, -d, ...f, ...p, ...c];
 export const THROW = {
-  close: .35, turned: .60, open: .955, drop: 1.40,
+  close: .35, turned: .60, open: .955, drop: 1.52,
   hand: [
     S(2, .775, .99, 0.4, [-.45, .55, -.70], [-.35, -.75, -.55], [.55, .60, .70, .35]),
     S(5, .75, .92, 0.41, [-.46, .60, -.65], [-.50, -.55, -.67], [.52, .56, .62, .15]),
