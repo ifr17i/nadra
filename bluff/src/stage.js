@@ -105,10 +105,10 @@ export class Stage {
   cup(s) { const k = s.cup.userData.k; s.cup.position.copy(this.at(s.id, k.x, TOP + k.y, .43 + k.z)); s.cup.quaternion.setFromRotationMatrix(s.g.matrixWorld).multiply(Q(k.t || 0)).multiply(Q(0, 0, k.r)); }
   // ---- hands
   pose(s, side, p, f, palm, curl) { const u = side === 'L' ? V().crossVectors(palm, f) : V().crossVectors(f, palm); return hand(p, f, u, curl); }
-  idle(s, dur = .45) {  // where hands go when nothing is happening
+  idle(s, dur = .45, keepL = false) {  // where hands go when nothing is happening
     const P = (sd, ...a) => this.pose(s, sd, ...a), dn = V(0, -1, 0); if (!s.alive) return; const deck = this.mode === 'deck', cards = deck && this.held[s.id]?.length;
     s.rig.elbow = null; s.rig.to({ lean: .05, side: 0, twist: 0, jaw: 0, roll: 0, lid: 0, ear: 0 }, dur); s.rig.move('R', P('R', V(-.17, .842, .34), V(.3, -.06, 1), dn, 'rest'), dur, { arc: .02 }); if (deck || s.rig.on !== 'cup') s.rig.move('L', cards ? P('L', V(.13, .93, .27), V(-.28, .8, .32), V(-.1, .28, -1), 'fan') : deck ? P('L', V(.19, .842, .33), V(-.3, -.06, 1), dn, 'flat') : this.cupHand(s), dur, { arc: .02 }); s.rig.on = deck ? null : 'cup';
-    if (s.fp) { const h = s.fp; h.elbow = null; h.move('R', P('R', V(-.17, .845, .33), V(.38, -.08, 1), dn, 'rest'), dur, { arc: .02 }); if (deck || h.on !== 'cup') h.move('L', !deck ? this.cupHand(s) : cards ? () => this.fanHand(s) : P('L', V(.2, .845, .32), V(-.35, -.08, 1), dn, 'flat'), dur, { arc: deck && cards && this.raise ? 0 : .02 }); h.on = deck ? null : 'cup'; }
+    if (s.fp) { const h = s.fp; h.elbow = null; h.move('R', P('R', V(-.17, .845, .33), V(.38, -.08, 1), dn, 'rest'), dur, { arc: .02 }); if (!keepL && (deck || h.on !== 'cup')) h.move('L', !deck ? this.cupHand(s) : cards ? () => this.fanHand(s) : P('L', V(.2, .845, .32), V(-.35, -.08, 1), dn, 'flat'), dur, { arc: deck && cards && this.raise ? 0 : .02 }); h.on = deck ? null : 'cup'; }
   }
   cupHand(s) { const y = s.fp ? .012 : 0, o = V(.055, .118 + y, -.095), f = V(-.42, -.42, .8), n = V(-.2, -1, -.45); return () => { const k = s.cup.userData.k, q = Q(k.t || 0).multiply(Q(0, 0, k.r)), up = Math.abs(k.r) > 1.6, p = o.clone().applyQuaternion(q).add(V(k.x, TOP + k.y, .43 + k.z)); return this.pose(s, 'L', p, f.clone().applyQuaternion(q), n.clone().applyQuaternion(q), up ? 'claw' : Math.abs(k.r) > .3 ? 'tilt' : 'cup'); }; }
   lidHand(s) { return () => { const k = s.cup.userData.k, q = Q(k.t || 0).multiply(Q(0, 0, k.r)), n = V(0, 1, 0).applyQuaternion(q), f = V(.55, .30, .62); f.addScaledVector(n, -f.dot(n)).normalize(); const p = V(0, -.012, 0).applyQuaternion(q).add(V(k.x, TOP + k.y, .43 + k.z)).addScaledVector(f, -.085).addScaledVector(n, -.020); return this.pose(s, 'R', p, f, n, 'lid'); }; }
@@ -208,7 +208,7 @@ export class Stage {
   }
   // my own throw, measured from the video: the keys live in clips.js, contact with the cards is solved here
   async throwMine(s, r, a, out, e) {
-    const t0 = this.time, K = r.S.R, n = out.length, P = this.port, T0 = THROW, W2 = V(), g = V(), dl = V(), fanC = V(P ? -.004 : -.05, -this.halfH * (P ? .46 : .45) * .30, 0).sub(V(-.030, -.083, 0)), sx = P ? .70 : 1; this.clipOn = true; const t = () => this.time - t0, sm = (x, a, b) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
+    this.lookOn = false; const t0 = this.time, K = r.S.R, n = out.length, P = this.port, T0 = THROW, W2 = V(), g = V(), dl = V(), fanC = V(P ? -.004 : -.05, -this.halfH * (P ? .46 : .45) * .30, 0).sub(V(-.030, -.083, 0)), sx = P ? .70 : 1; this.clipOn = true; const t = () => this.time - t0, sm = (x, a, b) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
     const pose = x => { const k = clip(T0.hand, x), q = this.base.q, sg = s.g.quaternion.clone().invert(), D = (x, y, z) => V(x, y, z).normalize().applyQuaternion(q).applyQuaternion(sg), p = V(k[0] * sx, k[1], k[2]).add(fanC).applyQuaternion(q).add(this.base.p), f = V(k[3], k[4], k[5]), m = V(k[6], k[7], k[8]); return { p: s.g.worldToLocal(p), f: D(...f), m: D(...m), c: k.slice(9) }; };
     // where the fingers have to be when they close: the top right part of the chosen cards
     const grip = () => { W2.set(0, 0, 0); for (const c of out) W2.add(g.set(.012, .034, 0).applyQuaternion(c.q).add(c.p)); return s.g.worldToLocal(W2.divideScalar(n)).clone(); }; let G = grip(), held = false; const pin = h => { const u = V().crossVectors(h.f, h.m).normalize(); return h.p.clone().addScaledVector(h.f, .118).addScaledVector(h.m, .040).addScaledVector(u, .012); };
@@ -220,7 +220,13 @@ export class Stage {
     out.forEach((c, i) => { c.to(() => pack(i), .16, { delay: i * .012 }); const x0 = this.time; this.eases.push(() => { if (c.fly) return false; const u = this.time - x0; c.b = .004 + .009 * Math.sin(clamp(u / .3, 0, 1) * Math.PI); return c.vis; }); }); if (this.held[e.by].length) this.own(e.by, .34, .02);
     let last = null, vel = V(); this.eases.push(() => { const p = pack((n - 1) / 2).p, d = this.time - (last?.t ?? this.time); if (last && d > 1e-4) vel.lerp(p.clone().sub(last.p).divideScalar(d), .6); last = { p, t: this.time }; return on && t() < T0.open; });
     await hw(T0.open - T0.close); out.forEach((c, i) => { c.face = 4; this.sail(c, i, n, vel); });
-    await hw(.2); this.snd.play('slap'); this.kick = Math.max(this.kick, .1); await hw(T0.drop - T0.open - .2); on = false; this.clipOn = false; s.rig.look = null; this.gaze(s, s.id); this.idle(s, .42); this.lift(this.lookOn); this.head({}, 6);
+    await hw(.2); this.snd.play('slap'); this.kick = Math.max(this.kick, .1); await hw(T0.down - T0.open - .2); const lay = !this.lookOn && this.held[e.by].length > 0; if (lay) this.layFan(s, r); on = false; this.clipOn = false; this.head({}, 8); await hw(T0.drop - T0.down); s.rig.look = null; this.gaze(s, s.id); this.idle(s, .32, lay); if (!lay) this.lift(this.lookOn);
+  }
+  // the cards I kept go down with the hand that holds them and end face down under it
+  layFan(s, r) {
+    const a = this.held[this.me], n = a.length, t0 = this.time, B = r.B.handL, inv = B.matrixWorld.clone().invert(), qi = new T.Quaternion().setFromRotationMatrix(B.matrixWorld).invert(), X = V(), Y = V(), qb = new T.Quaternion(); this.raise = 0;
+    a.forEach((c, i) => { const p0 = c.p.clone().applyMatrix4(inv), q0 = qi.clone().multiply(c.q), s0 = c.s; c.to(() => { const u = clamp((this.time - t0 - .06) / (THROW.lay - .06), 0, 1), k = u * u * (3 - 2 * u), g = this.fan(i, n, false), q = qb.setFromRotationMatrix(B.matrixWorld).clone().multiply(q0).slerp(g.q, k), p = p0.clone().applyMatrix4(B.matrixWorld).lerp(g.p, k); X.set(1, 0, 0).applyQuaternion(q); Y.set(0, 1, 0).applyQuaternion(q); p.y = Math.max(p.y, TOP + .003 + i * .0011 + Math.abs(X.y) * W / 2 + Math.abs(Y.y) * H / 2); return { p, q, s: mix(s0, 1, k) }; }, .01); });
+    r.move('L', () => this.fanHand(s), THROW.lay); this.w(THROW.lay - .03).then(() => this.snd.play('slide'), () => 0);
   }
   // a card that left the fingers: it keeps the hand's speed and turn, comes down flat, and slides to a stop
   sail(c, i, n, vel) {
