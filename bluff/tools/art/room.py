@@ -4,12 +4,12 @@ s = fresh(); G = Set(); box, pic, lathe, rod = G.box, G.pic, G.lathe, G.rod
 X0, X1, Z0, Z1, H = -4.1, 4.1, -4.3, 3.9, 2.95; DX0, DX1, DH = -3.75, -2.35, 2.25   # stair opening in the back wall
 RED, DK, WD, BR = 'b0443c', '4a3226', '8a5a42', 'd8a08a'
 # shell
-box((0, -.05, -.2), (8.2, .1, 8.2), 'c06a4c', 'plank', world=True, skip='dlrbf', jit=0); box((0, H + .05, -.2), (8.2, .1, 8.2), '6a4a3c', 'plank', world=True, skip='ulrbf', jit=0)
-for a, b, y0, y1 in ((X0, DX0, 0, H), (DX1, X1, 0, H), (DX0, DX1, DH, H)): box(((a + b) / 2, (y0 + y1) / 2, Z0 - .1), (b - a, y1 - y0, .2), 'c47a66', 'brick', world=True, jit=0)
-box((X0 - .05, H / 2, -.2), (.1, H, 8.2), 'b06a58', 'brick', world=True, skip='lbfud', jit=0); box((X1 + .05, H / 2, -.2), (.1, H, 8.2), '8f2f2a', 'plaster', world=True, skip='rbfud', jit=0); box((0, H / 2, Z1 + .05), (8.2, H, .1), '8a2a26', 'plaster', world=True, skip='flrud', jit=0)
+box((0, -.05, -.2), (8.2, .1, 8.2), 'c08e70', 'plank', world=True, skip='dlrbf', jit=0); box((0, H + .05, -.2), (8.2, .1, 8.2), '6a4a3c', 'plank', world=True, skip='ulrbf', jit=0)
+for a, b, y0, y1 in ((X0, DX0, 0, H), (DX1, X1, 0, H), (DX0, DX1, DH, H)): box(((a + b) / 2, (y0 + y1) / 2, Z0 - .1), (b - a, y1 - y0, .2), 'd6b09c', 'brick', world=True, jit=0)
+box((X0 - .05, H / 2, -.2), (.1, H, 8.2), 'd0a896', 'brick', world=True, skip='lbfud', jit=0); box((X1 + .05, H / 2, -.2), (.1, H, 8.2), '84443a', 'plaster', world=True, skip='rbfud', jit=0); box((0, H / 2, Z1 + .05), (8.2, H, .1), '84443a', 'plaster', world=True, skip='flrud', jit=0)
 for z in (-3.2, -1.6, 0, 1.6, 3.2): box((0, H - .09, z), (8.2, .18, .2), DK)
 for x in (-2.0, 2.0): box((x, H - .23, -.2), (.16, .12, 8.2), DK)
-for (x, z, w) in ((2.55, -2.55, .62), (-2.25, 2.6, .5)): box((x, H / 2, z), (w, H, w), 'b86a58', 'brick', world=True, skip='ud', jit=0); box((x, .1, z), (w + .1, .2, w + .1), DK); box((x, H - .3, z), (w + .12, .16, w + .12), DK)
+for (x, z, w) in ((2.55, -2.55, .62), (-2.25, 2.6, .5)): box((x, H / 2, z), (w, H, w), 'd4ac98', 'brick', world=True, skip='ud', jit=0); box((x, .1, z), (w + .1, .2, w + .1), DK); box((x, H - .3, z), (w + .12, .16, w + .12), DK)
 # panelling on the painted walls, with rail and boards
 for i in range(36):
     p = Z0 + .12 + i * .23; box((X1 - .015, .5, p), (.03, .98, .215), '6e3f2f', jit=.2)
@@ -25,7 +25,7 @@ rod((DX1 - .08, .95, Z0 - .3), (DX1 - .08, 2.6, Z0 - 2.8), .022, col=DK, mat='wo
 def lamp(x, z, d, y=2.02):  # red wall lamp; d is the outward direction
     d = np.array(d, float); p = np.array((x, y, z)); rod(p, p + d * .13, .012, col='3a2a20'); lathe(tuple(p + d * .16 + (0, -.05, 0)), [(.10, 0), (.085, .06), (.045, .12), (.0, .13)], '6a2018', n=14); lathe(tuple(p + d * .16 + (0, -.05, 0)), [(0, -.012), (.055, .0), (.05, .03)], 'ff3a20', 'glow', n=10); lathe(tuple(p), [(0, 0), (.05, 0), (.05, .02), (0, .02)], '3a2a20', n=10, r=rot(x=90) if abs(d[2]) else rot(z=90))
 L = [(-1.75, Z0, (0, 0, 1)), (1.62, Z0, (0, 0, 1)), (3.55, Z0, (0, 0, 1)), (X0, -1.2, (1, 0, 0)), (X1, -1.0, (-1, 0, 0)), (X1, 1.4, (-1, 0, 0)), (-.95, Z1, (0, 0, -1)), (1.9, Z1, (0, 0, -1))]
-for l in L: lamp(*l)
+for l in L: lamp(*l)  # red wall lamps
 # upright piano
 px, pz = .0, Z0 + .34
 box((px, .66, pz), (1.52, 1.28, .5), '54301f', jit=0); box((px, 1.32, pz), (1.62, .05, .58), '6b3d27', jit=0); box((px, .70, pz + .36), (1.52, .07, .30), '6b3d27', jit=0); box((px, .30, pz + .27), (1.34, .5, .03), '6b3d27', jit=0); box((px, 1.05, pz + .265), (1.36, .4, .03), '6b3d27', jit=0)
@@ -75,12 +75,12 @@ def plant(x, y, z, k=1.):
     for i in range(9): a, e, l = R.random() * 6.28, .5 + R.random() * .8, (.18 + R.random() * .14) * k; d = np.array((np.cos(a) * np.cos(e), np.sin(e), np.sin(a) * np.cos(e))); b = np.array((x, y + .15 * k, z)); m = b + d * l; q = np.array((-np.sin(a), 0, np.cos(a))) * .035 * k; tp = m + d * l * .6 + (0, -l * .35, 0); G.add([b, m - q, m + q, tp], [(0, 1, 2), (1, 3, 2), (0, 2, 1), (1, 2, 3)], [[(0, 0), (.1, .1), (0, .1)]] * 4, '4a6a34', 'paint', False)
 plant(1.95, .33, Z0 + .5); plant(-1.12, 0, Z0 + .35, 1.5); plant(1.33, .66, Z0 + .4, .9); plant(3.2, 0, 3.4, 1.7)
 # guitarist's corner: rug, amp, stool
-G.pic((-1.9, .006, -2.95), 1.5, 2.3, 6, rot(x=-90, y=18)); G.pic((0, .004, 0), 3.3, 3.3, 6, rot(x=-90, y=90), col='8a6a60')
-box((-1.05, .27, -3.75), (.52, .54, .3), '2a2220', 'paint'); box((-1.05, .23, -3.595), (.44, .36, .01), '6a5a44', 'paint'); 
-for i in range(4): lathe((-1.2 + i * .1, .47, -3.6), [(.016, 0), (.014, .015), (0, .015)], 'c0a060', n=8, r=rot(x=90))
-lathe((-1.95, 0, -2.95), [(.17, .55), (.18, .585), (0, .6)], '6a3a26', n=16)
-for i in range(4): a = i * np.pi / 2 + .5; rod((-1.95 + np.cos(a) * .19, 0, -2.95 + np.sin(a) * .19), (-1.95 + np.cos(a) * .11, .56, -2.95 + np.sin(a) * .11), .016, col='6a3a26', mat='wood')
-pts = [(-1.3, .012, -3.6), (-1.35, .012, -3.2), (-1.15, .012, -2.8), (-1.45, .012, -2.5), (-1.75, .012, -2.75)]
+G.pic((-1.45, .006, -2.95), 1.5, 2.2, 6, rot(x=-90, y=18)); G.pic((0, .004, 0), 3.3, 3.3, 6, rot(x=-90, y=90), col='8a6a60')
+box((-2.0, .27, -3.75), (.52, .54, .3), '2a2220', 'paint'); box((-2.0, .23, -3.595), (.44, .36, .01), '6a5a44', 'paint'); 
+for i in range(4): lathe((-2.15 + i * .1, .47, -3.6), [(.016, 0), (.014, .015), (0, .015)], 'c0a060', n=8, r=rot(x=90))
+lathe((-1.42, 0, -2.95), [(.17, .55), (.18, .585), (0, .6)], '6a3a26', n=16)
+for i in range(4): a = i * np.pi / 2 + .5; rod((-1.42 + np.cos(a) * .19, 0, -2.95 + np.sin(a) * .19), (-1.42 + np.cos(a) * .11, .56, -2.95 + np.sin(a) * .11), .016, col='6a3a26', mat='wood')
+pts = [(-1.85, .012, -3.6), (-1.75, .012, -3.2), (-1.95, .012, -2.8), (-1.6, .012, -2.4), (-1.3, .012, -2.55)]
 for a, b in zip(pts, pts[1:]): rod(a, b, .009, col='1a1512', n=5)
 # prints, frames, dartboard, guitar case
 def frame(x, y, z, w, h, cell, r): box((x, y, z), (w + .07, h + .07, .025), '3a2418', r=r); pic(tuple(np.array((x, y, z)) + r @ np.array((0, 0, .014))), w, h, cell, r)
@@ -106,10 +106,10 @@ def scene():
         if spot: d.spot_size = np.radians(spot); d.spot_blend = .7
         if to is not None: import mathutils; q.rotation_euler = mathutils.Vector((to[0] - at[0], -(to[2] - at[2]), to[1] - at[1])).to_track_quat('-Z', 'Y').to_euler()
     light('SPOT', (0, 2.07, 0), 135, 'ffb878', .12, (0, 0, 0), 150); light('POINT', (0, 2.62, -.3), 7, 'ffa050', .2)
-    for x, z, d in L: light('POINT', (x + d[0] * .24, 1.93, z + d[2] * .24), 9, 'ff4a2c', .06)
+    for x, z, d in L: light('POINT', (x + d[0] * .24, 1.93, z + d[2] * .24), 6.5, 'ff6240', .06)
     light('AREA', (-3.05, 3.6, Z0 - 2.2), 130, '58d8cc', 1.1, (-3.0, .4, Z0 + .6)); light('SPOT', (-3.0, 2.7, Z0 - 1.2), 210, '5fd8cc', .3, (-1.4, 0, -1.2), 75)
-    light('POINT', (.1, 2.2, Z0 + .35), 9, 'ff7a40', .3); light('SPOT', (0, 2.72, -2.3), 120, 'ffb070', .25, (0, 1.0, Z0), 105); light('AREA', (3.2, 2.7, .5), 55, 'ffb068', .9, (3.8, 1.0, .5)); light('POINT', (.2, 2.45, 2.5), 34, 'ffa868', .4); light('POINT', (-2.3, 2.3, .3), 16, 'ffa070', .4); light('POINT', (2.3, 2.4, -1.5), 14, 'ff9a68', .4)
-    w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.05, .03, .035, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .35; s.cycles.max_bounces = 5; return o, M, light
+    light('POINT', (.1, 2.2, Z0 + .35), 9, 'ff7a40', .3); light('SPOT', (0, 2.72, -2.3), 200, 'ffb678', .25, (0, 1.0, Z0), 105); light('AREA', (3.2, 2.7, .5), 55, 'ffb068', .9, (3.8, 1.0, .5)); light('POINT', (.2, 2.45, 2.5), 46, 'ffb074', .4); light('POINT', (-2.3, 2.3, .3), 24, 'ffb07c', .4); light('POINT', (2.3, 2.4, -1.5), 22, 'ffaa74', .4)
+    w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.07, .05, .045, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .8; s.cycles.max_bounces = 5; return o, M, light
 def blocker(M):  # stands in for the table so its shadow lands on the floor
     T = Set(); T.lathe((0, .74, 0), [(0, 0), (1.0, 0), (1.0, .06), (0, .06)], 'a8482c', 'paint', 40); T.lathe((0, 0, 0), [(.35, 0), (.12, .1), (.12, .74)], '7e2f20', 'paint', 20); return T.obj('table', M)
 def look(out, cam):
