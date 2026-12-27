@@ -97,7 +97,7 @@ for x in (-2.23, -1.21): box((x, 1.08, Z1 - .04), (.08, 2.2, .1), DK)
 box((-1.72, 2.2, Z1 - .04), (1.1, .1, .1), DK)
 # pendant over the table
 rod((0, 2.33, 0), (0, H - .18, 0), .008, col='1a1512', n=5); lathe((0, 2.05, 0), [(.30, 0), (.27, .07), (.12, .19), (.05, .24), (.05, .30), (0, .30)], '3f5a4c', n=22); lathe((0, 2.05, 0), [(.29, .005), (.26, .07), (.11, .18)], 'e8c89a', n=22); lathe((0, 2.08, 0), [(0, -.02), (.05, .02), (.04, .08)], 'ffc070', 'glow', n=12)
-def scene():
+def scene(key=True):
     M = dict(brick=material('brick', 'brick.webp'), plank=material('plank', 'plank.webp'), wood=material('wood', 'plank.webp'), plaster=material('plaster', 'plaster.webp'), paint=material('paint', 'paint.webp'), poster=material('poster', 'posters.webp'), glow=material('glow', emit=4)); o = G.obj('room', M)
     def light(t, at, e, c, size=.1, to=None, spot=None, soft=None):
         d = bpy.data.lights.new('l', t); d.energy = e; d.color = hx(c); q = bpy.data.objects.new('l', d); s.collection.objects.link(q); q.location = (at[0], -at[2], at[1])
@@ -105,22 +105,23 @@ def scene():
         else: d.shadow_soft_size = size
         if spot: d.spot_size = np.radians(spot); d.spot_blend = .7
         if to is not None: import mathutils; q.rotation_euler = mathutils.Vector((to[0] - at[0], -(to[2] - at[2]), to[1] - at[1])).to_track_quat('-Z', 'Y').to_euler()
-    light('SPOT', (0, 2.07, 0), 135, 'ffb878', .12, (0, 0, 0), 150); light('POINT', (0, 2.62, -.3), 7, 'ffa050', .2)
-    for x, z, d in L: light('POINT', (x + d[0] * .24, 1.93, z + d[2] * .24), 6.5, 'ff6240', .06)
-    light('AREA', (-3.05, 3.6, Z0 - 2.2), 130, '58d8cc', 1.1, (-3.0, .4, Z0 + .6)); light('SPOT', (-3.0, 2.7, Z0 - 1.2), 210, '5fd8cc', .3, (-1.4, 0, -1.2), 75)
-    light('POINT', (.1, 2.2, Z0 + .35), 9, 'ff7a40', .3); light('SPOT', (0, 2.72, -2.3), 200, 'ffb678', .25, (0, 1.0, Z0), 105); light('AREA', (3.2, 2.7, .5), 55, 'ffb068', .9, (3.8, 1.0, .5)); light('POINT', (.2, 2.45, 2.5), 46, 'ffb074', .4); light('POINT', (-2.3, 2.3, .3), 24, 'ffb07c', .4); light('POINT', (2.3, 2.4, -1.5), 22, 'ffaa74', .4)
-    w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.07, .05, .045, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .8; s.cycles.max_bounces = 5; return o, M, light
+    # one strong lamp over the table, small pools at the wall lamps and over the piano, cold light down the stairs. The rest stays dark
+    if key: light('SPOT', (0, 2.07, 0), 150, 'ffb46a', .14, (0, 0, 0), 128); light('POINT', (0, 2.62, -.3), 5, 'ffa050', .2)
+    for x, z, d in L: light('POINT', (x + d[0] * .24, 1.93, z + d[2] * .24), 5, 'ff5a34', .06)
+    light('AREA', (-3.05, 3.6, Z0 - 2.2), 120, '86d2b8', 1.1, (-3.0, .4, Z0 + .6)); light('SPOT', (-3.0, 2.7, Z0 - 1.2), 330, '8ad6bc', .3, (-1.4, 0, -1.2), 75)
+    light('POINT', (.1, 2.2, Z0 + .35), 7, 'ff7a40', .3); light('SPOT', (0, 2.72, -2.3), 420, 'ffbe74', .22, (0, 1.05, Z0), 88); light('AREA', (3.2, 2.7, .5), 34, 'ffa858', .7, (3.8, 1.0, .5)); light('POINT', (.2, 2.45, 2.5), 18, 'ffb074', .4); light('POINT', (-2.3, 2.3, .3), 4, 'ffa066', .4); light('POINT', (2.3, 2.4, -1.5), 4, 'ff9a60', .4)
+    w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.030, .030, .034, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .7; s.cycles.max_bounces = 5; return o, M, light
 def blocker(M):  # stands in for the table so its shadow lands on the floor
-    T = Set(); T.lathe((0, .74, 0), [(0, 0), (1.0, 0), (1.0, .06), (0, .06)], 'a8482c', 'paint', 40); T.lathe((0, 0, 0), [(.35, 0), (.12, .1), (.12, .74)], '7e2f20', 'paint', 20); return T.obj('table', M)
+    T = Set(); T.lathe((0, .74, 0), [(0, 0), (1.2, 0), (1.2, .06), (0, .06)], 'a8482c', 'paint', 40); T.lathe((0, 0, 0), [(.35, 0), (.12, .1), (.12, .74)], '7e2f20', 'paint', 20); return T.obj('table', M)
 def look(out, cam):
     import mathutils; o, M, _ = scene(); blocker(M); C = dict(play=((0, 1.47, 1.42), (0, .93, -1.2), 58), win=((0, 1.35, -.9), (.25, 1.25, 3), 55), left=((1.2, 1.5, 1.2), (-3, 1.2, -3), 65), right=((-1.5, 1.6, 1.5), (3, 1.2, -1), 70), menu=((1.7, 2.1, 2.3), (-.2, .7, -.4), 52))[cam]
-    c = bpy.data.cameras.new('c'); q = bpy.data.objects.new('c', c); s.collection.objects.link(q); s.camera = q; f = lambda p: mathutils.Vector((p[0], -p[2], p[1])); q.location = f(C[0]); q.rotation_euler = (f(C[1]) - f(C[0])).to_track_quat('-Z', 'Y').to_euler(); c.angle = np.radians(C[2] * 1.5); s.render.resolution_x, s.render.resolution_y = 800, 450; s.cycles.samples = 24; s.cycles.use_denoising = True; s.view_settings.view_transform = 'Filmic'; s.render.threads_mode = 'FIXED'; s.render.threads = 2; s.render.filepath = out; bpy.ops.render.render(write_still=True)
-def bake(n, N=1024):
+    c = bpy.data.cameras.new('c'); q = bpy.data.objects.new('c', c); s.collection.objects.link(q); s.camera = q; f = lambda p: mathutils.Vector((p[0], -p[2], p[1])); q.location = f(C[0]); q.rotation_euler = (f(C[1]) - f(C[0])).to_track_quat('-Z', 'Y').to_euler(); c.angle = np.radians(C[2] * 1.5); s.render.resolution_x, s.render.resolution_y = 800, 450; s.cycles.samples = 24; s.cycles.use_denoising = True; s.view_settings.view_transform = 'Filmic'; s.render.filepath = out; bpy.ops.render.render(write_still=True)
+def bake(n, N=2048):
     from scipy.ndimage import distance_transform_edt, gaussian_filter; from PIL import Image; o, M, _ = scene(); blocker(M); me = o.data; me.uv_layers.new(name='lm'); me.uv_layers.active = me.uv_layers['lm']; bpy.context.view_layer.objects.active = o; o.select_set(True)
-    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=np.radians(66), island_margin=.0022, area_weight=.3); bpy.ops.object.mode_set(mode='OBJECT')
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=np.radians(66), island_margin=.0014, area_weight=.3); bpy.ops.object.mode_set(mode='OBJECT')
     im = bpy.data.images.new('lm', N, N, float_buffer=True, alpha=True); im.generated_color = (0, 0, 0, 0)
     for m in M.values(): t = m.node_tree; i = t.nodes.new('ShaderNodeTexImage'); i.image = im; t.nodes.active = i; u = t.nodes.new('ShaderNodeUVMap'); u.uv_map = 'lm'; t.links.new(u.outputs[0], i.inputs[0])
-    s.cycles.samples = n; s.render.bake.use_pass_color = False; s.render.bake.margin = 0; bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=0, use_clear=True)
+    s.cycles.samples = n; s.cycles.use_denoising = True; s.render.bake.use_pass_color = False; s.render.bake.margin = 0; bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=0, use_clear=True)
     a = np.array(im.pixels[:], np.float32).reshape(N, N, 4)[::-1]; np.save('/tmp/lm.npy', a); finish(a); write('room.bin', dump(o))
 def finish(a):
     from scipy.ndimage import distance_transform_edt, gaussian_filter, median_filter; from PIL import Image; k = a[..., 3] > .5; c = a[..., :3]; ix = distance_transform_edt(~k, return_distances=False, return_indices=True); c = c[ix[0], ix[1]]; c = np.stack([median_filter(c[..., i], 3) for i in range(3)], -1); w = gaussian_filter(k.astype(float), .8) + 1e-4; c = np.stack([gaussian_filter(c[..., i] * k, .8) / w for i in range(3)], -1) * (w > .02)[..., None] + c * (w <= .02)[..., None]; c = c[ix[0], ix[1]]

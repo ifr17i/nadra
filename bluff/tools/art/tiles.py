@@ -52,10 +52,15 @@ def posters():  # 4x2 sheet of our own prints
     a = np.asarray(im).astype(float) / 255; n = np.array(Image.fromarray((tn(1024, 5, 7) * 255).astype(np.uint8)))[:H] / 255; a = a * (.6 + .5 * n)[..., None]; save(a, 'posters.webp', 74)
 def table(N=2048):  # round reddish wooden top: boards, a raised rim, rings from glasses, an old wine stain
     y, x = (np.mgrid[0:N, 0:N] + .5) / N * 2 - 1; r = np.hypot(x, y); k = 4.5; w = tn(N, 5, 5) - .5; bx = x * k + w * .03; i = np.floor(bx).astype(int) + 9; f = bx - np.floor(bx); g = tn(N, 4, 6, 1); lg = map_coordinates(tn(512, 5, 6, 14.), [(y * .5 + .5) * 511, (x * .5 + .5) * 511], order=1); T = R.random(24)[i]; c = hx('a85638') * (.80 + .28 * T)[..., None] * (.62 + .42 * lg + .2 * g)[..., None]; gap = np.clip(np.minimum(f, 1 - f) / .012, 0, 1); inn = r < .845
-    c = np.where(inn[..., None], c * (.3 + .7 * gap)[..., None], c); a = np.arctan2(y, x); seg = (a / (np.pi / 4)); fs = np.abs(seg - np.round(seg)) * r; rim = hx('8e4028') * (.6 + .45 * map_coordinates(tn(512, 6, 6, 1), [(r * 3 % 1) * 511, (a / np.pi * .5 + .5) * 511], order=1, mode='wrap') + .15 * g)[..., None]; rim *= (.35 + .65 * np.clip(fs / .012, 0, 1))[..., None]; c = np.where(inn[..., None], c, rim); ed = np.clip(np.abs(r - .845) / .014, 0, 1); c *= (.35 + .65 * ed)[..., None]; hl = np.exp(-((r - .868) / .008) ** 2) * .5; c += hl[..., None] * hx('e07040')
+    c = np.where(inn[..., None], c * (.3 + .7 * gap)[..., None], c); a = np.arctan2(y, x); seg = (a / (np.pi / 4)); fs = np.abs(seg - np.round(seg)) * r; rim = hx('6c4530') * (.6 + .45 * map_coordinates(tn(512, 6, 6, 1), [(r * 3 % 1) * 511, (a / np.pi * .5 + .5) * 511], order=1, mode='wrap') + .15 * g)[..., None]; rim *= (.35 + .65 * np.clip(fs / .012, 0, 1))[..., None]; c = np.where(inn[..., None], c, rim); ed = np.clip(np.abs(r - .845) / .014, 0, 1); c *= (.35 + .65 * ed)[..., None]; hl = np.exp(-((r - .868) / .008) ** 2) * .10; c += hl[..., None] * hx('e07040')
     wear = np.clip((tn(N, 6, 6) - .62) * 4, 0, 1) * inn; c = c * (1 - .28 * wear[..., None]) + hx('d08a58') * .28 * wear[..., None]
     for (px, py, q) in ((-.42, .3, .06), (.2, -.5, .055), (.5, -.22, .06), (-.3, -.42, .05), (-.36, .36, .058)): d = np.abs(np.hypot(x - px, y - py) - q); c *= (1 - .35 * np.exp(-(d / .006) ** 2) * (tn(N, 8, 3) > .35))[..., None]
-    sp = np.clip((.17 - np.hypot((x - .62) * .8, (y - .02) * 1.1) + (tn(N, 9, 5) - .5) * .22) / .07, 0, 1); c = c * (1 - .7 * sp[..., None]) + hx('7c1510') * .7 * sp[..., None]; save(np.clip(c, 0, 1), 'table.webp', 80)
+    sp = np.clip((.17 - np.hypot((x - .62) * .8, (y - .02) * 1.1) + (tn(N, 9, 5) - .5) * .22) / .07, 0, 1); c = c * (1 - .42 * sp[..., None]) + hx('5a2016') * .3 * sp[..., None]; 
+    sc = np.zeros((N, N))  # knife marks and scratches, then deeper grain: a flat tone looks like plastic under one strong lamp
+    im = Image.new('L', (N, N)); d = ImageDraw.Draw(im)
+    for _ in range(170): px, py = R.random(2) * N; a, l = R.random() * 6.28, 20 + R.random() ** 3 * 420; d.line([px, py, px + np.cos(a) * l, py + np.sin(a) * l], fill=int(70 + R.random() * 150), width=1 + int(R.random() < .25))
+    sc = gaussian_filter(np.asarray(im) / 255., .8); c = c * (1 - .55 * sc[..., None]); dirt = np.clip((tn(N, 5, 7) - .38) * 1.7, 0, 1); c = c * (.52 + .55 * dirt)[..., None]; c = np.clip(c, 0, 1) ** 1.18 * 1.22
+    save(np.clip(c, 0, 1), 'table.webp', 80)
 if __name__ == '__main__':
     import subprocess, os
     brick(); plank(); plaster(); grunge(); posters(); table()
