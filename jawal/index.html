@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#2b1925">
 <link rel="manifest" href="../icons/jawal.json?v=2"><link rel="apple-touch-icon" href="../icons/laffa-180.png"><link rel="icon" href="../icons/laffa-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="لفّة"><meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="description" content="15 لعبة للاستراحة والطلعات."><meta property="og:type" content="website"><meta property="og:title" content="لفّة"><meta property="og:description" content="15 لعبة للاستراحة والطلعات."><meta property="og:image" content="https://ifr17i.github.io/nadra/icons/laffa-og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="16 لعبة للاستراحة والطلعات."><meta property="og:type" content="website"><meta property="og:title" content="لفّة"><meta property="og:description" content="16 لعبة للاستراحة والطلعات."><meta property="og:image" content="https://ifr17i.github.io/nadra/icons/laffa-og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <title>لفّة</title>
 <link rel="preload" href="../ui/f/ruqaa-700-arabic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../ui/ui.css?v=5">
@@ -19,6 +19,9 @@
 </main>
 <script src="../ui/art.js?v=6"></script>
 <script>
+// هذي اللعبة لحالها بمجلد bluff، ورسمتها هنا لأن باقي الألعاب ما تحتاجها
+{const cd=(x,r,t,c)=>`<g transform="translate(${x} 92) rotate(${r})"><rect x="-27" y="-36" width="54" height="78" rx="7" fill="#000" opacity=".2"/><rect x="-27" y="-40" width="54" height="78" rx="7" fill="#efe8dc"/><text x="-21" y="-19" direction="ltr" font-family="Georgia,serif" font-weight="700" font-size="20" fill="${c}">${t}</text>${t==='A'?'<path d="M0-14Q4-4 13 3 19 13 10 16 4 17 2 12L6 24H-6L-2 12Q-4 17-10 16-19 13-13 3-4-4 0-14z" fill="#33302c"/>':`<path d="M0 22Q-19 6-14-3-8-11 0-2 8-11 14-3 19 6 0 22z" fill="${c}"/>`}</g>`;
+ART.bluff=['#8a4b2a',`<svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#8a4b2a"/><path d="M0 146q80-18 160-6t160-8v48H0z" fill="#000" opacity=".1"/><ellipse cx="160" cy="160" rx="108" ry="7" fill="#000" opacity=".15"/>${cd(82,-14,'K','#a8574c')}${cd(130,0,'Q','#a8574c')}${cd(178,14,'A','#33302c')}<rect x="214" y="102" width="52" height="54" rx="12" fill="#000" opacity=".2"/><rect x="214" y="98" width="52" height="54" rx="12" fill="#e6b84f"/>${[[227,111],[253,111],[240,125],[227,139],[253,139]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5" fill="#1a1816"/>`).join('')}</svg>`]}
 // [المجلد، الاسم، سطر قصير، العدد، القسم]
 const G=[
  ['top10','توب 10','خمّنوا القائمة من 1 لين 10','2 إلى 4 فرق','t'],
@@ -35,11 +38,12 @@ const G=[
  ['squares','المربعات','وصّل النقاط واقفل أكثر مربعات','2 إلى 4','b'],
 ['line4','أربعة على خط','صف أربع قطع قبلهم','2 إلى 4','b'],
 ['pairs','الأزواج','تذكّر وين كل بطاقة','2 إلى 4','b'],
-['salfa','وش السالفة؟','سالفة غريبة، اكشفوا وش صار','3 إلى 13','p']
+['salfa','وش السالفة؟','سالفة غريبة، اكشفوا وش صار','3 إلى 13','p'],
+['bluff','Bluff Room','اكذب، واللي ينكشف يدفع الثمن','2 إلى 4، وتحتاج نت','n']
 ];
-const $=i=>document.getElementById(i),SEC=[['t','فرق'],['p','كل واحد لحاله'],['b','ألعاب طاولة']];let f='',hit='';
+const $=i=>document.getElementById(i),SEC=[['t','فرق'],['p','كل واحد لحاله'],['b','ألعاب طاولة'],['n','كل واحد من جواله']];let f='',hit='';
 // لون لكل قسم
-const TONE={t:'#a83e46',p:'#5f6fa3',b:'#55805f'};G.forEach(g=>{const a=ART[g[0]],c=TONE[g[4]];a[1]=a[1].replaceAll(a[0],c);a[0]=c});
+const TONE={t:'#a83e46',p:'#5f6fa3',b:'#55805f',n:'#8a4b2a'};G.forEach(g=>{const a=ART[g[0]],c=TONE[g[4]];a[1]=a[1].replaceAll(a[0],c);a[0]=c});
 const list=()=>G.filter(g=>!f||g[4]===f);
 const tile=([k,n,d,c])=>`<a class="gt" href="../${k}/">${ART[k][1]}<b>${n}</b><span>${d}</span><em>${c}</em></a>`;
 // فيه لعبة ما خلصت؟ تطلع فوق. وإلا تطلع لعبة اليوم
