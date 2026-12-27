@@ -1,0 +1,40 @@
+// هيكل اللاعب: يحمّل الجسم واللبس على هيكل واحد، وفيه حسابات العظام (الدوران، والوصول بعظمتين، والقماش)
+import * as T from 'three';
+export const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = () => new T.Quaternion(), Y1 = V(0, 1, 0);
+const VER = 2, files = new Map(), once = (k, f) => { let p = files.get(k); if (!p) { p = f(); files.set(k, p); p.catch(() => files.delete(k)); } return p; };
+export const BN = ['hips', 'sp1', 'sp2', 'chest', 'neck', 'head', 'clL', 'uaL', 'faL', 'twL', 'haL', 'i1', 'i2', 'm1', 'm2', 'r1', 'r2', 'p1', 'p2', 't1', 't2', 'clR', 'uaR', 'faR', 'twR', 'haR', 'thL', 'shL', 'ftL', 'toL', 'thR', 'shR', 'ftR', 'toR'], B = Object.fromEntries(BN.map((b, i) => [b, i])), NB = BN.length;
+const PA = BN.map(b => { const s = b.slice(-1), k = b.slice(0, 2); return b === 'hips' ? -1 : B[{ sp1: 'hips', sp2: 'sp1', chest: 'sp2', neck: 'chest', head: 'neck' }[b] || { cl: 'chest', ua: 'cl' + s, fa: 'ua' + s, tw: 'fa' + s, ha: 'tw' + s, th: 'hips', sh: 'th' + s, ft: 'sh' + s, to: 'ft' + s }[k] || (s === '2' ? b[0] + '1' : 'haL')]; });
+
+export const bin = n => once('b' + n, async () => { const z = 'DecompressionStream' in window, u = `img/man-${n}.bin${z ? '.gz' : ''}?v=${VER}`, q = await fetch(u); if (!q.ok) throw 0; const b = await (z ? new Response(q.body.pipeThrough(new DecompressionStream('gzip'))) : q).arrayBuffer(), hl = new Uint32Array(b, 0, 1)[0], hd = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, hl))), geo = {}; let o = 4 + hl; const al = () => o += -o & 3;
+  for (const [name, nv, ni] of hd.parts) { const g = new T.BufferGeometry(), at = (k, A, s, nz = true) => { g.setAttribute(k, new T.BufferAttribute(new A(b, o, nv * s), s, nz)); o += nv * s * A.BYTES_PER_ELEMENT; }; at('position', Int16Array, 3); al(); at('normal', Int8Array, 3); al(); at('uv', Uint16Array, 2); at('skinIndex', Uint8Array, 4, false); at('skinWeight', Uint8Array, 4); at('ex', Uint8Array, 4); al(); g.setIndex(new T.BufferAttribute(new Uint16Array(b, o, ni), 1)); o += ni * 2; al(); geo[name] = g; }
+  return { ...hd, geo }; });
+export const tex = (n, srgb = true) => once('t' + n, () => new Promise((ok, no) => { const i = new Image(); i.onload = () => { const t = new T.Texture(i); if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; ok(t); }; i.onerror = no; i.src = `img/man-${n}.webp?v=${VER}`; }));
+// نسيج البدلة: خطوط مايلة تتعاكس (هيرنقبون). r اللون، وg وb الميل
+let wv = null; const weave = () => { if (wv) return wv; const n = 128, d = new Uint8Array(n * n * 4), h = (x, y) => { x = (x + n) % n; y = (y + n) % n; const c = Math.floor(x / 32), k = c % 2 ? x % 32 : 31 - x % 32; return 0.5 + 0.5 * Math.sin((y + k) / 8 * Math.PI * 2) - (x % 32 < 1 ? 0.5 : 0) + 0.25 * Math.sin(x * 2.4) * Math.sin(y * 2.2); }; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) d.set([h(x, y) * 200 + 27, 128 + (h(x - 1, y) - h(x + 1, y)) * 60, 128 + (h(x, y - 1) - h(x, y + 1)) * 60, 255], (y * n + x) * 4); wv = new T.DataTexture(d, n, n); wv.wrapS = wv.wrapT = T.RepeatWrapping; wv.magFilter = T.LinearFilter; wv.minFilter = T.LinearMipmapLinearFilter; wv.generateMipmaps = true; wv.anisotropy = 8; wv.needsUpdate = true; return wv; };
+// خامة اللاعب: ex فيها التظليم، ومكان اللون، واللمعة، والنسيج
+export const mat = (o, { tint = 0xffffff, ws = 26, sheen = 0 } = {}) => { const m = new T.MeshStandardMaterial({ roughness: 0.9, envMapIntensity: 1.25, ...o }), u = { uTint: { value: new T.Color(tint) }, uWv: { value: weave() }, uWs: { value: ws }, uSh: { value: sheen } }; m.userData.u = u;
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 ex;varying vec4 vEx;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvEx=ex;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vEx;uniform vec3 uTint;uniform sampler2D uWv;uniform float uWs,uSh;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\nvec3 wv_=texture2D(uWv,vMapUv*uWs).rgb;diffuseColor.rgb*=mix(vec3(1.),uTint,vEx.y)*(1.+(wv_.r-.5)*.62*vEx.w);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.2,vEx.z);')
+      .replace('#include <normal_fragment_maps>', T.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy=mapN.xy*normalScale+(wv_.gb-.502)*.5*vEx.w;'))
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n{float ao_=vEx.x;reflectedLight.indirectDiffuse*=ao_;reflectedLight.indirectSpecular*=ao_;reflectedLight.directDiffuse*=mix(.45,1.,ao_);reflectedLight.directSpecular*=ao_;float f_=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);reflectedLight.indirectDiffuse+=(reflectedLight.indirectDiffuse*2.+vec3(.004))*f_*uSh;}'); };
+  m.customProgramCacheKey = () => 'man'; return m; };
+
+// حسابات بدون حجز ذاكرة بكل فريم
+const m4 = new T.Matrix4(), q1 = Q(), q2 = Q(), a1 = V(), a2 = V(), a3 = V(), a4 = V(), a5 = V(), a6 = V();
+// دوران يحط المحاور: x على a، وz أقرب شي لـ b
+export const frame = (out, a, b) => { a4.copy(a).normalize(); a5.copy(b).addScaledVector(a4, -b.dot(a4)).normalize(); a6.crossVectors(a5, a4); return out.setFromRotationMatrix(m4.makeBasis(a4, a6, a5)); };
+export class Rig {
+  constructor(J, extra = []) { this.J = [...J, ...extra.map(e => e.j)].map(v => V(...v)); this.pa = [...PA, ...extra.map(e => e.p)]; const n = this.J.length; this.off = this.J.map((j, i) => this.pa[i] < 0 ? V() : j.clone().sub(this.J[this.pa[i]])); this.P = this.J.map(() => V()); this.R = this.J.map(() => Q()); this.bones = this.J.map(() => { const b = new T.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; return b; }); this.sk = new T.Skeleton(this.bones, this.J.map(j => new T.Matrix4().makeTranslation(-j.x, -j.y, -j.z))); this.n = n;
+    this.len = (a, b) => this.J[B[a]].distanceTo(this.J[B[b]]); this.rest = {}; // محاور الراحة لكل طرف: اتجاه العظمة ومحور المفصل
+    for (const s of 'LR') { const u = this.off[B['fa' + s]].clone(), l = this.J[B['ha' + s]].clone().sub(this.J[B['fa' + s]]), h = u.clone().cross(l).normalize(); this.rest['a' + s] = [frame(Q(), u, h).invert(), frame(Q(), l, h).invert(), u.length(), l.length(), l.clone().normalize()]; const t = this.off[B['sh' + s]].clone(), k = this.off[B['ft' + s]].clone(), x = V(1, 0, 0); this.rest['l' + s] = [frame(Q(), t, x).invert(), frame(Q(), k, x).invert(), t.length(), k.length()]; } }
+  at(i) { const p = this.pa[i]; return this.P[i].copy(this.off[i]).applyQuaternion(this.R[p]).add(this.P[p]); }
+  // عظمتين توصل للهدف، والكوع أو الركبة ناحية pole. يرجع كم بقى ما وصل
+  reach(kind, s, to, pole) { const arm = kind === 'a', i = B[(arm ? 'ua' : 'th') + s], j = B[(arm ? 'fa' : 'sh') + s], [ra, rb, l1, l2] = this.rest[kind + s], A = this.at(i), d = a1.subVectors(to, A), n = d.length(), m = Math.min(n, (l1 + l2) * 0.9985); d.divideScalar(n || 1); const x = (l1 * l1 - l2 * l2 + m * m) / (2 * m), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)), q = a2.copy(pole).addScaledVector(d, -pole.dot(d)).normalize(), hg = a3.crossVectors(q, d).normalize();
+    const e = this.P[j].copy(A).addScaledVector(d, x).addScaledVector(q, h); a1.multiplyScalar(m).add(A); a2.subVectors(e, A); a1.sub(e); this.R[i].copy(frame(q1, a2, hg)).multiply(ra); this.R[j].copy(frame(q1, a1, hg)).multiply(rb); return n - m; }
+  // نص لفة اليد يروح للساعد
+  twist(s) { const f = this.R[B['fa' + s]], w = B['tw' + s], ax = this.rest['a' + s][4]; q1.copy(f).invert().multiply(this.R[B['ha' + s]]); const k = q1.x * ax.x + q1.y * ax.y + q1.z * ax.z; q2.set(ax.x * k, ax.y * k, ax.z * k, q1.w); const l = q2.length(); if (l < 1e-4) q2.identity(); else { q2.normalize(); if (q2.w < 0) q2.set(-q2.x, -q2.y, -q2.z, -q2.w); } this.R[w].copy(f).multiply(q1.identity().slerp(q2, 0.6)); this.at(w); this.at(B['ha' + s]); }
+  flush() { for (let i = 0; i < this.n; i++) this.bones[i].matrixWorld.compose(this.P[i], this.R[i], ONE); }
+}
+const ONE = V(1, 1, 1);
