@@ -231,3 +231,4 @@ figcaption b{display:block;color:var(--bone);font-size:18px;line-height:1.25}
 }
 @media (max-aspect-ratio:95/100) and (max-height:700px){#qr{width:112px;height:112px}.panel{gap:8px;padding:10px}#cast img{width:52px;height:52px}#menu .logo{width:190px}}
 @media (prefers-reduced-motion:reduce){#menu .logo .b,.btn{animation:none;transition:none}}
+#win svg{overflow:visible}
