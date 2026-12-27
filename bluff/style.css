@@ -236,7 +236,7 @@ figcaption b{display:block;color:var(--bone);font-size:18px;line-height:1.25}
 /* nothing sits on a face, a hand or the cards: buttons in the corners, words on the empty wall */
 #act .btn{min-height:54px;font-size:21px;padding:6px 10px}#act .liarB{width:112px}#act .hot{width:148px}#act .hot:disabled{font-size:18px}
 #look,.my.dice #look{left:auto;right:calc(14px + var(--sr));transform:none;min-width:0}#look:active{transform:translateY(3px)!important}
-#skip{right:auto;left:calc(14px + var(--sl))}
+#skip{right:auto;left:calc(14px + var(--sl))}#watch{bottom:calc(72px + var(--sb))}
 #look,#skip{min-height:44px;font-size:16px;padding:6px 14px}
 #say,#say.low{top:calc(95px + var(--st));left:57%;font-size:15px}#say b{font-size:17px}#say strong{font-size:25px}
 #say.slam{top:calc(122px + var(--st));left:50%}#say .liar{font-size:min(96px,23vw)}

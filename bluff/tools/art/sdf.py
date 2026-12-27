@@ -106,19 +106,22 @@ def paint(layers, x, s=.004):
     return c, which
 
 @njit(parallel=True, fastmath=True, cache=True)
-def noise(p, f):
+def noise(p, f):  # smooth gradient noise around .5; blending plain random values leaves a grid of cubes on the skin
     o = np.zeros(len(p), np.float32)
     def h(x, y, z):
-        n = (x * 374761393 + y * 668265263 + z * 2147483647) & 0xffffffff; n = ((n ^ (n >> 13)) * 1274126177) & 0xffffffff; return ((n ^ (n >> 16)) & 0xffff) / 65535.
+        n = (x * 374761393 + y * 668265263 + z * 2147483647) & 0xffffffff; n = ((n ^ (n >> 13)) * 1274126177) & 0xffffffff; return n ^ (n >> 16)
     for i in prange(len(p)):
         x, y, z = p[i, 0] * f + 100, p[i, 1] * f + 100, p[i, 2] * f + 100; a, b, c = int(np.floor(x)), int(np.floor(y)), int(np.floor(z)); u, v, w = x - a, y - b, z - c
-        u, v, w = u * u * (3 - 2 * u), v * v * (3 - 2 * v), w * w * (3 - 2 * w); s = 0.
+        U, V, W = u * u * u * (u * (u * 6 - 15) + 10), v * v * v * (v * (v * 6 - 15) + 10), w * w * w * (w * (w * 6 - 15) + 10); s = 0.
         for dx in (0, 1):
             for dy in (0, 1):
-                for dz in (0, 1): s += h(a + dx, b + dy, c + dz) * (u if dx else 1 - u) * (v if dy else 1 - v) * (w if dz else 1 - w)
-        o[i] = s
+                for dz in (0, 1):
+                    n = h(a + dx, b + dy, c + dz); gz = ((n & 0x3ff) / 511.5) - 1; t = ((n >> 10) & 0x3ff) / 1023. * 6.2832; q = np.sqrt(max(0., 1 - gz * gz))
+                    s += (np.cos(t) * q * (u - dx) + np.sin(t) * q * (v - dy) + gz * (w - dz)) * (U if dx else 1 - U) * (V if dy else 1 - V) * (W if dz else 1 - W)
+        o[i] = min(1., max(0., .5 + s * .95))
     return o
-def fbm(p, f, o=3): return sum(noise(p.astype(F), F(f * 2 ** i)) * .5 ** i for i in range(o)) / sum(.5 ** i for i in range(o))
+TURN = [np.linalg.qr(np.random.default_rng(i).normal(size=(3, 3)))[0].astype(F) for i in range(6)]  # every octave lies at its own angle
+def fbm(p, f, o=3): return sum(noise((p @ TURN[i]).astype(F), F(f * 2 ** i)) * .5 ** i for i in range(o)) / sum(.5 ** i for i in range(o))
 
 @njit(cache=True)
 def raster(uv, f, N):
@@ -162,7 +165,9 @@ def build(name, regions, bones, N, detail, tint, out):
     C = np.zeros((N, N, 3), F); C[mask] = col; Nm = np.zeros((N, N, 3), F); Nm[mask] = nrm * .5 + .5; Nm[~mask] = (.5, .5, 1)
     C = pad(C, mask); Nm = pad(Nm, mask)
     im = lambda a, q, n: (lambda b: (Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).resize((n, n), Image.LANCZOS).save(b, 'WEBP', quality=q, method=6), b.getvalue())[1])(io.BytesIO())
-    write(out, v, n, uv, j, w, f, bones, im(C, 82, N * 3 // 4), im(Nm, 78, N // 2)); return v, f
+    # normals: x above, y below, both grey. WebP keeps colour at half size, and that showed as little squares on the skin
+    def two(a, q, n): h = [np.asarray(Image.fromarray((np.clip(a[..., k], 0, 1) * 255 + .5).astype(np.uint8)).resize((n, n), Image.LANCZOS)) for k in (0, 1)]; b = io.BytesIO(); Image.fromarray(np.concatenate(h)).convert('RGB').save(b, 'WEBP', quality=q, method=6); return b.getvalue()
+    write(out, v, n, uv, j, w, f, bones, im(C, 86, N * 3 // 4), two(Nm, 82, N // 2)); return v, f
 
 def write(out, v, n, uv, j, w, f, bones, col, nrm):
     # compact: int16 positions, int8 normals, uint16 uvs, uint8 joints and weights
