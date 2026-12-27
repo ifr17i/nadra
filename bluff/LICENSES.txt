@@ -6,6 +6,15 @@ Voices saying "liar" are people reading for LibriVox (public domain), one word c
   camel - John Greenman, The Adventures of Tom Sawyer, chapter 1 - https://archive.org/details/tom_sawyer_librivox
   hyena - Mark F. Smith, The Tragedy of Macbeth, act 5 - https://librivox.org/the-tragedy-of-macbeth-by-william-shakespeare/
   fennec - Phill Benson as Macbeth, The Tragedy of Macbeth (version 2), act 5 - https://archive.org/details/tragedy_macbeth_1305_librivox
+Voices calling a play ("two aces") are the same four readers for LibriVox (public domain). Each number and each card name was cut from their recordings and joined:
+  falcon - Bruce Pirie, Curiosities of Literature vol. 3 - https://archive.org/details/curiosities_of_literature_3_1801_librivox
+           and The Man from Glengarry - https://archive.org/details/man_from_glengarry_bp_librivox
+  camel - John Greenman, Life on the Mississippi, chapter 36 - https://archive.org/details/life_mississippi_jg_librivox
+          and Roughing It - https://archive.org/details/roughing_it_jg
+  hyena - Mark F. Smith, Adventures of Huckleberry Finn - https://archive.org/details/huckleberry_mfs_librivox
+          and The Royal Book of Oz - https://archive.org/details/royal_book_of_oz_1004_librivox
+  fennec - Phill Benson, Child Christopher and Goldilind the Fair - https://archive.org/details/child_christopher_1803_librivox
+           and as Macbeth, The Tragedy of Macbeth (version 2), act 3 - https://archive.org/details/tragedy_macbeth_1305_librivox
 
 three.js 0.170.0 - MIT - https://github.com/mrdoob/three.js
 fflate (bundled with three.js) - MIT - https://github.com/101arrowz/fflate

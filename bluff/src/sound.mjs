@@ -1,4 +1,4 @@
-// Bar sounds made in code, plus two kinds of recordings from assets/: the bar music (bar.mp3) and one voice per character saying LIAR.
+// Bar sounds made in code, plus two kinds of recordings from assets/: the bar music (bar.mp3) and one voice per character: saying LIAR (liar-*.mp3) and calling a play, TWO ACES (claim-*.mp3).
 // Who played and spoke, and under which licence: LICENSES.txt.
 // const S = makeSound(); S.wake() on every tap; S.play('slap'); S.music(true); S.mute(true)
 const V = {
@@ -60,7 +60,7 @@ export function makeSound({ dir = 'assets/', ver = '1', voices = [] } = {}) {
   return {
     wake, play(n, delay = 0) { if (ac?.state === 'running' && V[n]) V[n](kit(ac, sfx, ac.currentTime + delay)); },
     // a character's own recorded voice, from where that player sits (pan -1 left, 1 right)
-    async say(n, pan = 0, gain = 1) { if (ac?.state !== 'running') return; const b = await get(n, 44100); if (!b) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = gain; s.connect(g); if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p).connect(sfx); } else g.connect(sfx); if (src) { const m = mus.gain, t = ac.currentTime; m.setTargetAtTime(QUIET, t, .05); m.setTargetAtTime(low ? QUIET : LEVEL, t + b.duration, .4); } s.start(); return b.duration; },
+    async say(n, pan = 0, gain = 1, from = 0, len = 0) { if (ac?.state !== 'running') return; const b = await get(n, 44100); if (!b) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = gain; s.connect(g); if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p).connect(sfx); } else g.connect(sfx); if (src) { const m = mus.gain, t = ac.currentTime; m.setTargetAtTime(QUIET, t, .05); m.setTargetAtTime(low ? QUIET : LEVEL, t + (len || b.duration), .4); } len ? s.start(0, from, len) : s.start(); return len || b.duration; },
     music(on) { want = on; if (on) { if (ac) start(); } else if (src) { at = (ac.currentTime - from) % LOOP; src.stop(); src = null; } },
     duck(on) { low = on; if (ac && src) { mus.gain.cancelScheduledValues(ac.currentTime); mus.gain.setTargetAtTime(on ? QUIET : LEVEL, ac.currentTime, .25); } },
     mute(m) { muted = m; if (ac) main.gain.setTargetAtTime(m ? 0 : 1, ac.currentTime, .02); },

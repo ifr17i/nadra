@@ -10,7 +10,7 @@ const $ = s => document.querySelector(s), LOCAL = ['localhost', '127.0.0.1'].inc
 const LS = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('bluff-' + k)) ?? d; } catch { return d; } }, set: (k, v) => { try { v === null ? localStorage.removeItem('bluff-' + k) : localStorage.setItem('bluff-' + k, JSON.stringify(v)); } catch { } } };
 const rid = () => 'p-' + Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join('');
 let secret = LS.get('id'); if (!/^p-[a-z0-9]{10,24}$/.test(secret || '')) LS.set('id', secret = rid()); const me = net.pub(secret);
-const opt = { sound: true, music: true, buzz: true, ...LS.get('opt', {}) }, S = makeSound({ ver: VQ, voices: ['falcon', 'camel', 'hyena', 'fennec'].map(c => 'liar-' + c) }), buzz = p => { if (opt.buzz) try { navigator.vibrate?.(p); } catch { } };
+const opt = { sound: true, music: true, buzz: true, ...LS.get('opt', {}) }, S = makeSound({ ver: VQ, voices: ['falcon', 'camel', 'hyena', 'fennec'].flatMap(c => ['liar-' + c, 'claim-' + c]) }), buzz = p => { if (opt.buzz) try { navigator.vibrate?.(p); } catch { } };
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const G = { L: null, v: null, seq: -1, no: -1, clock: null, q: [], run: false, tableOf: null, ch: LS.get('ch', CAST[Math.floor(Math.random() * 4)]), bid: { n: 1, f: 2 }, hov: -1 };
 let H = null, N = null, stage = null, screen = 'load', lock = null;

@@ -1,7 +1,7 @@
 // Loads a sculpted character (.bin from tools/art) as one skinned mesh.
 import * as T from 'three';
 import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
-const tex = async (u8, srgb) => { const b = await createImageBitmap(new Blob([u8], { type: 'image/webp' }), { colorSpaceConversion: 'none' }), t = new T.Texture(b); t.flipY = false; t.anisotropy = 8; if (srgb) t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; return t; };
+const tex = async (u8, srgb) => { const b = await createImageBitmap(new Blob([u8], { type: 'image/webp' }), { colorSpaceConversion: 'none' }), t = new T.Texture(b); t.flipY = false; t.anisotropy = 8; if (srgb) t.colorSpace = T.SRGBColorSpace; else t.format = T.RedFormat; t.needsUpdate = true; return t; };
 // The normal map holds x in its upper half and y in its lower half, both grey (see tools/art/sdf.py). Tangents come with the
 // vertices: worked out per pixel they change in blocks of two by two and show as little squares.
 // Short coat seen from close by: a small tile of rough grain laid over the baked skin. Red and green tilt the surface, blue darkens
@@ -13,7 +13,7 @@ let coat; const grain = () => {
   coat = new T.DataTexture(d, n, n); coat.wrapS = coat.wrapT = T.RepeatWrapping; coat.magFilter = T.LinearFilter; coat.minFilter = T.LinearMipmapLinearFilter; coat.generateMipmaps = true; coat.anisotropy = 4; coat.needsUpdate = true; return coat;
 }, clip = v => Math.max(0, Math.min(255, v));
 export function skinMat(o) {
-  const m = new T.MeshStandardMaterial({ metalness: 0, ...o }); m.onBeforeCompile = q => { q.uniforms.coat = { value: grain() }; q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D coat;').replace('#include <map_fragment>', '#include <map_fragment>\nvec3 ct=texture2D(coat,vMapUv*22.).rgb-.5;diffuseColor.rgb*=1.+ct.b*.75;').replace('#include <normal_fragment_maps>', T.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'vec3 mapN;mapN.xy=vec2(texture2D(normalMap,vNormalMapUv*vec2(1.,.5)).g,texture2D(normalMap,vNormalMapUv*vec2(1.,.5)+vec2(0.,.5)).g)*2.-1.;mapN.xy+=ct.xy*.68;mapN.z=sqrt(max(0.,1.-dot(mapN.xy,mapN.xy)));')); }; return m;
+  const m = new T.MeshStandardMaterial({ metalness: 0, ...o }); m.onBeforeCompile = q => { q.uniforms.coat = { value: grain() }; q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D coat;').replace('#include <map_fragment>', '#include <map_fragment>\nvec3 ct=texture2D(coat,vMapUv*22.).rgb-.5;diffuseColor.rgb*=1.+ct.b*.75;').replace('#include <normal_fragment_maps>', T.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'vec3 mapN;mapN.xy=vec2(texture2D(normalMap,vNormalMapUv*vec2(1.,.5)).r,texture2D(normalMap,vNormalMapUv*vec2(1.,.5)+vec2(0.,.5)).r)*2.-1.;mapN.xy+=ct.xy*.68;mapN.z=sqrt(max(0.,1.-dot(mapN.xy,mapN.xy)));')); }; return m;
 }
 export async function readActor(buf) {
   const n = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), o = h.off, b0 = 4 + n, nv = h.nv;
@@ -30,8 +30,17 @@ function wrist(g, bones) {
   const at = n => bones.findIndex(b => b[0] === n), J = n => new T.Vector3(...bones[at(n)].slice(2)), P = g.attributes.position, S = g.attributes.skinIndex, W = g.attributes.skinWeight, v = new T.Vector3();
   for (const q of ['L', 'R']) { const o = J('hand' + q), x = o.clone().sub(J('fore' + q)).normalize(), kf = at('fore' + q), kh = at('hand' + q); for (let i = 0; i < P.count; i++) { let w = 0; for (let j = 0; j < 4; j++) if ([kf, kh].includes(S.getComponent(i, j))) w += W.getComponent(i, j); if (w < .95) continue; const d = v.fromBufferAttribute(P, i).sub(o).dot(x); if (d > .028) continue; const u = Math.max(0, (d + .05) / .078), h = u * u * (3 - 2 * u); S.setXYZW(i, kf, kh, 0, 0); W.setXYZW(i, 1 - h, h, 0, 0); } }
 }
+// The shadow is drawn from a far lighter copy of the same mesh: points close together on the same bone become one. The copy sits
+// behind the full list of triangles, and only the shadow pass reads it.
+export function lighten(g, names) {
+  if (g.userData.lite) return g; const P = g.attributes.position, S = g.attributes.skinIndex, W = g.attributes.skinWeight, ix = g.index.array, N = ix.length, cell = new Map(), rep = new Uint16Array(P.count), out = [], seen = new Set(), hd = names.map(b => /^(hand|f\d|t[abc])/.test(b[0]));
+  for (let i = 0; i < P.count; i++) { let b = 0; for (let j = 1; j < 4; j++) if (W.getComponent(i, j) > W.getComponent(i, b)) b = j; const x = P.getX(i), c = hd[S.getComponent(i, b)] ? .011 : .026, k = [S.getComponent(i, b), Math.round(x / c), Math.round(P.getY(i) / c), Math.round(P.getZ(i) / c)].join(); if (!cell.has(k)) cell.set(k, i); rep[i] = cell.get(k); }
+  for (let i = 0; i < N; i += 3) { const a = rep[ix[i]], b = rep[ix[i + 1]], c = rep[ix[i + 2]]; if (a === b || b === c || a === c) continue; const m = Math.min(a, b, c), k = m === a ? a + ',' + b + ',' + c : m === b ? b + ',' + c + ',' + a : c + ',' + a + ',' + b; if (!seen.has(k)) { seen.add(k); out.push(a, b, c); } }
+  const all = new Uint16Array(N + out.length); all.set(ix); all.set(out, N); g.setIndex(new T.BufferAttribute(all, 1)); g.setDrawRange(0, N); g.userData.lite = [N, out.length]; return g;
+}
 export function makeActor(d, mat) {
+  lighten(d.g, d.bones);
   const B = {}, list = d.bones.map(([n, p, x, y, z]) => { const b = new T.Bone(); b.name = n; b.userData.rest = new T.Vector3(x, y, z); if (p >= 0) { const q = d.bones[p]; b.position.set(x - q[2], y - q[3], z - q[4]); } else b.position.set(x, y, z); b.userData.pos = b.position.clone(); return B[n] = b; });
   d.bones.forEach(([, p], i) => { if (p >= 0) list[p].add(list[i]); }); const m = new T.SkinnedMesh(d.g, mat || skinMat({ map: d.map, normalMap: d.nrm, roughness: .78 }));
-  m.add(list[0]); m.updateMatrixWorld(true); m.bind(new T.Skeleton(list)); m.frustumCulled = false; return { m, B, list };
+  m.add(list[0]); m.updateMatrixWorld(true); m.bind(new T.Skeleton(list)); m.frustumCulled = false; const [n, k] = d.g.userData.lite; m.onBeforeShadow = () => d.g.setDrawRange(n, k); m.onAfterShadow = () => d.g.setDrawRange(0, n); return { m, B, list };
 }
