@@ -1,4 +1,5 @@
-// Original bar sounds, made in code. No audio files.
+// Bar sounds made in code, plus two kinds of recordings from assets/: the bar music (bar.mp3) and one voice per character saying LIAR.
+// Who played and spoke, and under which licence: LICENSES.txt.
 // const S = makeSound(); S.wake() on every tap; S.play('slap'); S.music(true); S.mute(true)
 const V = {
   tap: (k) => k.noise(0, .025, 2600, 'bandpass', .25),
@@ -12,7 +13,7 @@ const V = {
   cup: (k) => { k.thud(0, .7); k.noise(0, .06, 900, 'lowpass', .5); },
   turn: (k) => { k.tone(0, .5, 523, 523, .12, 'sine'); k.tone(.11, .6, 784, 784, .12, 'sine'); },
   tick: (k) => k.noise(0, .02, 4200, 'bandpass', .45),
-  liar: (k) => { k.tone(0, .55, 196, 92, .28, 'sawtooth', 900); k.tone(0, .55, 233, 110, .2, 'sawtooth', 900); k.thud(0, .8); },
+  liar: (k) => { k.thud(0, .8); k.noise(0, .12, 700, 'lowpass', .3); },
   truth: (k) => [523, 659, 784].forEach((f, i) => k.tone(i * .09, .4, f, f, .13, 'triangle')),
   lie: (k) => [311, 277, 208].forEach((f, i) => k.tone(i * .13, .42, f, f * .97, .16, 'triangle')),
   spin: (k) => { let t = 0; for (let i = 0; i < 18; i++) { k.noise(t, .018, 3800, 'bandpass', .4); t += .028 + i * .0035; } },
@@ -41,29 +42,27 @@ export function kit(ac, out, t0) {
   return k;
 }
 
-export function makeSound() {
-  let ac, sfx, mus, main, muted = false, song = null, step = 0, at = 0;
+const LOOP = 151.88, LEVEL = .42, QUIET = .11;
+export function makeSound({ dir = 'assets/', ver = '1', voices = [] } = {}) {
+  let ac, sfx, mus, main, muted = false, want = false, src = null, from = 0, at = 0, low = false;
   const wake = () => {
     if (!ac) {
       ac = new (globalThis.AudioContext || globalThis.webkitAudioContext)(); main = ac.createGain(); main.gain.value = muted ? 0 : 1;
       const lim = ac.createDynamicsCompressor(); lim.threshold.value = -8; lim.ratio.value = 12; main.connect(lim).connect(ac.destination);
-      sfx = ac.createGain(); sfx.connect(main); mus = ac.createGain(); mus.gain.value = .32; mus.connect(main);
+      sfx = ac.createGain(); sfx.connect(main); mus = ac.createGain(); mus.gain.value = 0; mus.connect(main); if (want) start(); for (const v of voices) get(v, 44100);
     }
     if (ac.state !== 'running') ac.resume().catch(() => {});
   };
-  // Slow A-minor bar blues: plucked guitar, walking bass, brushes.
-  const CH = [[110, 220, 262, 330], [110, 196, 262, 330], [147, 220, 294, 349], [165, 208, 247, 330]];
-  const loop = () => {
-    if (!ac || ac.state !== 'running') return; if (at < ac.currentTime) at = ac.currentTime + .08;
-    while (at < ac.currentTime + .5) { const c = CH[(step >> 3) % 4], i = step % 8, k = kit(ac, mus, at), sw = i % 2 ? .07 : 0;
-      if (i % 4 === 0) k.tone(0, .55, c[0] / (i ? 1.335 : 1) / (i ? .75 : 1), c[0], .3, 'triangle', 420);
-      if (i !== 4) k.tone(sw, .7, c[1 + (i * 5 + (step >> 3)) % 3], c[1 + (i * 5 + (step >> 3)) % 3], .13, 'triangle', 1700);
-      if (i % 4 === 2) k.noise(0, .09, 5200, 'bandpass', .07); at += .3; step++; }
-  };
+  // recordings are fetched after the table is on screen, so they never hold up the start
+  const V22 = 22050, rec = {}, get = (n, sr) => rec[n] ||= fetch(`${dir}${n}.mp3?v=${ver}`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => new (globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext)(1, 1, sr).decodeAudioData(b, ok, no))).catch(() => { delete rec[n]; return null; });
+  // the file repeats .3 s of the loop at both ends, so the seam is the same sound on both sides
+  const start = async () => { const b = await get('bar', V22); if (!b || !want || src || !ac) return; src = ac.createBufferSource(); src.buffer = b; src.loop = true; src.loopStart = .3; src.loopEnd = .3 + LOOP; src.connect(mus); const g = mus.gain; g.cancelScheduledValues(ac.currentTime); g.setValueAtTime(0, ac.currentTime); g.linearRampToValueAtTime(low ? QUIET : LEVEL, ac.currentTime + 2.5); src.start(0, .3 + at); from = ac.currentTime - at; };
   return {
     wake, play(n, delay = 0) { if (ac?.state === 'running' && V[n]) V[n](kit(ac, sfx, ac.currentTime + delay)); },
-    music(on) { clearInterval(song); song = on ? setInterval(loop, 120) : null; },
-    duck(on) { if (ac) mus.gain.setTargetAtTime(on ? .06 : .32, ac.currentTime, .25); },
+    // a character's own recorded voice, from where that player sits (pan -1 left, 1 right)
+    async say(n, pan = 0, gain = 1) { if (ac?.state !== 'running') return; const b = await get(n, 44100); if (!b) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = gain; s.connect(g); if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p).connect(sfx); } else g.connect(sfx); if (src) { const m = mus.gain, t = ac.currentTime; m.setTargetAtTime(QUIET, t, .05); m.setTargetAtTime(low ? QUIET : LEVEL, t + b.duration, .4); } s.start(); return b.duration; },
+    music(on) { want = on; if (on) { if (ac) start(); } else if (src) { at = (ac.currentTime - from) % LOOP; src.stop(); src = null; } },
+    duck(on) { low = on; if (ac && src) { mus.gain.cancelScheduledValues(ac.currentTime); mus.gain.setTargetAtTime(on ? QUIET : LEVEL, ac.currentTime, .25); } },
     mute(m) { muted = m; if (ac) main.gain.setTargetAtTime(m ? 0 : 1, ac.currentTime, .02); },
   };
 }

@@ -6,7 +6,7 @@ import { Rig, V, EASE, clamp, mix, hand } from './rig.js';
 import { readKit, image, canvasTex, glowTex, fetchBin } from './kit.js';
 import { cardAtlas, dieAtlas, label, board, NAME, CW, CH } from './cards.js';
 import { T as D, INTRO, dur } from './time.js';
-import { THROW, clip } from './clips.js';
+import { THROW, TOSS, clip } from './clips.js';
 // AgX keeps the red lamps from burning out; a little contrast and colour is put back (its "punchy" look)
 T.ShaderChunk.tonemapping_pars_fragment = T.ShaderChunk.tonemapping_pars_fragment.replace('color = AgXOutsetMatrix * color;', 'color = pow(max(color, vec3(0.)), vec3(1.22)); float agl = dot(color, vec3(.2126, .7152, .0722)); color = agl + 1.06 * (color - agl);\n\tcolor = AgXOutsetMatrix * color;');
 const SNAP = Symbol('snap'), TOP = .8, Q = (x = 0, y = 0, z = 0, o = 'YXZ') => new T.Quaternion().setFromEuler(new T.Euler(x, y, z, o)), UP = V(0, 1, 0), R90 = Math.PI / 2;
@@ -126,7 +126,12 @@ export class Stage {
   }
   fanHand(s) { const c = this.base, up = this.raise > .5, dn = V(0, -1, 0); if (!up) return this.pose(s, 'L', V(.185, .85, .28), V(-.33, -.05, 1), dn, 'flat'); const P = this.port, d = P ? .46 : .45, z = clamp((this.halfW * 2 * d * .86) / (W * 3.1), .8, P ? 1.06 : 1.18), o = [-.045, -.062, .030], p = V((P ? -.004 : -.05) + o[0] * z, -this.halfH * d * .30 - .112 * z + .052 + o[1] * z, -d + o[2]).applyQuaternion(c.q).add(c.p); return this.pose(s, 'L', s.g.worldToLocal(p), this.cd(.05, .68, -.73), this.cd(.95, .02, .30), 'mine'); }
   // the others leave their cards face down under the left hand and pick them up only for their own turn, as in the video
-  cardsUp(id, dur = .45) { if (this.mode !== 'deck') return; for (const s of Object.values(this.seats)) { const up = s.id === id; if (!s.alive || !this.third(s) || !!s.up === up) continue; s.up = up; if (this.held[s.id]?.length) { this.own(s.id, dur, .02); this.leftHand(s, dur); if (up) this.snd.play('slide'); } } }
+  cardsUp(id, dur = .45) { if (this.mode !== 'deck') return; for (const s of Object.values(this.seats)) { const up = s.id === id; if (!s.alive || !this.third(s) || !!s.up === up) continue; s.up = up; if (this.held[s.id]?.length) { if (up) this.own(s.id, dur, .02); else this.layOther(s, dur); this.leftHand(s, dur); if (up) this.snd.play('slide'); } } }
+  // the cards go down in the hand that holds them, and only slip out of it when it is nearly on the table
+  layOther(s, dur) {
+    const a = this.held[s.id], n = a.length, t0 = this.time, B = s.rig.B.handL, qh = new T.Quaternion(), inv = B.matrixWorld.clone().invert(), qi = qh.setFromRotationMatrix(B.matrixWorld).clone().invert();
+    a.forEach((c, i) => { const p0 = c.p.clone().applyMatrix4(inv), q0 = qi.clone().multiply(c.q), s0 = c.s; c.to(() => { const u = clamp((this.time - t0) / Math.max(dur, .01), 0, 1), v = clamp((u - .35) / .65, 0, 1), k = v * v * (3 - 2 * v), g = this.hold(s, Math.max(0, this.held[s.id]?.indexOf(c) ?? i), this.held[s.id]?.length || n); if (k >= 1) return g; const p = p0.clone().applyMatrix4(B.matrixWorld).lerp(g.p, k); p.y = Math.max(p.y, TOP + .004 + i * .0011); return { p, q: qh.setFromRotationMatrix(B.matrixWorld).clone().multiply(q0).slerp(g.q, k), s: mix(s0, 1, k) }; }, .01); });
+  }
   leftHand(s, dur) { const up = s.up && this.held[s.id]?.length, P = (...a) => this.pose(s, 'L', ...a); s.rig.move('L', up ? P(V(.12, .965, .27), V(-.26, .84, .30), V(-.09, .29, -1), 'fan') : P(V(.19, .848, .31), V(-.3, -.06, 1), V(0, -1, 0), 'flat'), dur, { arc: .02 }); }
   hold(s, i, n) {  // a card in somebody else's hand
     if (!s.up) { const t = (i - (n - 1) / 2) * .2; return { p: this.at(s.id, .13 - t * .13, TOP + .004 + i * .0011, .42 + .02 * Math.cos(t * 3)), q: Q(0, s.a).multiply(flat(-.12 + t)), s: 1 }; }
@@ -208,14 +213,23 @@ export class Stage {
   async on_play(e, v) {
     const a = this.held[e.by], s = this.seats[e.by], mine = e.by === this.me; let out; if (mine && this.sent?.length === e.n) out = this.sent.map(i => a[i]).filter(Boolean); if (!out || out.length !== e.n) out = a.slice(-e.n); this.sent = null; const P = (sd, ...x) => this.pose(s, sd, ...x), r = this.R(s), fp = mine && !this.third(s); this.ui.claim(e.by, e.n, e.table); this.sel.clear();
     if (fp) return this.throwMine(s, r, a, out, e);
-    if (!s.up) { this.cardsUp(e.by, .14); await this.w(.16); } const at = V(); for (const c of out) at.add(c.p); at.divideScalar(out.length); s.g.worldToLocal(at); const D = fp ? (x, y, z) => this.cd(x, y, z) : (x, y, z) => V(x, y, z).normalize(), f0 = fp ? D(-.80, .42, -.30) : D(.86, .10, .28), n0 = fp ? D(-.30, -.42, -.85) : D(-.10, -.80, -.58), up = fp ? D(0, 1, .1) : V(0, 1, 0), g = at.clone().addScaledVector(f0, -.125).addScaledVector(n0, -.022).addScaledVector(up, .035);
-    if (fp) this.head({ pitch: -.02, z: -.03 }, 6); else { this.face(e.by, { z: -.04 }); s.rig.look = [.18, .5]; }
-    r.move('R', P('R', g.clone().addScaledVector(f0, -.05).addScaledVector(up, .03), f0, n0, 'claw'), .24, { arc: .04 }); await this.w(.19); r.move('R', P('R', g, f0, n0, 'pinch'), .13); await this.w(.12);
-    this.held[e.by] = a.filter(c => !out.includes(c)); out.forEach((c, i) => c.to(() => this.holdR(s, i, out.length), .12)); this.snd.play('slide'); if (this.held[e.by].length) this.own(e.by, .3, .02);
-    r.move('R', fp ? P('R', this.cv(.42, .02, .43), D(-.55, .55, -.6), D(-.75, -.1, -.65), 'pinch') : P('R', V(-.20, 1.06, .33), V(.55, .55, .45), V(.6, -.3, -.7), 'pinch'), .24); await this.w(.17);
-    r.move('R', fp ? P('R', this.cv(.50, -.20, .40), D(-.30, .45, -.84), D(-.50, .62, .60), 'pinch') : P('R', V(-.31, 1.10, .22), V(.30, .55, .75), V(.65, .62, -.35), 'pinch'), .24); if (!fp) { r.to({ lean: -.02, twist: -.16 }, .24); s.rig.look = [0, .25]; } await this.w(.26);
-    // the flick
-    r.move('R', P('R', fp ? V(-.235, 1.0, .50) : V(-.09, .955, .64), V(.22, .02, 1), V(.80, -.58, .1), 'open'), .21, { arc: .02 }); if (!fp) r.to({ lean: .16, twist: .12 }, .2); if (fp) this.head({ pitch: -.05, z: -.07, yaw: .02 }, 9); await this.w(.12); out.forEach((c, i) => { c.face = 4; this.toPile(c, i, .27, i * .035); }); await this.w(.24); this.snd.play('slap'); this.kick = Math.max(this.kick, .18); await this.w(.13); if (!fp) r.to({ twist: 0 }, .4); s.rig.look = null; this.gaze(s, this.me && !mine ? this.me : s.id); this.idle(s, .52); if (!mine) this.cardsUp(null, .5); if (mine) { this.lift(this.lookOn); this.head({}, 5); }
+    return this.throwOther(s, r, a, out, e);
+  }
+  // somebody else's throw, measured from the video too (TOSS in clips.js)
+  async throwOther(s, r, a, out, e) {
+    if (!s.up) { this.cardsUp(e.by, .16); await this.w(.16); } const t0 = this.time, t = () => this.time - t0, K = r.S.R, n = out.length, W2 = V(), g = V(), dl = V(), sm = (x, a, b) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); }; let on = true, held = false;
+    const pose = x => { const k = clip(TOSS.hand, x); return { p: V(k[0], k[1], k[2]), f: V(k[3], k[4], k[5]).normalize(), m: V(k[6], k[7], k[8]).normalize(), c: k.slice(9) }; }, pin = h => h.p.clone().addScaledVector(h.f, .118).addScaledVector(h.m, .040).addScaledVector(V().crossVectors(h.f, h.m).normalize(), .012);
+    const grip = () => { W2.set(0, 0, 0); for (const c of out) W2.add(g.set(0, .036, 0).applyQuaternion(c.q).add(c.p)); return s.g.worldToLocal(W2.divideScalar(n)).clone(); };
+    r.move('R', () => { const x = t(), h = pose(x); if (!held) dl.copy(grip()).sub(pin(pose(TOSS.close))).clampLength(0, .16); h.p.addScaledVector(dl, sm(x, .08, TOSS.close - .02) * (1 - sm(x, TOSS.close + .06, .74))); return this.pose(s, 'R', h.p, h.f, h.m, h.c); }, .16);
+    r.tw = r.tw.filter(x => !['lean', 'twist', 'side'].includes(x.k)); const b0 = [r.v.lean, r.v.twist, r.v.side]; (this.eases ||= []).push(() => { if (on) { const x = t(), k = sm(x, 0, .3), b = clip(TOSS.body, x); [r.v.lean, r.v.twist, r.v.side] = b.map((v, i) => mix(b0[i], v, k)); } return on; });
+    this.face(e.by, { z: -.04 }); s.rig.look = [.16, .55]; const hw = this.w.bind(this);
+    await hw(TOSS.close); held = true; this.held[e.by] = a.filter(c => !out.includes(c)); this.snd.play('slide');
+    // the packet in the fingers, both sides show the back (face 4), so nobody sees what is thrown
+    const pack = i => { const B = r.B.handR, x = t(), k = i - (n - 1) / 2, qh = new T.Quaternion().setFromRotationMatrix(B.matrixWorld), y = K.hd.clone().applyQuaternion(qh), z = K.hs.clone().applyQuaternion(qh).negate(), X = V().crossVectors(y, z), q = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(X, y, z)); return { p: r.spot('R', .118, .048 - k * .0012, .046).applyMatrix4(B.matrixWorld), q: q.multiply(Q(0, 0, k * .16)), s: 1.1 }; };
+    out.forEach((c, i) => c.to(() => pack(i), .16, { delay: i * .012 })); if (this.held[e.by].length) this.own(e.by, .34, .02);
+    let last = null, vel = V(); this.eases.push(() => { const p = pack((n - 1) / 2).p, d = this.time - (last?.t ?? this.time); if (last && d > 1e-4) vel.lerp(p.clone().sub(last.p).divideScalar(d), .6); last = { p, t: this.time }; return on && t() < TOSS.open; });
+    await hw(TOSS.side - TOSS.close); s.rig.look = null; this.gaze(s, this.me && this.seats[this.me].alive ? this.me : s.id); await hw(TOSS.open - TOSS.side); out.forEach((c, i) => { c.face = 4; this.sail(c, i, n, vel); });
+    await hw(.2); this.snd.play('slap'); this.kick = Math.max(this.kick, .1); await hw(TOSS.lay - TOSS.open - .2); this.cardsUp(null, .34); await hw(TOSS.drop - TOSS.lay); on = false; this.idle(s, .32);
   }
   // my own throw, measured from the video: the keys live in clips.js, contact with the cards is solved here
   async throwMine(s, r, a, out, e) {
@@ -249,11 +263,13 @@ export class Stage {
   }
   async on_turn(e, v) { this.turn(e.who); }
   async on_bid(e) { const s = this.seats[e.by], r = this.R(s); this.ui.bid(e.by, e.n, e.face); if (e.by === this.me) this.lift(false); this.face(e.by); const P = (...x) => this.pose(s, 'R', ...x); r.move('R', P(V(-.17, 1.02, .40), V(.18, .45, .85), V(.35, -.9, .3), 'point'), .24); r.arms || r.to({ lean: .12, jaw: .55 }, .22); await this.w(.23); r.move('R', P(V(-.13, .885, .47), V(.15, -.30, 1), V(.2, -1, -.2), 'point'), .13, { ease: 'in' }); await this.w(.13); this.snd.play('tap'); this.kick = Math.max(this.kick, .15); r.move('R', P(V(-.13, .92, .47), V(.15, -.12, 1), V(.2, -1, -.1), 'point'), .12); r.arms || r.to({ jaw: .15 }, .16); await this.w(.12); r.move('R', P(V(-.13, .885, .48), V(.15, -.30, 1), V(.2, -1, -.2), 'point'), .1, { ease: 'in' }); await this.w(.16); r.arms || r.to({ jaw: 0 }, .2); this.idle(s, .5); }
+  // the caller's own voice, from their side of the table
+  shout(s) { this.snd.say('liar-' + (this.info[s.id]?.ch || 'falcon'), s.id === this.me ? 0 : Math.sin(s.a) * .7); }
   // LIAR: the fist goes up, comes down on the table, then the finger finds the player
   async on_call(e) {
-    const s = this.seats[e.by], o = this.seats[e.on]; if (e.auto || !s) { this.ui.liar(e.by, e.on, e.auto); this.snd.play('liar'); this.lift(false); this.head({ pitch: -.04, z: -.05 }); this.cardsUp(null); return this.w(D.call); } this.cardsUp(null, .3); const r = this.R(s), fp = r.arms, P = (sd, ...x) => this.pose(s, sd, ...x), others = Object.values(this.seats).filter(x => x.alive && x !== s);
+    const s = this.seats[e.by], o = this.seats[e.on]; if (e.auto || !s) { this.ui.liar(e.by, e.on, e.auto); this.snd.play('liar'); if (s) this.shout(s); this.lift(false); this.head({ pitch: -.04, z: -.05 }); this.cardsUp(null); return this.w(D.call); } this.cardsUp(null, .3); const r = this.R(s), fp = r.arms, P = (sd, ...x) => this.pose(s, sd, ...x), others = Object.values(this.seats).filter(x => x.alive && x !== s);
     if (fp) { if (this.mode !== 'deck') this.lift(false); this.head({ roll: -.05, pitch: .03, z: .02 }, 8); r.move('R', P('R', this.cv(.46, .12, .40), this.cd(-.12, .75, -.62), this.cd(-.95, -.15, -.2), 'fist'), .22); } else { this.face(e.by, { z: -.05 }, 9); r.move('R', P('R', V(-.24, 1.26, .26), V(.15, .85, .45), V(.9, -.1, .1), 'fist'), .24); r.to({ lean: -.06, ear: 1, twist: -.12 }, .22); }
-    await this.w(.2); this.ui.liar(e.by, e.on, e.auto); this.snd.play('liar'); r.move('R', P('R', fp ? V(-.215, .862, .50) : V(-.13, .865, .44), V(.34, -.06, .94), V(1, -.10, -.3), 'fist'), .12, { ease: 'in' }); if (fp) this.head({ roll: -.20, pitch: -.09, x: .03, y: -.03, z: -.13 }, 13); else r.to({ lean: .2, jaw: 1, twist: .1 }, .13); await this.w(.12); this.snd.play('cup'); this.kick = fp ? 1 : .75; for (const x of others) { x.rig.to({ lean: -.07, ear: .7 }, .14); this.gaze(x, e.by); } await this.w(.34);
+    await this.w(.2); this.ui.liar(e.by, e.on, e.auto); this.shout(s); r.move('R', P('R', fp ? V(-.215, .862, .50) : V(-.13, .865, .44), V(.34, -.06, .94), V(1, -.10, -.3), 'fist'), .12, { ease: 'in' }); if (fp) this.head({ roll: -.20, pitch: -.09, x: .03, y: -.03, z: -.13 }, 13); else r.to({ lean: .2, jaw: 1, twist: .1 }, .13); await this.w(.12); this.snd.play('cup'); this.kick = fp ? 1 : .75; for (const x of others) { x.rig.to({ lean: -.07, ear: .7 }, .14); this.gaze(x, e.by); } await this.w(.34);
     for (const x of others) x.rig.to({ lean: .05, ear: 0 }, .5); if (fp) { this.lift(false); await this.w(.24); this.head({ yaw: this.yawTo(e.on, .8), pitch: -.02, z: -.04 }, 5); this.idle(s, .45); return; }
     const p = this.at(e.on, 0, 1.2, 0); s.g.worldToLocal(p); const f = p.sub(V(-.2, 1.15, .1)).normalize(); r.move('R', P('R', V(-.17, 1.13, .02).addScaledVector(f, .37), f, V(.25, -1, 0), 'point'), .22); r.to({ jaw: .3 }, .2); this.gaze(s, e.on); if (o?.rig) o.rig.to({ lean: -.08, ear: -1 }, .3); for (const x of others) if (x !== o) this.gaze(x, e.on); if (e.on !== this.me) this.face(e.on, {}, 5); else this.head({ yaw: this.yawTo(e.by, .5) }, 5); await this.w(.46); r.to({ jaw: 0 }, .2); this.idle(s, .5);
   }

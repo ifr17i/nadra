@@ -30,6 +30,31 @@ export const THROW = {
   // the head tips down after the reaching arm, comes back for the wind-up and dips again with the throw
   head: [[0, 0], [.2, -.012], [.3, -.05], [.43, -.10], [.55, -.112], [.66, -.108], [.74, -.045], [.80, 0], [.90, 0], [1.05, -.035], [1.2, -.04], [1.4, -.03], [1.6, 0]],
 };
+// The same throw seen from across the table, read off the video frame by frame (2:22.2 to 2:24.0 and 1:31.1 to 1:32.9).
+// In the player's own space: x left, y up, z towards the table. The hand goes over the fan, pulls the cards up in front of the
+// mouth, stands them beside the shoulder, then the whole arm throws low with the palm up and stays out for a moment.
+// hand: t | wrist x y z | wrist to knuckles | out of the palm | bend: index, middle, little, thumb
+export const TOSS = {
+  close: .44, side: .82, open: 1.0, lay: 1.36, drop: 1.50,
+  hand: [
+    [0, -.17, .842, .34, .30, -.06, 1, 0, -1, 0, .42, .50, .60, .30],
+    [.14, -.165, .93, .36, .48, .25, .84, .08, -.95, .20, .34, .40, .50, .20],
+    [.30, -.10, 1.09, .345, .84, .20, .42, -.02, -.90, -.42, .30, .34, .42, .12],
+    [.44, -.03, 1.155, .33, .93, -.10, .26, -.10, -.86, -.50, .62, .66, .74, .62],
+    [.58, -.07, 1.20, .33, .86, .22, .22, -.06, -.70, -.70, .80, .95, 1.05, .72],
+    [.70, -.21, 1.165, .29, .55, .68, .22, .40, -.20, -.88, .86, 1.05, 1.15, .70],
+    [.82, -.32, 1.075, .24, .12, .92, .34, .55, .22, -.80, .88, 1.12, 1.22, .66],
+    [.92, -.31, .985, .32, .10, .42, .90, .70, .66, -.30, .74, 1.0, 1.1, .45],
+    [1.0, -.25, .935, .47, .20, .18, .96, .50, .85, -.20, .42, .55, .66, .10],
+    [1.10, -.19, .925, .58, .26, .12, .95, .30, .95, -.12, .12, .16, .26, -.08],
+    [1.24, -.18, .93, .60, .22, .10, .97, .24, .97, -.10, .16, .22, .34, -.08],
+    [1.40, -.18, .935, .575, .22, .10, .97, .30, .95, -.10, .24, .32, .44, 0],
+    [1.54, -.20, .93, .46, .28, .06, .95, .86, .20, -.20, .36, .44, .54, .18],
+    [1.70, -.17, .85, .35, .30, -.06, 1, 0, -1, 0, .42, .50, .60, .30],
+  ],
+  // the body goes with the arm: lean, twist, side
+  body: [[0, .05, 0, 0], [.44, .08, .05, 0], [.82, -.05, -.26, -.03], [1.0, .20, -.02, 0], [1.14, .40, .16, .03], [1.4, .34, .13, .03], [1.7, .06, 0, 0]],
+};
 // smooth curve through the keys, right also when they are not evenly spaced
 export function clip(K, t) {
   const n = K.length; if (t <= K[0][0]) return K[0].slice(1); if (t >= K[n - 1][0]) return K[n - 1].slice(1); let i = 0; while (K[i + 1][0] < t) i++; const a = K[i], b = K[i + 1], h = b[0] - a[0], u = (t - a[0]) / h, p = K[i - 1], q = K[i + 2], w = u * u;
