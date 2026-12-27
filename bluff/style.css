@@ -110,7 +110,8 @@ svg{display:inline-block;vertical-align:middle}
 #verdict.ok{color:var(--green)}
 #verdict.no{color:#ff5a45}
 @keyframes pop{0%{opacity:0;scale:1.5}100%{opacity:1;scale:1}}
-#deckis{position:absolute;left:50%;top:17%;transform:translateX(-50%);display:grid;justify-items:center;font-weight:700;font-size:25px;line-height:1.3;text-shadow:0 2px 4px #000,0 0 14px #000;white-space:nowrap}
+#deckis{position:absolute;left:calc(16px + var(--sl));top:calc(12px + var(--st));display:grid;grid-template-columns:auto auto;justify-content:start;gap:1px 14px;font-weight:700;font-size:15px;line-height:1.25;text-shadow:0 1px 3px #000,0 0 8px #000;white-space:nowrap}
+#deckis b{grid-column:1/-1}
 .dk #labels,.dk #mineR{visibility:hidden}.dk .lab{visibility:hidden}
 #deckis span{animation:low2 .3s both}
 @keyframes low2{0%{opacity:0;transform:translateY(8px)}100%{opacity:1}}
@@ -213,7 +214,6 @@ figcaption b{display:block;color:var(--bone);font-size:18px;line-height:1.25}
 #bid{left:auto;width:326px;padding:8px 10px 10px;gap:8px;bottom:calc(12px + var(--sb))}
 #say{top:46%}#say .liar{font-size:min(120px,30vh)}
 .my.dice #look{left:calc(14px + var(--sl));bottom:calc(16px + var(--sb));transform:none}.my.dice #look:active{transform:translateY(3px)!important}
-#deckis{left:auto;right:calc(24px + var(--sr));top:24%;transform:none;justify-items:start}
 #must{bottom:auto;top:22%}
 .em{left:calc(7vw + var(--sl));bottom:50%;transform:translateY(52%);width:min(320px,40vw)}
 #win>p{text-align:left;left:calc(20px + var(--sl));top:calc(16px + var(--st))}
@@ -242,7 +242,6 @@ figcaption b{display:block;color:var(--bone);font-size:18px;line-height:1.25}
 #say.slam{top:calc(122px + var(--st));left:50%}#say .liar{font-size:min(96px,23vw)}
 #verdict{top:calc(122px + var(--st));font-size:40px}
 #mineR{grid-auto-flow:column;align-items:center;gap:6px;top:calc(56px + var(--st))}#mineR svg{width:42px;height:42px}
-#deckis{top:calc(62px + var(--st));font-size:20px;line-height:1.25}
 @media (min-aspect-ratio:95/100){
 #act .btn{min-height:50px}#act .liarB{width:120px}#act .hot{width:150px}
 #tab{min-width:104px;top:calc(8px + var(--st))}#tab h2{font-size:18px;margin-bottom:5px}#tabI{width:28px}#tabC{font-size:12.5px}#tabC b{font-size:14px;letter-spacing:-.01em}#tab>div{gap:5px}
@@ -250,7 +249,6 @@ figcaption b{display:block;color:var(--bone);font-size:18px;line-height:1.25}
 #mineR{top:calc(50px + var(--st));font-size:12px;grid-auto-flow:row;gap:0}#mineR svg{width:38px;height:38px}
 #say,#say.low{top:22%;left:39.5%;font-size:13px}#say b{font-size:15px}#say strong{font-size:19px}#say.slam{top:23%;left:calc(37.5% + var(--sx,0%))}#say .liar{font-size:min(56px,14.5vh)}
 #verdict{top:22%;left:39.5%;font-size:24px}
-#deckis{left:35%;right:auto;top:12%;transform:translateX(-50%);justify-items:center;font-size:19px}
 .my.dice #look{left:calc(14px + var(--sl));right:auto}
 }
 /* a phone on its side has room: bigger words, nothing under the camera notch */
