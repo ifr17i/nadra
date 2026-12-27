@@ -1,7 +1,7 @@
 // Loads the room and props, and patches materials for the look (low light, warm lamp, cool stairs).
 import * as T from 'three';
 import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
-export const VQ = '2';
+export const VQ = '3';
 const bytes = async (u, on) => { const r = await fetch(u + '?v=' + VQ); if (!r.ok) throw Error(u + ' ' + r.status); const b = await r.arrayBuffer(); on?.(b.byteLength); return b; };
 export const fetchBin = bytes;
 export async function readKit(url, on) {

@@ -22,7 +22,7 @@ class Card {
 export class Stage {
   constructor(cv, ui, sound) {
     this.ui = ui; this.snd = sound; const r = this.r = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); r.toneMapping = T.AgXToneMapping; r.toneMappingExposure = 1.7; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.info.autoReset = true;
-    this.sc = new T.Scene(); this.sc.background = new T.Color(0x0b0706); this.sc.fog = new T.Fog(0x0d0506, 4.2, 11); this.cam = new T.PerspectiveCamera(56, 1, .04, 30); this.dpr = Math.min(devicePixelRatio || 1, 2); this.cq = { p: V(1.7, 2, 2.2), l: V(0, .7, 0), f: 50, r: 0 }; this.ct = null; this.view = 'menu'; this.drag = { x: 0, y: 0, on: false }; this.hd = { yaw: 0, pitch: 0, roll: 0, x: 0, y: 0, z: 0, up: 0 }; this.hV = {}; this.head(); this.kick = 0;
+    this.sc = new T.Scene(); this.sc.background = new T.Color(0x0b0706); this.sc.fog = new T.Fog(0x0d0506, 4.2, 11); this.cam = new T.PerspectiveCamera(56, 1, .04, 30); this.dpr = this.full = Math.min(devicePixelRatio || 1, 2.5); this.cq = { p: V(1.7, 2, 2.2), l: V(0, .7, 0), f: 50, r: 0 }; this.ct = null; this.view = 'menu'; this.drag = { x: 0, y: 0, on: false }; this.hd = { yaw: 0, pitch: 0, roll: 0, x: 0, y: 0, z: 0, up: 0 }; this.hV = {}; this.head(); this.kick = 0;
     this.time = 0; this.rate = 1; this.waits = []; this.epoch = 0; this.seats = {}; this.cards = Array.from({ length: 48 }, () => new Card()); this.held = {}; this.pile = []; this.sel = new Set(); this.lookOn = false; this.queue = []; this.busy = null; this.fps = 60; this.slow = 0; this.data = {}; this.lobbyR = {}; this.v = null; this.me = null; this.peek = 0;
   }
   // ---- loading
@@ -77,18 +77,23 @@ export class Stage {
   // ---- clock: everything waits on this, so it can run faster or be cut
   w(s) { return new Promise((ok, no) => this.waits.push({ t: this.time + s, ok, no })); }
   cut() { this.epoch++; this.cur = null; this.rate = 1; this.ff = -1; const a = this.waits; this.waits = []; for (const x of a) x.no(SNAP); }
-  // ---- seats
+  // ---- seats: one across from me, one on my right hand and one on my left, a quarter turn apart like the video (a touch forward, so their faces stay in a phone's picture)
+  get SEAT() { return this.port ? 1.27 : 1.44; }
   names(L) { this.info = {}; for (const p of [...L.seats, ...L.wait]) this.info[p.id] = p; }
   layout() {
-    const ids = this.ids || [], n = ids.length, port = this.port, i0 = ids.indexOf(this.me), k = i0 < 0 ? n + (n < 4 ? 1 : 0) : n, A = port ? { 2: [180], 3: [-124, 124], 4: [-127, 180, 127] } : { 2: [180], 3: [-118, 118], 4: [-112, 180, 112] }, SEAT = this.SEAT = port ? .99 : 1.22, wide = port && this.view !== 'menu' ? .765 : 1; this.tbl.scale.set(wide, 1, wide); this.top.scale.set(wide, wide, 1);
+    const ids = this.ids || [], n = ids.length, port = this.port, i0 = ids.indexOf(this.me), k = i0 < 0 ? n + (n < 4 ? 1 : 0) : n, q = port ? 103 : 98, A = { 2: [180], 3: [-q, q], 4: [-q, 180, q] }, SEAT = this.SEAT, wide = this.view === 'menu' ? 1 : port ? 1.06 : 1.2; this.ring.scale.setScalar(port ? 1.12 : 1.2); this.arrow.scale.setScalar(port ? 1.12 : 1.2); this.tbl.scale.set(wide, 1, wide); this.top.scale.set(wide, wide, 1);
     const ang = {}; ids.forEach((id, i) => { const j = i0 < 0 ? (n < 4 ? i + 1 : i) : (i - i0 + n) % n; ang[id] = j === 0 ? 0 : A[Math.max(2, k)][j - 1] * Math.PI / 180; }); const m = new T.Matrix4(), hide = new T.Matrix4().makeScale(0, 0, 0); let c = 0;
     for (const id of ids) { const s = this.seats[id]; if (!s) continue; s.a = ang[id]; s.g.position.set(Math.sin(s.a) * SEAT, 0, Math.cos(s.a) * SEAT); s.g.rotation.y = s.a + Math.PI; s.g.updateMatrixWorld(true); const mine = id === this.me && this.view !== 'win' && this.view !== 'spec'; m.compose(s.g.localToWorld(V(0, 0, -.0)), Q(0, s.a), V(1, 1, 1)); this.chairs.setMatrixAt(c, mine ? hide : m); this.blob.setMatrixAt(c, mine ? hide : m.clone().setPosition(s.g.position.x, .012, s.g.position.z)); c++; }
-    if (this.view === 'menu') { for (const [a, r] of [[.5, 1.32], [2.3, 1.25], [3.9, 1.3], [5.35, 1.5]]) { m.compose(V(Math.sin(a) * r, 0, Math.cos(a) * r), Q(0, a + (a > 5 ? .5 : 0)), V(1, 1, 1)); this.chairs.setMatrixAt(c, m); this.blob.setMatrixAt(c, m.clone().setPosition(Math.sin(a) * r, .012, Math.cos(a) * r)); c++; } } else if (n < 4) for (const j of n === 2 ? [-1, 1] : []) { const a = j * (port ? 1.96 : 1.75), r = SEAT + .06; m.compose(V(Math.sin(a) * r, 0, Math.cos(a) * r), Q(0, a + j * .12), V(1, 1, 1)); this.chairs.setMatrixAt(c, m); this.blob.setMatrixAt(c, m.clone().setPosition(Math.sin(a) * r, .012, Math.cos(a) * r)); c++; }
+    if (this.view === 'menu') { for (const [a, r] of [[.5, 1.32], [2.3, 1.25], [3.9, 1.3], [5.35, 1.5]]) { m.compose(V(Math.sin(a) * r, 0, Math.cos(a) * r), Q(0, a + (a > 5 ? .5 : 0)), V(1, 1, 1)); this.chairs.setMatrixAt(c, m); this.blob.setMatrixAt(c, m.clone().setPosition(Math.sin(a) * r, .012, Math.cos(a) * r)); c++; } } else if (n < 4) for (const j of n === 2 ? [-1, 1] : [2]) { const a = j * R90, r = SEAT + .06; m.compose(V(Math.sin(a) * r, 0, Math.cos(a) * r), Q(0, a + (j === 2 ? 0 : j * .12)), V(1, 1, 1)); this.chairs.setMatrixAt(c, m); this.blob.setMatrixAt(c, m.clone().setPosition(Math.sin(a) * r, .012, Math.cos(a) * r)); c++; }
     for (; c < 4; c++) { this.chairs.setMatrixAt(c, hide); this.blob.setMatrixAt(c, hide); } this.chairs.instanceMatrix.needsUpdate = this.blob.instanceMatrix.needsUpdate = true;
   }
   at(id, x, y, z, out = V()) { return this.seats[id].g.localToWorld(out.set(x, y, z)); }
   clearSeats() { for (const s of Object.values(this.seats)) { this.sc.remove(s.g, s.stain); s.strip && this.sc.remove(s.strip.m); for (const o of s.own) this.sc.remove(o); } this.seats = {}; this.ids = []; }
-  mat(k) { const d = this.data[k]; return d.mat ||= Object.assign(new T.MeshStandardMaterial({ map: d.map, normalMap: d.nrm, roughness: .82, envMapIntensity: .35 }), {}); }
+  mat(k) {
+    const d = this.data[k]; if (d.mat) return d.mat; const m = d.mat = new T.MeshStandardMaterial({ map: d.map, normalMap: d.nrm, roughness: .8, envMapIntensity: .45 });
+    // the room's glow catching the edge of a shoulder or an ear: teal from the stairs on the left, red from the lamps on the right
+    m.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <opaque_fragment>', 'float rm=1.-saturate(dot(normal,normalize(vViewPosition)));rm*=rm*rm;outgoingLight+=rm*(diffuseColor.rgb+.03)*mix(vec3(.30,.95,.90),vec3(1.5,.55,.32),smoothstep(-.5,.4,normal.x))*(.5+.5*normal.y)*.9;\n#include <opaque_fragment>'); }; return m;
+  }
   game(v, L, me) {  // set the table for a new game
     this.names(L); this.me = v.players.some(p => p.id === me) ? me : null; this.clearSeats(); this.free(); if (this.menuG) this.menuG.visible = false; this.mode = v.mode; this.ids = seatIds(v); this.v = v; this.won = null;
     for (const p of v.players) {
@@ -129,12 +134,12 @@ export class Stage {
   setDice(id, d) { this.dv ||= {}; this.dv[id] = d; }
   // ---- camera
   shot(n) {
-    const p = this.port, a = this.asp, pf = clamp(Math.atan(.485 / a) * 360 / Math.PI, 78, 91); if (n === 'menu') return p ? { p: V(1.25, 2.35, 2.95), l: V(0, .98, 0), f: 50, r: 0 } : { p: V(1.0, 2.0, 2.5), l: V(-.42, .78, 0), f: 46, r: 0 };
+    const p = this.port, a = this.asp, S = this.SEAT, pf = clamp(Math.atan(.60 / a) * 360 / Math.PI, 78, 99); if (n === 'menu') return p ? { p: V(1.25, 2.35, 2.95), l: V(0, .98, 0), f: 50, r: 0 } : { p: V(1.0, 2.0, 2.5), l: V(-.42, .78, 0), f: 46, r: 0 };
     if (n === 'lobby') return p ? { p: V(0, -18.6, 6.4), l: V(0, -19.86, 0), f: 40, r: 0 } : ((x, z) => ({ p: V(x, -18.75, z), l: V(x, -19.1, 0), f: 34, r: 0 }))(...((this.lob?.seats.length || 1) > 2 ? [1.28, 5.5] : [.95, 4.9]));
     if (n === 'win') { const s = this.seats[this.won]; if (s) return p ? { p: this.at(s.id, -.05, 1.38, 1.65), l: this.at(s.id, -.03, .92, 0), f: 50, r: 0 } : { p: this.at(s.id, .05, 1.36, 1.35), l: this.at(s.id, -.38, 1.12, 0), f: 44, r: 0 }; }
-    if (n === 'spec') return p ? { p: V(0, 2.08, 2.45), l: V(0, .82, -.25), f: 64, r: 0 } : { p: V(.0, 1.9, 2.15), l: V(0, .78, -.2), f: 54, r: 0 };
-    if (n === 'up') return p ? { p: V(0, 1.55, 1.38), l: V(0, .96, -.34), f: pf, r: 0 } : { p: V(0, 1.46, 1.30), l: V(0, .87, -.16), f: 63, r: 0 };
-    return p ? { p: V(0, 1.51, 1.47), l: V(0, 1.09, -.34), f: pf, r: 0 } : { p: V(0, 1.42, 1.40), l: V(0, 1.0, -.16), f: 63, r: 0 };
+    if (n === 'spec') return p ? { p: V(0, 2.2, 2.75), l: V(0, .82, -.25), f: 68, r: 0 } : { p: V(.0, 2.0, 2.45), l: V(0, .78, -.2), f: 54, r: 0 };
+    if (n === 'up') return p ? { p: V(0, 1.55, S + .30), l: V(0, .88, S - 1.33), f: pf, r: 0 } : { p: V(0, 1.46, S + .08), l: V(0, .93, S - 1.38), f: 63, r: 0 };
+    return p ? { p: V(0, 1.53, S + .38), l: V(0, .93, S - 1.33), f: pf, r: 0 } : { p: V(0, 1.42, S + .18), l: V(0, 1.0, S - 1.38), f: 63, r: 0 };
   }
   // my head: where it turns, leans and rolls. Springs, so every move flows into the next one
   head(o = {}, w = 7) { this.hT = { yaw: 0, pitch: 0, roll: 0, x: 0, y: 0, z: 0, ...o }; this.hW = w; }
@@ -333,7 +338,12 @@ export class Stage {
     let d = 0; if (this.mode === 'dice' && !this.diceHide && this.view !== 'menu' && this.view !== 'lobby') { const off = [[0, 0], [.025, .012], [-.022, .017], [.012, -.024], [-.017, -.018]], up = { 1: Q(), 6: Q(Math.PI), 2: Q(-R90), 5: Q(R90), 3: Q(0, 0, R90), 4: Q(0, 0, -R90) }; for (const s of Object.values(this.seats)) { const h = this.dv?.[s.id], k = s.cup.userData.k; if (!h || !s.alive || Math.abs(k.r) + k.y + Math.abs(k.x) < .02) continue; h.forEach((x, i) => { this.dice.setMatrixAt(d++, m.compose(this.at(s.id, off[i][0], TOP + .0108, .43 + off[i][1]), Q(0, s.a + i * 1.3).multiply(up[x]), V(1, 1, 1))); }); } } this.dice.count = d; this.dice.visible = d > 0; this.dice.instanceMatrix.needsUpdate = true; void no;
     for (const s of Object.values(this.seats)) if (s.strip?.m.visible) { const x = s.strip.m, k = EASE.out(clamp((this.time - s.strip.t0) / .2, 0, 1)); if (s.fp && !this.third(s)) { x.position.copy(this.at(s.id, this.port ? -.03 : .15, TOP + .004, this.port ? .60 : .62)); x.rotation.set(-R90, 0, 0); } else { x.position.copy(this.at(s.id, 0, this.port && Math.abs(Math.sin(s.a)) < .1 ? 1.09 : .985, .46)); x.quaternion.copy(this.cam.quaternion); } { const z = k * (this.port ? (this.third(s) ? .9 : .95) : 1.05); x.scale.set(z, z, 1); }; } if (this.flash.visible) { this.flash.quaternion.copy(this.cam.quaternion); if (this.flash.material.opacity <= .01) this.flash.visible = false; }
   }
-  labels() { const o = [], w = this.r.domElement.clientWidth, h = this.r.domElement.clientHeight, p = V(); const put = (id, P) => { p.copy(P).project(this.cam); o.push({ id, x: (p.x + 1) / 2 * w, y: (1 - p.y) / 2 * h, ok: p.z < 1 && Math.abs(p.x) < 1.25 }); }; if (this.view === 'lobby') for (const k in this.lobbyR) { const g = this.lobbyR[k]; put(g.id, V(g.root.position.x, -20.03, g.root.position.z + .15)); } else if (this.view === 'play' || this.view === 'spec') for (const s of Object.values(this.seats)) if (this.third(s)) put(s.id, this.at(s.id, 0, s.alive ? ({ fennec: 1.80, camel: 1.72 }[this.info[s.id]?.ch] || 1.68) : 1.12, s.alive ? 0 : .5)), Math.abs(Math.sin(s.a)) < .1 && (o.at(-1).mid = 1); this.ui.labels(o); }
-  pace(dt) { if (dt > .2 || this.fixed) return; this.fps += (1 / Math.max(dt, .001) - this.fps) * .04; if (this.fps < 42) { this.slow += dt; if (this.slow > 1.6 && this.dpr > .85) { this.dpr = Math.max(.8, this.dpr - .25); this.slow = 0; this.r.setPixelRatio(this.dpr); this.r.setSize(innerWidth, innerHeight, false); if (this.dpr < 1.2) this.spot.shadow.mapSize.set(512, 512), this.spot.shadow.map?.dispose(), this.spot.shadow.map = null; } } else this.slow = Math.max(0, this.slow - dt); }
+  labels() { const o = [], w = this.r.domElement.clientWidth, h = this.r.domElement.clientHeight, p = V(); const put = (id, P) => { p.copy(P).project(this.cam); o.push({ id, x: (p.x + 1) / 2 * w, y: (1 - p.y) / 2 * h, ok: p.z < 1 && Math.abs(p.x) < 1.9 }); }; if (this.view === 'lobby') for (const k in this.lobbyR) { const g = this.lobbyR[k]; put(g.id, V(g.root.position.x, -20.03, g.root.position.z + .15)); } else if (this.view === 'play' || this.view === 'spec') for (const s of Object.values(this.seats)) if (this.third(s)) put(s.id, this.at(s.id, 0, s.alive ? ({ fennec: 1.80, camel: 1.72 }[this.info[s.id]?.ch] || 1.68) : 1.12, s.alive ? 0 : .5)), Math.abs(Math.sin(s.a)) < .1 && (o.at(-1).mid = 1); this.ui.labels(o); }
+  // Sharpness gives way only when that really buys speed. A phone held at 30 frames by its battery saver gains nothing
+  // from a softer picture, so the picture goes back to sharp and stays there.
+  pace(dt) {
+    if (dt > .2 || this.fixed || this.capped) return; this.pn = (this.pn || 0) + 1; this.pt = (this.pt || 0) + dt; if (this.pt < 1.8) return; const f = this.fps = this.pn / this.pt, t = this.tried, set = d => { this.dpr = d; this.r.setPixelRatio(d); this.r.setSize(innerWidth, innerHeight, false); }; this.pn = this.pt = 0; this.tried = null;
+    if (t && f < t.f * 1.12) { this.capped = true; set(t.d); return; } const low = Math.min(this.full, f < 26 ? 1.25 : 1.6); if (f < 42 && this.dpr > low + .01) { this.tried = { f, d: this.dpr }; set(Math.max(low, this.dpr - .45)); }
+  }
 }
 export { PLURAL };

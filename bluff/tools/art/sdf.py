@@ -4,6 +4,7 @@ from numba import njit, prange
 from skimage.measure import marching_cubes
 from PIL import Image
 import fast_simplification, xatlas
+from concurrent.futures import ThreadPoolExecutor
 F = np.float32
 A = lambda *v: np.array(v, F)
 
@@ -69,11 +70,10 @@ def layer(ps, x, full=False):
             else: h = np.maximum(p.k - np.abs(e - d), 0) / p.k; d = np.minimum(e, d) - h * h * p.k * .25
             D.append(e)
     return (d, np.stack(D, 1)) if full else d
-def field(layers, x, full=False, step=200000):
-    out = []
-    for i in range(0, len(x), step):
-        y = x[i:i + step]; ds = [layer(l, y, full) for l in layers]
-        out.append((np.stack([a for a, _ in ds], 1), [b for _, b in ds]) if full else np.min(np.stack(ds, 1), 1))
+POOL = ThreadPoolExecutor(4)
+def field(layers, x, full=False, step=16000):
+    def part(i): ds = [layer(l, x[i:i + step], full) for l in layers]; return (np.stack([a for a, _ in ds], 1), [b for _, b in ds]) if full else np.min(np.stack(ds, 1), 1)
+    out = list(POOL.map(part, range(0, len(x), step)))
     if not full: return np.concatenate(out)
     return np.concatenate([o[0] for o in out]), [np.concatenate([o[1][j] for o in out]) for j in range(len(layers))]
 
@@ -141,7 +141,7 @@ def build(name, regions, bones, N, detail, tint, out):
     """regions: [(layers, lo, hi, vox, tris, uvscale)]; bones: [(name, parent, xyz)]; detail(p,n,which,region)->height; tint(p,n,col,which,region)->col"""
     names = [b[0] for b in bones]; V = []; Fc = []; Nn = []; J = []; W = []; Rg = []; o = 0; atlas = xatlas.Atlas()
     for r, (L, lo, hi, vox, tris, us) in enumerate(regions):
-        v, f, n = mesh(L, lo, hi, vox, tris); j, w = weights(L, v, names); V.append(v); Fc.append(f + o); Nn.append(n); J.append(j); W.append(w); Rg.append(np.full(len(v), r)); o += len(v); atlas.add_mesh(v * us, f.astype(np.uint32), n); print(name, r, len(v), len(f), flush=True)
+        v, f, n = mesh(L, lo, hi, vox, tris); j, w = weights(L, v, names, .0045 if r in (2, 3) else .018); V.append(v); Fc.append(f + o); Nn.append(n); J.append(j); W.append(w); Rg.append(np.full(len(v), r)); o += len(v); atlas.add_mesh(v * us, f.astype(np.uint32), n); print(name, r, len(v), len(f), flush=True)
     po = xatlas.PackOptions(); po.resolution = N; po.padding = 3; po.bilinear = True; co = xatlas.ChartOptions(); co.max_iterations = 4; co.max_cost = 6.; co.normal_seam_weight = 1.5; atlas.generate(co, po)
     vv, nn, jj, ww, uv, ff, rg = [], [], [], [], [], [], []; o = 0; b0 = 0
     for r in range(len(regions)):
@@ -161,8 +161,8 @@ def build(name, regions, bones, N, detail, tint, out):
         gn = g - (dh - g * np.einsum('ij,ij->i', dh, g)[:, None]); gn /= np.linalg.norm(gn, axis=1, keepdims=True); c = tint(p, g, c, wh, r); col[m] = np.clip(c * (.35 + .65 * ao[:, None]), 0, 1); nrm[m] = np.stack([np.einsum('ij,ij->i', gn, T[m]), np.einsum('ij,ij->i', gn, Bt[m]), np.einsum('ij,ij->i', gn, vn[m])], 1)
     C = np.zeros((N, N, 3), F); C[mask] = col; Nm = np.zeros((N, N, 3), F); Nm[mask] = nrm * .5 + .5; Nm[~mask] = (.5, .5, 1)
     C = pad(C, mask); Nm = pad(Nm, mask)
-    im = lambda a, q, k=1: (lambda b: (Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).resize((N // k, N // k), Image.LANCZOS).save(b, 'WEBP', quality=q, method=6), b.getvalue())[1])(io.BytesIO())
-    write(out, v, n, uv, j, w, f, bones, im(C, 80), im(Nm, 72, 2)); return v, f
+    im = lambda a, q, n: (lambda b: (Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).resize((n, n), Image.LANCZOS).save(b, 'WEBP', quality=q, method=6), b.getvalue())[1])(io.BytesIO())
+    write(out, v, n, uv, j, w, f, bones, im(C, 82, N * 3 // 4), im(Nm, 78, N // 2)); return v, f
 
 def write(out, v, n, uv, j, w, f, bones, col, nrm):
     # compact: int16 positions, int8 normals, uint16 uvs, uint8 joints and weights
