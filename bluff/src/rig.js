@@ -8,8 +8,8 @@ const J0 = u => 1 - u * u * u * (10 - u * (15 - 6 * u)), J1 = u => u - u * u * u
 const ax = new T.Vector3(), qt = new T.Quaternion(), qd = new T.Quaternion(), M = new T.Matrix4(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), a = V(), b = V(), c = V(), d = V(), n = V(), e = new T.Euler();
 const basis = (x, y, out) => { const X = a.copy(x).normalize(), Z = b.crossVectors(X, y).normalize(), Y = c.crossVectors(Z, X); return out.setFromRotationMatrix(M.makeBasis(X, Y, Z)); };
 // finger curls: index, middle, little, thumb, and how far the thumb crosses over in front of the fingers
-export const CURL = { flat: [.12, .1, .16, .1], rest: [.42, .5, .6, .3], fan: [.35, .45, .6, .95], mine: [.64, .72, .86, .45], grip: [.62, 1.38, 1.42, .5, .55], cup: [.75, .8, .9, .7, .2], tilt: [.6, .65, .75, .9], lid: [.40, .44, .55, .3], claw: [.62, .62, .66, .55], point: [.0, 1.5, 1.55, .3, .9], fist: [1.52, 1.55, 1.58, .2, 1], pinch: [.75, .85, 1.1, .8], open: [0, 0, .05, 0] };
-const five = c => c.length > 4 ? c : [...c, 0];
+export const CURL = { flat: [.12, .1, .16, .1], rest: [.42, .5, .6, .3], fan: [.01, .03, .06, .2, 0, 1], mine: [.01, .03, .06, .2, 0, 1], grip: [.62, 1.38, 1.42, .5, .55], cup: [.75, .8, .9, .7, .2], tilt: [.6, .65, .75, .9], lid: [.40, .44, .55, .3], claw: [.62, .62, .66, .55], point: [.0, 1.5, 1.55, .3, .9], fist: [1.52, 1.55, 1.58, .2, 1], pinch: [.75, .85, 1.1, .8], open: [0, 0, .05, 0] };
+const five = c => c.length > 5 ? c : [...c, 0, 0].slice(0, 6);  // the sixth: the thumb lies on the faces of a fan of cards
 export const hand = (p, f, u, curl = 'rest') => ({ p, f: f.clone().normalize(), u: u.clone().normalize(), c: five(CURL[curl] || curl) });
 // my own two arms: a clean cut below the shoulder, only arm bones left on the skin, and the sleeve drawn on from the
 // edge of the cut as part of the upper arm, so it runs out behind the camera in one piece
@@ -26,8 +26,8 @@ function sleeves(data) {
 }
 // the thumb of a closed hand: up from the palm, then flat across the middle bones of the first two fingers. How far each
 // of its three bones turns from the open hand, given in the space of the bone before it
-function opposed(r, s, hd, hs, hn) {
-  const D = (x, y, z) => V(0, 0, 0).addScaledVector(hd, x).addScaledVector(hs, y).addScaledVector(hn, z).normalize(), J = ['ta', 'tb', 'tc'].map(k => r(k + s)), from = [V().subVectors(J[1], J[0]).normalize(), V().subVectors(J[2], J[1]).normalize(), D(.023, .008, .005)], to = [D(.60, .08, .80), D(.60, -.58, .55), D(.18, -.98, -.02)], up = new T.Quaternion();
+function opposed(r, s, hd, hs, hn, dir = [[.60, .08, .80], [.60, -.58, .55], [.18, -.98, -.02]]) {
+  const D = (x, y, z) => V(0, 0, 0).addScaledVector(hd, x).addScaledVector(hs, y).addScaledVector(hn, z).normalize(), J = ['ta', 'tb', 'tc'].map(k => r(k + s)), from = [V().subVectors(J[1], J[0]).normalize(), V().subVectors(J[2], J[1]).normalize(), D(.023, .008, .005)], to = dir.map(v => D(...v)), up = new T.Quaternion();
   return from.map((f, i) => { const w = new T.Quaternion().setFromUnitVectors(f.clone().applyQuaternion(up), to[i]).multiply(up), q = up.clone().invert().multiply(w); up.copy(w); return q; });
 }
 const EL = [.75, -1, -.25];  // where an elbow points when nothing says otherwise; changes are eased, or the arm jumps
@@ -35,7 +35,7 @@ export class Rig {
   constructor(data, { arms = false, mat } = {}) {
     const D = arms ? sleeves(data) : data;
     const { m, B } = makeActor(D, mat); this.root = new T.Group(); this.root.add(m); this.mesh = m; this.B = B; this.arms = arms; m.castShadow = m.receiveShadow = true; const r = k => B[k].userData.rest; this.rest = r;
-    this.S = {}; for (const s of ['L', 'R']) { const hd = V().subVectors(r('hand' + s), r('fore' + s)).normalize(), u1 = V().subVectors(r('fore' + s), r('arm' + s)).normalize(), z = V(0, 0, 1), hs = z.clone().addScaledVector(hd, -hd.z).normalize(), hn = V().crossVectors(hd, hs); if (s === 'R') hn.negate(); const t0 = hd.clone().multiplyScalar(.78).addScaledVector(hs, .62); this.S[s] = { l1: r('arm' + s).distanceTo(r('fore' + s)), l2: r('fore' + s).distanceTo(r('hand' + s)), Q1: basis(u1, z, new T.Quaternion()).invert(), Q2: basis(hd, hs, new T.Quaternion()).invert(), curl: V().crossVectors(hd, hn).normalize(), th: V().crossVectors(t0, hn.clone().addScaledVector(hs, -.55)).normalize(), hd, hs, hn, opp: opposed(r, s, hd, hs, hn), sock: basis(hd, hs, new T.Quaternion()), sh: null }; }
+    this.S = {}; for (const s of ['L', 'R']) { const hd = V().subVectors(r('hand' + s), r('fore' + s)).normalize(), u1 = V().subVectors(r('fore' + s), r('arm' + s)).normalize(), z = V(0, 0, 1), hs = z.clone().addScaledVector(hd, -hd.z).normalize(), hn = V().crossVectors(hd, hs); if (s === 'R') hn.negate(); const t0 = hd.clone().multiplyScalar(.78).addScaledVector(hs, .62); this.S[s] = { l1: r('arm' + s).distanceTo(r('fore' + s)), l2: r('fore' + s).distanceTo(r('hand' + s)), Q1: basis(u1, z, new T.Quaternion()).invert(), Q2: basis(hd, hs, new T.Quaternion()).invert(), curl: V().crossVectors(hd, hn).normalize(), th: V().crossVectors(t0, hn.clone().addScaledVector(hs, -.55)).normalize(), hd, hs, hn, opp: opposed(r, s, hd, hs, hn), pin: opposed(r, s, hd, hs, hn, [[.55, .22, .62], [.86, -.44, .12], [.88, -.44, -.16]]), sock: basis(hd, hs, new T.Quaternion()), sh: null }; }
     this.vv = {}; this.fol = { t: 0, l: 0 }; this.v = { y: -.33, z: 0, lean: .04, twist: 0, side: 0, yaw: 0, pitch: .12, roll: 0, jaw: 0, lid: 0, ear: 0, legs: 1 }; this.tw = []; this.h = { L: hand(V(.2, .835, .36), V(-.35, -.05, 1), V(-1, 0, -.3), 'flat'), R: hand(V(-.2, .835, .36), V(.35, -.05, 1), V(1, 0, -.3), 'flat') }; this.ht = {}; this.t = Math.random() * 9; this.blink = 1 + Math.random() * 3; this.look = null; this.life = 1; this.shake = 0; this.update(0);
   }
   to(o, dur = .4, ease = 'io') { for (const k in o) { this.tw = this.tw.filter(x => x.k !== k); if (dur <= 0) { this.v[k] = o[k]; this.vv[k] = 0; } else this.tw.push({ k, a: this.v[k], b: o[k], v: ease === 'io' ? clamp(this.vv[k] || 0, -5, 5) : 0, t: 0, dur, f: ease === 'io' ? null : EASE[ease] }); } return this; }
@@ -65,7 +65,7 @@ export class Rig {
     const h = this.h[s], w = this.ht[s], B = this.B, K = this.S[s], m = s === 'L' ? 1 : -1; h.q ||= basis(h.f, h.u, new T.Quaternion()); if (w) {
       w.t += dt; const u = w.dur ? clamp(w.t / w.dur, 0, 1) : 1, g = typeof w.to === 'function' ? w.to() : w.to, k0 = w.f ? 1 - w.f(u) : J0(u), k1 = w.f ? 0 : J1(u) * w.dur, sn = Math.sin(Math.PI * u), P0 = a.copy(h.p), Q0 = q1.copy(h.q); const op = P0.clone(), oq = Q0.clone();
       h.p.copy(g.p).addScaledVector(w.dp, k0).addScaledVector(w.vp, k1); h.p.y += sn * sn * w.arc; basis(g.f, g.u, qt); h.q.copy(vrot(d.copy(w.dr).multiplyScalar(k0).addScaledVector(w.vr, k1), qd)).multiply(qt); h.f = V(1, 0, 0).applyQuaternion(h.q); h.u = V(0, 1, 0).applyQuaternion(h.q);
-      h.c = g.c.map((x, i) => { const ui = clamp(u * 1.24 - [.0, .06, .12, .03, .05][i], 0, 1); return x + w.dc[i] * (w.f ? k0 : J0(ui)); });  // fingers follow one after another
+      h.c = g.c.map((x, i) => { const ui = clamp(u * 1.24 - [.0, .06, .12, .03, .05, .05][i], 0, 1); return x + w.dc[i] * (w.f ? k0 : J0(ui)); });  // fingers follow one after another
       if (dt > 0) { h.vp = (h.vp || V()).lerp(op.subVectors(h.p, op).divideScalar(dt), .7); qd.copy(oq).invert().premultiply(h.q); if (qd.w < 0) qd.set(-qd.x, -qd.y, -qd.z, -qd.w); h.vr = (h.vr || V()).lerp(rvec(qd, d).divideScalar(dt), .7); }
       if (u >= 1 && typeof w.to !== 'function') { delete this.ht[s]; h.vp = h.vr = null; }
     }
@@ -78,6 +78,6 @@ export class Rig {
     arm.position.copy(sh).sub(this.chestP).applyQuaternion(iq); arm.quaternion.copy(iq).multiply(A1); fore.quaternion.copy(A1).invert().multiply(A2); hd.quaternion.copy(A2).invert().multiply(A3);
     // four fingers from three measured bends: the ring finger goes between its neighbours, and each joint folds less than the one before it
     for (let i = 0; i < 4; i++) { const x = (i === 2 ? h.c[1] * .45 + h.c[2] * .55 : h.c[i && i - (i > 2)]) + (this.life ? Math.sin(this.t * 1.3 + i * 1.3 + m) * .022 : 0) - (tap ? Math.max(0, Math.sin(this.t * 11 - i * .9)) * .34 * tap : 0); B[`f${i}a${s}`].quaternion.setFromAxisAngle(K.curl, x * .94 + Math.max(0, x - 1) * .2); B[`f${i}b${s}`].quaternion.setFromAxisAngle(K.curl, x * 1.02 + Math.max(0, x - 1)); B[`f${i}c${s}`].quaternion.setFromAxisAngle(K.curl, Math.max(-.1, x * .62 + Math.max(0, x - 1) * .2)); }
-    [.72, .5, .42].forEach((g, i) => { const q = B['t' + 'abc'[i] + s].quaternion.setFromAxisAngle(K.th, h.c[3] * g); if (h.c[4]) q.slerp(K.opp[i], clamp(h.c[4], 0, 1)); });
+    [.72, .5, .42].forEach((g, i) => { const q = B['t' + 'abc'[i] + s].quaternion.setFromAxisAngle(K.th, h.c[3] * g); if (h.c[4]) q.slerp(K.opp[i], clamp(h.c[4], 0, 1)); if (h.c[5]) q.slerp(K.pin[i], clamp(h.c[5], 0, 1)); });
   }
 }

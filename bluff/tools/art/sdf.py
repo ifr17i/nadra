@@ -13,7 +13,7 @@ def rot(x=0, y=0, z=0):
     return (np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]]) @ np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]]) @ np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]])).astype(F)
 
 class P:  # one primitive
-    def __init__(s, f, bone, col, k=.02, op='+', lo=None, hi=None): s.f, s.bone, s.col, s.k, s.op = f, bone, np.array(col, F), k, op
+    def __init__(s, f, bone, col, k=.02, op='+', lo=None, hi=None): s.f, s.bone, s.col, s.k, s.op, s.mt = f, bone, np.array(col, F), k, op, (0, 0, 0)
 def ell(c, r, bone, col, k=.02, op='+', R=None):
     c, r = A(*c), A(*(r if np.ndim(r) else (r, r, r)))
     def f(p):
@@ -56,14 +56,21 @@ def fn(f, bone, col, k=.02, op='+'): return P(f, bone, col, k, op)
 def mirror(ps):  # x -> -x, bones ..L -> ..R
     out = []
     for p in ps:
-        g = p.f; q = P((lambda g: lambda x: g(x * A(-1, 1, 1)))(g), p.bone[:-1] + 'R' if p.bone.endswith('L') else p.bone, p.col, p.k, p.op); out += [p, q]
+        g = p.f; q = P((lambda g: lambda x: g(x * A(-1, 1, 1)))(g), p.bone[:-1] + 'R' if p.bone.endswith('L') else p.bone, p.col, p.k, p.op); q.mt = p.mt; out += [p, q]
     return out
 
+def made(ps, gloss=0, metal=0, cloth=0):  # what a part is made of: how wet or polished, how much metal, how much woven cloth (0 is coat or skin)
+    for p in ps: p.mt = (gloss, metal, cloth)
+    return ps
+
 def layer(ps, x, full=False):
-    d = None; D = []; 
-    for p in ps:
+    d = None; D = []; c = (x.min(0, keepdims=True) + x.max(0, keepdims=True)) / 2; r = float(np.linalg.norm(x - c, axis=1).max()) * 3 + .06  # parts too far from this little patch to matter are left out
+    e0 = [float(p.f(c.astype(F))[0]) for p in ps]; near = max(0, min(a for a, p in zip(e0, ps) if p.op == '+')) + r
+    for p, a in zip(ps, e0):
+        if a > (near if p.op == '+' else r): D.append(np.full(len(x), 9, F)); continue
         e = p.f(x).astype(F)
         if p.op == '-':
+            if d is None: D.append(np.full_like(e, 9)); continue
             h = np.maximum(p.k - np.abs(-e - d), 0) / p.k; d = np.maximum(-e, d) + h * h * p.k * .25; D.append(np.full_like(e, 9))
         else:
             if d is None: d = e
@@ -71,7 +78,8 @@ def layer(ps, x, full=False):
             D.append(e)
     return (d, np.stack(D, 1)) if full else d
 POOL = ThreadPoolExecutor(4)
-def field(layers, x, full=False, step=16000):
+def patches(x): q = np.floor((x - x.min(0)) / .02).astype(np.int64); return np.lexsort((q[:, 2], q[:, 1], q[:, 0]))  # an order that keeps neighbours together, so each patch stays small
+def field(layers, x, full=False, step=24000):
     def part(i): ds = [layer(l, x[i:i + step], full) for l in layers]; return (np.stack([a for a, _ in ds], 1), [b for _, b in ds]) if full else np.min(np.stack(ds, 1), 1)
     out = list(POOL.map(part, range(0, len(x), step)))
     if not full: return np.concatenate(out)
@@ -81,28 +89,37 @@ def grad(layers, x, e=.0015):
     g = np.stack([field(layers, x + A(*(e * (i == j) for j in range(3)))) - field(layers, x - A(*(e * (i == j) for j in range(3)))) for i in range(3)], 1)
     return g / np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9)
 
+def grad4(layers, x, e=.0015):  # the same slope from four looks instead of six
+    g = 0
+    for k in ((1, -1, -1), (-1, -1, 1), (-1, 1, -1), (1, 1, 1)): k = A(*k); g = g + k * field(layers, x + k * e)[:, None]
+    return g / np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9)
+
 def mesh(layers, lo, hi, vox, tris):
     lo, hi = A(*lo), A(*hi); n = np.ceil((hi - lo) / vox).astype(int) + 1
     ax = [lo[i] + np.arange(n[i]) * vox for i in range(3)]; g = np.stack(np.meshgrid(*ax, indexing='ij'), -1).reshape(-1, 3).astype(F)
-    v, f, _, _ = marching_cubes(field(layers, g).reshape(n).astype(F), 0, spacing=(vox,) * 3); v = (v + lo).astype(F); f = f[:, ::-1].astype(np.int32) if True else f
+    h = n // 4 + 2; c = np.stack(np.meshgrid(*[lo[i] + np.arange(h[i]) * vox * 4 for i in range(3)], indexing='ij'), -1).reshape(-1, 3).astype(F); far = field(layers, c).reshape(h)  # a rough look first: only the points near the surface are worked out one by one
+    ii = [np.clip(np.round(np.arange(n[i]) / 4).astype(int), 0, h[i] - 1) for i in range(3)]; d = far[np.ix_(*ii)].reshape(-1); near = np.flatnonzero(np.abs(d) < vox * 8); near = near[patches(g[near])]; d[near] = field(layers, g[near]); v, f, _, _ = marching_cubes(d.reshape(n).astype(F), 0, spacing=(vox,) * 3); v = (v + lo).astype(F); f = f[:, ::-1].astype(np.int32) if True else f
     if len(f) > tris: v, f = fast_simplification.simplify(v, f, target_reduction=1 - tris / len(f), agg=5)
     for _ in range(2): v = v - grad(layers, v.astype(F)) * np.clip(field(layers, v.astype(F)), -vox, vox)[:, None]  # pull back onto the surface
     n = grad(layers, v.astype(F)); fn_ = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
     if (np.einsum('ij,ij->i', fn_, n[f[:, 0]]) > 0).mean() < .5: f = f[:, ::-1]
     return v.astype(F), f.astype(np.int32), n.astype(F)
 
-def weights(layers, x, bones, s=.018):
+def weights(layers, x, bones, s=.018, f=None, spread=0):  # spread: how many times neighbours share their weights, so a seam between two layers stretches over several edges
     d, D = field(layers, x, True); w = np.zeros((len(x), len(bones)), F); near = d.min(1)
     for j, l in enumerate(layers):
         on = np.exp(-np.maximum(d[:, j] - near, 0) / .006)[:, None]; m = np.exp(-np.maximum(D[j] - D[j].min(1, keepdims=True), 0) / s) * on
         for i, p in enumerate(l):
             if p.op == '+': w[:, bones.index(p.bone)] += m[:, i]
+    if spread:
+        w /= w.sum(1, keepdims=True); a = np.concatenate([f[:, [0, 1, 2]].ravel(), f[:, [1, 2, 0]].ravel()]); b = np.concatenate([f[:, [1, 2, 0]].ravel(), f[:, [0, 1, 2]].ravel()]); n = np.bincount(a, minlength=len(x))[:, None]
+        for _ in range(spread): m = np.zeros_like(w); np.add.at(m, a, w[b]); w = w * .4 + m / np.maximum(n, 1) * .6
     ix = np.argsort(-w, 1)[:, :4]; ww = np.take_along_axis(w, ix, 1); return ix.astype(np.uint8), ww / ww.sum(1, keepdims=True)
 
-def paint(layers, x, s=.004):
+def paint(layers, x, s=.004, mt=False):
     d, D = field(layers, x, True); which = d.argmin(1); c = np.zeros((len(x), 3), F)
     for j, l in enumerate(layers):
-        m = np.exp(-np.maximum(D[j] - D[j].min(1, keepdims=True), 0) / s); C = np.stack([p.col for p in l]); cc = (m @ C) / m.sum(1, keepdims=True); c = np.where((which == j)[:, None], cc, c)
+        m = np.exp(-np.maximum(D[j] - D[j].min(1, keepdims=True), 0) / s); C = np.stack([p.mt if mt else p.col for p in l]).astype(F); cc = (m @ C) / m.sum(1, keepdims=True); c = np.where((which == j)[:, None], cc, c)
     return c, which
 
 @njit(parallel=True, fastmath=True, cache=True)
@@ -144,7 +161,7 @@ def build(name, regions, bones, N, detail, tint, out):
     """regions: [(layers, lo, hi, vox, tris, uvscale)]; bones: [(name, parent, xyz)]; detail(p,n,which,region)->height; tint(p,n,col,which,region)->col"""
     names = [b[0] for b in bones]; V = []; Fc = []; Nn = []; J = []; W = []; Rg = []; o = 0; atlas = xatlas.Atlas()
     for r, (L, lo, hi, vox, tris, us) in enumerate(regions):
-        v, f, n = mesh(L, lo, hi, vox, tris); j, w = weights(L, v, names, .0045 if r in (2, 3) else .018); V.append(v); Fc.append(f + o); Nn.append(n); J.append(j); W.append(w); Rg.append(np.full(len(v), r)); o += len(v); atlas.add_mesh(v * us, f.astype(np.uint32), n); print(name, r, len(v), len(f), flush=True)
+        v, f, n = mesh(L, lo, hi, vox, tris); j, w = weights(L, v, names, .0045 if r in (2, 3) else .006 if r == 6 else .018, f, 4 if r == 0 else 0); V.append(v); Fc.append(f + o); Nn.append(n); J.append(j); W.append(w); Rg.append(np.full(len(v), r)); o += len(v); atlas.add_mesh(v * us, f.astype(np.uint32), n); print(name, r, len(v), len(f), flush=True)
     po = xatlas.PackOptions(); po.resolution = N; po.padding = 3; po.bilinear = True; co = xatlas.ChartOptions(); co.max_iterations = 4; co.max_cost = 6.; co.normal_seam_weight = 1.5; atlas.generate(co, po)
     vv, nn, jj, ww, uv, ff, rg = [], [], [], [], [], [], []; o = 0; b0 = 0
     for r in range(len(regions)):
@@ -155,9 +172,10 @@ def build(name, regions, bones, N, detail, tint, out):
     e1, e2 = v[f[t, 1]] - v[f[t, 0]], v[f[t, 2]] - v[f[t, 0]]; u1, u2 = uv[f[t, 1]] - uv[f[t, 0]], uv[f[t, 2]] - uv[f[t, 0]]; T = e1 * u2[:, 1:2] - e2 * u1[:, 1:2]; B = e2 * u1[:, 0:1] - e1 * u2[:, 0:1]; det = np.sign(u1[:, 0] * u2[:, 1] - u2[:, 0] * u1[:, 1])[:, None]; T *= det; B *= det
     vn = np.einsum('ij,ijk->ik', b, n[f[t]]); vn /= np.linalg.norm(vn, axis=1, keepdims=True); T -= vn * np.einsum('ij,ij->i', T, vn)[:, None]; T /= np.maximum(np.linalg.norm(T, axis=1, keepdims=True), 1e-9); hand = np.sign(np.einsum('ij,ij->i', np.cross(vn, T), B))[:, None]; Bt = np.cross(vn, T) * hand
     for r, (L, *_a) in enumerate(regions):
-        m = reg == r; p = pos[m]
-        for _ in range(2): p = p - grad(L, p) * np.clip(field(L, p), -.01, .01)[:, None]
-        p = p.astype(F); g = grad(L, p); c, wh = paint(L, p)
+        m = np.flatnonzero(reg == r); m = m[patches(pos[m])]; p = pos[m]
+        g = grad4(L, p)
+        for _ in range(2): p = (p - g * np.clip(field(L, p), -.01, .01)[:, None]).astype(F)
+        g = grad4(L, p); c, wh = paint(L, p)
         ao = np.ones(len(p), F)
         for h, k in ((.008, 14), (.025, 9), (.06, 5)): ao -= np.clip(h - field(L, (p + g * h).astype(F)), 0, h) * k * .55
         ao = np.clip(ao, .22, 1); e = .0012; h0 = detail(p, g, wh, r); dh = np.stack([detail((p + A(*(e * (i == q) for q in range(3)))).astype(F), g, wh, r) - h0 for i in range(3)], 1) / e
@@ -167,9 +185,10 @@ def build(name, regions, bones, N, detail, tint, out):
     im = lambda a, q, n: (lambda b: (Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).resize((n, n), Image.LANCZOS).save(b, 'WEBP', quality=q, method=6), b.getvalue())[1])(io.BytesIO())
     # normals: x above, y below, both grey. WebP keeps colour at half size, and that showed as little squares on the skin
     def two(a, q, n): h = [np.asarray(Image.fromarray((np.clip(a[..., k], 0, 1) * 255 + .5).astype(np.uint8)).resize((n, n), Image.LANCZOS)) for k in (0, 1)]; b = io.BytesIO(); Image.fromarray(np.concatenate(h)).convert('RGB').save(b, 'WEBP', quality=q, method=6); return b.getvalue()
-    write(out, v, n, uv, j, w, f, bones, im(C, 86, N * 3 // 4), two(Nm, 82, N // 2)); return v, f
+    MT = np.concatenate([paint(L, v[rg == r], mt=True)[0] for r, (L, *_a) in enumerate(regions)])
+    write(out, v, n, uv, j, w, f, bones, MT, im(C, 80, N * 3 // 4), two(Nm, 74, N // 2)); return v, f
 
-def write(out, v, n, uv, j, w, f, bones, col, nrm):
+def write(out, v, n, uv, j, w, f, bones, mt, col, nrm):
     # compact: int16 positions, int8 normals, uint16 uvs, uint8 joints and weights
     lo, hi = v.min(0), v.max(0); sc = (hi - lo).max() / 65535 * 2; mid = (lo + hi) / 2; order = {}
     q = np.round((v - mid) / sc).astype(np.int16); W8 = np.round(w * 255).astype(int); W8[:, 0] += 255 - W8.sum(1); W8 = W8.astype(np.uint8)
@@ -177,5 +196,6 @@ def write(out, v, n, uv, j, w, f, bones, col, nrm):
     import zlib; blob = b''; off = []; planes = lambda a: np.frombuffer(a.tobytes(), np.uint8).reshape(-1, a.dtype.itemsize * (a.shape[1] if a.ndim > 1 else 1)).T.tobytes()  # byte planes squeeze better
     for a in parts: z = zlib.compress(planes(a), 9); off += [len(blob), len(z)]; blob += z
     for a in (col, nrm): off += [len(blob), len(a)]; blob += a
+    a = zlib.compress(planes(np.round(np.clip(np.concatenate([mt, mt[:, :1] * 0], 1), 0, 1) * 255).astype(np.uint8)), 9); off += [len(blob), len(a)]; blob += a
     head = json.dumps({'nv': len(v), 'nf': len(f), 'sc': float(sc), 'mid': [float(x) for x in mid], 'off': off, 'bones': [[b[0], next((i for i, c in enumerate(bones) if c[0] == b[1]), -1), *[round(float(x), 4) for x in b[2]]] for b in bones]}, separators=(',', ':')).encode(); head += b' ' * (-(len(head) + 4) % 4)
     open(out, 'wb').write(struct.pack('<I', len(head)) + head + blob); print(out, len(v), len(f), 'geo', off[10] + off[11], 'col', len(col), 'nrm', len(nrm), flush=True)
