@@ -80,7 +80,7 @@ svg{display:inline-block;vertical-align:middle}
 .lab.off{opacity:.55}
 .lab.dead .nm{text-decoration:line-through;opacity:.6}
 .lab.dead .rv{display:none}
-.kick{pointer-events:auto;width:44px;height:44px;margin-bottom:-8px;font-size:22px;line-height:26px;color:#fff;display:grid;place-items:center;background:radial-gradient(circle,#9e1c14 0 13px,#0000 13.5px)}
+.kick{pointer-events:auto;width:44px;height:44px;position:absolute;left:50%;bottom:calc(100% - 10px);transform:translateX(-50%);font-size:22px;line-height:26px;color:#fff;display:grid;place-items:center;background:radial-gradient(circle,#9e1c14 0 13px,#0000 13.5px)}
 /* table */
 #tab{position:absolute;left:calc(12px + var(--sl));top:calc(10px + var(--st));min-width:140px;text-shadow:0 1px 3px #000}
 #tab h2{font-size:23px;line-height:1.15;letter-spacing:.02em;border-bottom:2px solid #f3e6cc70;padding-bottom:3px;margin-bottom:7px}
