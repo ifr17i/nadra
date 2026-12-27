@@ -8,7 +8,7 @@ const J0 = u => 1 - u * u * u * (10 - u * (15 - 6 * u)), J1 = u => u - u * u * u
 const ax = new T.Vector3(), qt = new T.Quaternion(), qd = new T.Quaternion(), M = new T.Matrix4(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), a = V(), b = V(), c = V(), d = V(), n = V(), e = new T.Euler();
 const basis = (x, y, out) => { const X = a.copy(x).normalize(), Z = b.crossVectors(X, y).normalize(), Y = c.crossVectors(Z, X); return out.setFromRotationMatrix(M.makeBasis(X, Y, Z)); };
 // finger curls: index, middle, little, thumb, and how far the thumb crosses over in front of the fingers
-export const CURL = { flat: [.12, .1, .16, .1], rest: [.42, .5, .6, .3], fan: [.35, .45, .6, .95], mine: [.8, .85, .95, .45], grip: [.62, 1.38, 1.42, .5, .55], cup: [.75, .8, .9, .7, .2], tilt: [.6, .65, .75, .9], lid: [.40, .44, .55, .3], claw: [.62, .62, .66, .55], point: [.0, 1.5, 1.55, .3, .9], fist: [1.52, 1.55, 1.58, .2, 1], pinch: [.75, .85, 1.1, .8], open: [0, 0, .05, 0] };
+export const CURL = { flat: [.12, .1, .16, .1], rest: [.42, .5, .6, .3], fan: [.35, .45, .6, .95], mine: [.64, .72, .86, .45], grip: [.62, 1.38, 1.42, .5, .55], cup: [.75, .8, .9, .7, .2], tilt: [.6, .65, .75, .9], lid: [.40, .44, .55, .3], claw: [.62, .62, .66, .55], point: [.0, 1.5, 1.55, .3, .9], fist: [1.52, 1.55, 1.58, .2, 1], pinch: [.75, .85, 1.1, .8], open: [0, 0, .05, 0] };
 const five = c => c.length > 4 ? c : [...c, 0];
 export const hand = (p, f, u, curl = 'rest') => ({ p, f: f.clone().normalize(), u: u.clone().normalize(), c: five(CURL[curl] || curl) });
 // my own two arms: a clean cut below the shoulder, only arm bones left on the skin, and the sleeve drawn on from the
@@ -34,7 +34,7 @@ const EL = [.75, -1, -.25];  // where an elbow points when nothing says otherwis
 export class Rig {
   constructor(data, { arms = false, mat } = {}) {
     const D = arms ? sleeves(data) : data;
-    const { m, B } = makeActor(D, mat); this.root = new T.Group(); this.root.add(m); this.mesh = m; this.B = B; this.arms = arms; m.castShadow = true; const r = k => B[k].userData.rest; this.rest = r;
+    const { m, B } = makeActor(D, mat); this.root = new T.Group(); this.root.add(m); this.mesh = m; this.B = B; this.arms = arms; m.castShadow = m.receiveShadow = true; const r = k => B[k].userData.rest; this.rest = r;
     this.S = {}; for (const s of ['L', 'R']) { const hd = V().subVectors(r('hand' + s), r('fore' + s)).normalize(), u1 = V().subVectors(r('fore' + s), r('arm' + s)).normalize(), z = V(0, 0, 1), hs = z.clone().addScaledVector(hd, -hd.z).normalize(), hn = V().crossVectors(hd, hs); if (s === 'R') hn.negate(); const t0 = hd.clone().multiplyScalar(.78).addScaledVector(hs, .62); this.S[s] = { l1: r('arm' + s).distanceTo(r('fore' + s)), l2: r('fore' + s).distanceTo(r('hand' + s)), Q1: basis(u1, z, new T.Quaternion()).invert(), Q2: basis(hd, hs, new T.Quaternion()).invert(), curl: V().crossVectors(hd, hn).normalize(), th: V().crossVectors(t0, hn.clone().addScaledVector(hs, -.55)).normalize(), hd, hs, hn, opp: opposed(r, s, hd, hs, hn), sock: basis(hd, hs, new T.Quaternion()), sh: null }; }
     this.vv = {}; this.fol = { t: 0, l: 0 }; this.v = { y: -.33, z: 0, lean: .04, twist: 0, side: 0, yaw: 0, pitch: .12, roll: 0, jaw: 0, lid: 0, ear: 0, legs: 1 }; this.tw = []; this.h = { L: hand(V(.2, .835, .36), V(-.35, -.05, 1), V(-1, 0, -.3), 'flat'), R: hand(V(-.2, .835, .36), V(.35, -.05, 1), V(1, 0, -.3), 'flat') }; this.ht = {}; this.t = Math.random() * 9; this.blink = 1 + Math.random() * 3; this.look = null; this.life = 1; this.shake = 0; this.update(0);
   }
