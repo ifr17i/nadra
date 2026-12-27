@@ -1,6 +1,6 @@
 Bluff Room. Characters, bar, props, cards, sign, sound effects and code are original work made for this site.
 
-Music: "A Good Bass for Gambling" by Komiku, from FreePD - CC0 1.0 - trimmed, looped, slowed and softened
+Music: "A Good Bass for Gambling" by Komiku, from FreePD - CC0 1.0 - trimmed, looped, slowed, softened and with the echo of the recording taken out
 Voices saying "liar" are people reading for LibriVox (public domain), one word cut from each recording:
   falcon - Bruce Pirie as Othello, Othello, act 5 - https://archive.org/details/othello_1005_librivox
   camel - John Greenman, The Adventures of Tom Sawyer, chapter 1 - https://archive.org/details/tom_sawyer_librivox
