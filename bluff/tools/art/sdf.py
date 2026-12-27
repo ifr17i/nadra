@@ -157,7 +157,7 @@ def pad(img, mask, n=8):
     from scipy.ndimage import distance_transform_edt
     ix = distance_transform_edt(~mask, return_indices=True)[1]; return img[ix[0], ix[1]]
 
-def build(name, regions, bones, N, detail, tint, out):
+def build(name, regions, bones, N, detail, tint, out, coat=None):  # coat: {region: bake} from fur.py, takes the place of detail and tint there
     """regions: [(layers, lo, hi, vox, tris, uvscale)]; bones: [(name, parent, xyz)]; detail(p,n,which,region)->height; tint(p,n,col,which,region)->col"""
     names = [b[0] for b in bones]; V = []; Fc = []; Nn = []; J = []; W = []; Rg = []; o = 0; atlas = xatlas.Atlas()
     for r, (L, lo, hi, vox, tris, us) in enumerate(regions):
@@ -168,6 +168,7 @@ def build(name, regions, bones, N, detail, tint, out):
         m, ix, u = atlas[r]; vv.append(V[r][m]); nn.append(Nn[r][m]); jj.append(J[r][m]); ww.append(W[r][m]); uv.append(u); ff.append(ix.astype(np.int32) + o); rg.append(np.full(len(m), r)); o += len(m)
     v, n, j, w, uv, f, rg = map(np.concatenate, (vv, nn, jj, ww, uv, ff, rg)); v, n, uv = v.astype(F), n.astype(F), uv.astype(F)
     tri, bc = raster(uv, f, N); mask = tri >= 0; t = tri[mask]; b = bc[mask]; b = np.clip(b, -.25, 1.25); pos = np.einsum('ij,ijk->ik', b, v[f[t]]).astype(F); reg = rg[f[t, 0]]
+    coat = {r: g(vv[r], ff[r] - ff[r].min(), uv[rg == r], N) for r, g in (coat or {}).items()}; at = np.argwhere(mask)
     col = np.zeros((len(pos), 3), F); nrm = np.zeros((len(pos), 3), F)
     e1, e2 = v[f[t, 1]] - v[f[t, 0]], v[f[t, 2]] - v[f[t, 0]]; u1, u2 = uv[f[t, 1]] - uv[f[t, 0]], uv[f[t, 2]] - uv[f[t, 0]]; T = e1 * u2[:, 1:2] - e2 * u1[:, 1:2]; B = e2 * u1[:, 0:1] - e1 * u2[:, 0:1]; det = np.sign(u1[:, 0] * u2[:, 1] - u2[:, 0] * u1[:, 1])[:, None]; T *= det; B *= det
     vn = np.einsum('ij,ijk->ik', b, n[f[t]]); vn /= np.linalg.norm(vn, axis=1, keepdims=True); T -= vn * np.einsum('ij,ij->i', T, vn)[:, None]; T /= np.maximum(np.linalg.norm(T, axis=1, keepdims=True), 1e-9); hand = np.sign(np.einsum('ij,ij->i', np.cross(vn, T), B))[:, None]; Bt = np.cross(vn, T) * hand
@@ -179,7 +180,11 @@ def build(name, regions, bones, N, detail, tint, out):
         ao = np.ones(len(p), F)
         for h, k in ((.008, 14), (.025, 9), (.06, 5)): ao -= np.clip(h - field(L, (p + g * h).astype(F)), 0, h) * k * .55
         ao = np.clip(ao, .22, 1); e = .0012; h0 = detail(p, g, wh, r); dh = np.stack([detail((p + A(*(e * (i == q) for q in range(3)))).astype(F), g, wh, r) - h0 for i in range(3)], 1) / e
-        gn = g - (dh - g * np.einsum('ij,ij->i', dh, g)[:, None]); gn /= np.linalg.norm(gn, axis=1, keepdims=True); c = tint(p, g, c, wh, r); col[m] = np.clip(c * (.35 + .65 * ao[:, None]), 0, 1); nrm[m] = np.stack([np.einsum('ij,ij->i', gn, T[m]), np.einsum('ij,ij->i', gn, Bt[m]), np.einsum('ij,ij->i', gn, vn[m])], 1)
+        gn = g - (dh - g * np.einsum('ij,ij->i', dh, g)[:, None]); gn /= np.linalg.norm(gn, axis=1, keepdims=True); c = tint(p, g, c, wh, r)
+        if r in coat:  # what the combed coat looks like from outside, wherever the rays found it
+            Q = {k: q[at[m, 0], at[m, 1]] for k, q in coat[r].items()}; bn = Q['NORMAL'] * 2 - 1; l = np.linalg.norm(bn, axis=1, keepdims=True); hit = (l[:, 0] > .5) & (np.einsum('ij,ij->i', bn, g) > .05); bn = bn / np.maximum(l, 1e-6); bn = bn * .55 + g * .45; bn /= np.linalg.norm(bn, axis=1, keepdims=True);  # softer than it was combed: seen across a table it must not flicker
+            gn = np.where(hit[:, None], bn, gn); c = np.where(hit[:, None], Q['EMIT'], c) * np.where(hit, .50 + .50 * Q['AO'][:, 0], 1)[:, None]; print('coat found', hit.mean().round(3))
+        col[m] = np.clip(c * (.35 + .65 * ao[:, None]), 0, 1); nrm[m] = np.stack([np.einsum('ij,ij->i', gn, T[m]), np.einsum('ij,ij->i', gn, Bt[m]), np.einsum('ij,ij->i', gn, vn[m])], 1)
     C = np.zeros((N, N, 3), F); C[mask] = col; Nm = np.zeros((N, N, 3), F); Nm[mask] = nrm * .5 + .5; Nm[~mask] = (.5, .5, 1)
     C = pad(C, mask); Nm = pad(Nm, mask)
     im = lambda a, q, n: (lambda b: (Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).resize((n, n), Image.LANCZOS).save(b, 'WEBP', quality=q, method=6), b.getvalue())[1])(io.BytesIO())
