@@ -1,10 +1,10 @@
 // الطاولة والمكان والكور والعصا والكاميرا
 import * as T from 'three';
-import { R, L, W, table, STRIDE, FPS } from './physics.js';
+import { R, L, W, table, POCKETS, STRIDE, FPS } from './physics.js';
 import { people } from './men.js';
 import { U, nap, clothMat, ballMat, woodMat, Post, envFrom } from './shade.js';
 const FLOOR = -0.8, B = 0.05, V = (x, y, z) => new T.Vector3(x, y, z);
-export const CLOTH = { green: 0x2d6829, blue: 0x2459a6, wine: 0x80283a, camel: 0xa8763a };
+export const CLOTH = { green: 0x3f7339, blue: 0x2c5a96, wine: 0x782c3b, camel: 0x9b7142 };
 const BALL = [0xf7f1e0, 0xf2ad00, 0x0b3fae, 0xd31712, 0x4d1b8c, 0xf25a00, 0x006b38, 0x7a0a18, 0x0a0a0c];
 const AR = '٠١٢٣٤٥٦٧٨٩', ar = n => String(n).replace(/\d/g, d => AR[d]);
 const hex = c => '#' + c.toString(16).padStart(6, '0');
@@ -20,10 +20,10 @@ function ballTex(id) {
   }));
 }
 
-const P2 = Math.PI, LAMP = { yard: { p: [[-0.72, 1.16, 0], [0, 1.16, 0], [0.72, 1.16, 0]], c: [1, 0.87, 0.7], wb: [0.8, 0.98, 1.25], k: 1.02, soft: 7, am: [0.05, 0.036, 0.024], ex: 1.12, e: 1.25 }, hall: { p: [[-0.75, 1.24, 0], [0, 1.24, 0], [0.75, 1.24, 0]], c: [0.92, 0.96, 1], wb: [1.05, 1, 0.92], k: 0.95, soft: 4.5, am: [0.03, 0.045, 0.08], ex: 1.1, e: 1.25 } };
+const P2 = Math.PI, LAMP = { yard: { p: [[-0.72, 1.16, 0], [0, 1.16, 0], [0.72, 1.16, 0]], c: [1, 0.87, 0.7], wb: [0.8, 0.98, 1.25], k: 1.24, soft: 5, co: [0.72, 1], am: [0.05, 0.036, 0.024], ex: 1.12, e: 1.25 }, hall: { p: [[-0.75, 1.24, 0], [0, 1.24, 0], [0.75, 1.24, 0]], c: [0.92, 0.96, 1], wb: [1.05, 1, 0.92], k: 1.14, soft: 3.8, co: [0.7, 1], am: [0.03, 0.045, 0.08], ex: 1.1, e: 1.25 } };
 // رقم نسخة الصور: زده مع أي تغيير في img/ عشان الجوال ما يبقى على القديمة
-const IV = '?v=1';
-const pic = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => i.decode().catch(() => {}).then(() => ok(i)); i.onerror = no; i.src = u + IV; });
+const IV = '?v=1', IVS = { felt: 2, 'yard-floor': 2, 'hall-floor': 2 };
+const pic = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => i.decode().catch(() => {}).then(() => ok(i)); i.onerror = no; i.src = u + (IVS[u.slice(4, -5)] ? '?v=' + IVS[u.slice(4, -5)] : IV); });
 const sTex = (img, o = {}) => { const t = new T.Texture(img); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return Object.assign(t, o); };
 
 // لون كل كورة بالانعكاس. w: -1 البيضا، 0 سادة، 1 مخططة
@@ -40,7 +40,7 @@ export function make(cv) {
   // ---------- الطاولة ----------
   function buildTable(cfg) {
     if (tbl) dispose(tbl); tbl = new T.Group(); const t = table(cfg.pocket), hall = cfg.place === 'hall', put = m => { tbl.add(m); return m; };
-    api.pk = t.pockets; U.uCl.value.set(CLOTH[cfg.cloth] || CLOTH.green); t.pockets.forEach((p, i) => U.uPk.value[i].set(p.x, p.z, p.r));
+    api.pk = t.pockets; U.uCl.value.set(CLOTH[cfg.cloth] || CLOTH.green);
     const bed = new T.Shape(), bx = L + 0.11, bz = W + 0.125; bed.moveTo(-bx, -bz); bed.lineTo(bx, -bz); bed.lineTo(bx, bz); bed.lineTo(-bx, bz); bed.closePath();
     for (const p of t.pockets) { const h = new T.Path(); h.absarc(p.x, p.z, p.r, 0, P2 * 2); bed.holes.push(h); }
     const bg = new T.ShapeGeometry(bed, 48); bg.rotateX(-P2 / 2); put(new T.Mesh(bg, felt));
@@ -89,7 +89,7 @@ export function make(cv) {
   }
   let rise = 0; const lift = () => { const k = Math.min(1, (performance.now() - rise) / 1100), e = k * k * (3 - 2 * k); for (const m of place.children) m.material.color.copy(m.userData.c).multiplyScalar(e); if (k < 1) api.dirty?.(); else rise = 0; };
   const lamps = [0, 1, 2].map(() => { const l = new T.PointLight(0xffffff, 1, 0, 2); scene.add(l); return l; });
-  const light = cfg => { look = LAMP[cfg.place] || LAMP.yard; look.p.forEach((p, i) => U.uLp.value[i].set(...p)); U.uLc.value.setRGB(...look.c).multiplyScalar(look.k); U.uAm.value.setRGB(...look.am); U.uSoft.value = look.soft; lamps.forEach((l, i) => { l.position.set(...look.p[i]); l.color.setRGB(...look.c); l.intensity = look.k * 2.9; }); const o = env; env = envFrom(gl, api.pan, new T.Color(CLOTH[cfg.cloth] || CLOTH.green), look.wb); scene.environment = env.texture; scene.environmentIntensity = look.e; o?.dispose(); env = env; };
+  const light = cfg => { look = LAMP[cfg.place] || LAMP.yard; look.p.forEach((p, i) => U.uLp.value[i].set(...p)); U.uLc.value.setRGB(...look.c).multiplyScalar(look.k); U.uAm.value.setRGB(...look.am); U.uSoft.value = look.soft; U.uCo.value.set(...look.co); lamps.forEach((l, i) => { l.position.set(...look.p[i]); l.color.setRGB(...look.c); l.intensity = look.k * 2.4; }); const o = env; env = envFrom(gl, api.pan, new T.Color(CLOTH[cfg.cloth] || CLOTH.green), look.wb); scene.environment = env.texture; scene.environmentIntensity = look.e; o?.dispose(); env = env; };
 
   // ---------- الكور والعصا وخط التصويب ----------
   const sg = new T.SphereGeometry(R, 56, 40), geoBall = id => { let m = balls.get(id); if (!m) { m = new T.Mesh(sg, ballMat(ballTex(id))); m.userData.id = id; scene.add(m); balls.set(id, m); } return m; };
@@ -113,13 +113,15 @@ export function make(cv) {
 
   const goalRing = new T.RingGeometry(R * 1.4, R * 1.72, 40).rotateX(-Math.PI / 2), goalMat = lm(0.95, 0xffc21a);
   // الخامات المشتركة: تتحمل مرة وحدة
-  const base = async () => { try { const [wd, , ft, lt] = await Promise.all([img('wood'), img('maple'), img('felt'), img('leather'), document.fonts.load('700 60px Marhey', '٨ب').catch(() => {})]), rep = { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping }; MT.woodT = sTex(wd, rep); MT.wood = woodMat(MT.woodT); MT.leather = sTex(lt, rep); MT.leather.repeat.set(9, 1); U.uFelt.value = sTex(nap(ft), { ...rep, colorSpace: T.NoColorSpace, anisotropy: 16 }); for (const [id, m] of balls) { m.material.map.dispose(); m.material.map = ballTex(id); } buildCue(); } catch (e) { api.base = null; throw e; } };
+  const base = async () => { try { const [wd, , ft, lt] = await Promise.all([img('wood'), img('maple'), img('felt'), img('leather'), document.fonts.load('700 60px Marhey', '٨ب').catch(() => {})]), rep = { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping }; MT.woodT = sTex(wd, rep); MT.wood = woodMat(MT.woodT); MT.leather = sTex(lt, rep); MT.leather.repeat.set(9, 1); U.uFelt.value = sTex(nap(ft), { ...rep, colorSpace: T.NoColorSpace, anisotropy: 8 }); for (const [id, m] of balls) { m.material.map.dispose(); m.material.map = ballTex(id); } buildCue(); } catch (e) { api.base = null; throw e; } };
+  // ضوء اللمبات على القماش، مخبوز لكل مكان ولكل مقاس جيب (7 كيلو للصورة)
+  const LT = {}, lmN = c => `lm-${c.place === 'hall' ? 'hall' : 'yard'}-${POCKETS[c.pocket] ? c.pocket : 'normal'}`, lit = async c => { const n = lmN(c); LT[n] ||= sTex(await img(n), { colorSpace: T.NoColorSpace, generateMipmaps: false, minFilter: T.LinearFilter, anisotropy: 1 }); };
   const api = {
     gl, scene, cam, balls,
     async setup(cfg) { const k = cfg.place + cfg.cloth + cfg.pocket; if (api.k === k) return true; api.k = k;
       // الطاولة والكور ما تنتظر المكان أول مرة. لو غيّر المكان بعدين، يتبدلون سوا
-      try { const [pan] = await Promise.all([img(cfg.place + '-pano'), api.base ||= base()]); if (api.pl !== cfg.place) { api.pl = cfg.place; api.room = buildPlace(cfg.place); if (!place) { const later = () => { api.room = buildPlace(cfg.place); api.room.catch(again); }, again = () => setTimeout(() => { if (api.pl === cfg.place && !place) later(); }, 4000); api.room.catch(again); } } if (place) await api.room; if (api.k === k) api.pan = pan; } catch (e) { api.k = api.pl = ''; throw e; }
-      if (api.k !== k) return false; light(cfg); buildTable(cfg); scene.traverse(m => { if (m.material?.envMap) { m.material.envMap = null; m.material.needsUpdate = true; } }); api.ready = true; const hid = []; scene.traverse(m => { if (!m.visible) { hid.push(m); m.visible = true; } }); api.render(); hid.forEach(m => m.visible = false); return true; },
+      try { const [pan] = await Promise.all([img(cfg.place + '-pano'), api.base ||= base(), lit(cfg)]); if (api.pl !== cfg.place) { api.pl = cfg.place; api.room = buildPlace(cfg.place); if (!place) { const later = () => { api.room = buildPlace(cfg.place); api.room.catch(again); }, again = () => setTimeout(() => { if (api.pl === cfg.place && !place) later(); }, 4000); api.room.catch(again); } } if (place) await api.room; if (api.k === k) api.pan = pan; } catch (e) { api.k = api.pl = ''; throw e; }
+      if (api.k !== k) return false; light(cfg); U.uLm.value = LT[lmN(cfg)]; buildTable(cfg); scene.traverse(m => { if (m.material?.envMap) { m.material.envMap = null; m.material.needsUpdate = true; } }); api.ready = true; const hid = []; scene.traverse(m => { if (!m.visible) { hid.push(m); m.visible = true; } }); api.render(); hid.forEach(m => m.visible = false); return true; },
     set(list) { const seen = new Set(); for (const o of list) { seen.add(o.id); const m = geoBall(o.id); m.visible = !o.out; m.position.set(o.x, R, o.z); if (o.q) m.quaternion.set(...o.q); } for (const [id, m] of balls) if (!seen.has(id)) m.visible = false; },
     frame(rep, t) { const n = rep.frames.length - 1, f = Math.min(n, Math.max(0, t * FPS)), i = Math.floor(f), k = f - i, a = rep.frames[i], b = rep.frames[Math.min(n, i + 1)], q = new T.Quaternion(); rep.ids.forEach((id, j) => { const o = j * STRIDE, m = geoBall(id); m.visible = !a[o + 7]; if (!m.visible) return; m.position.set(a[o] + (b[o] - a[o]) * k, R + a[o + 1] + (b[o + 1] - a[o + 1]) * k, a[o + 2] + (b[o + 2] - a[o + 2]) * k); m.quaternion.set(a[o + 3], a[o + 4], a[o + 5], a[o + 6]).slerp(q.set(b[o + 3], b[o + 4], b[o + 5], b[o + 6]), k); }); },
     // العصا: pull المسافة عن البيضا
@@ -143,7 +145,7 @@ export function make(cv) {
     render(t = 0) { if (rise) lift(); CUT.value = cam.near > 0.1 ? 1 : 0; let i = 0; if (api.ready) for (const m of balls.values()) if (m.visible && i < 16) { const q = m.quaternion; U.uB.value[i].set(m.position.x, m.position.y, m.position.z, R); U.uC.value[i].copy(BC[m.userData.id] || BC[8]); U.uY.value[i].set(2 * (q.x * q.y - q.w * q.z), 1 - 2 * (q.x * q.x + q.z * q.z), 2 * (q.y * q.z + q.w * q.x), 0); U.uZ.value[i++].set(2 * (q.x * q.z + q.w * q.y), 2 * (q.y * q.z - q.w * q.x), 1 - 2 * (q.x * q.x + q.y * q.y), 0); } while (i < 16) U.uB.value[i++].w = 0; post.render(scene, cam, foc[0], foc[1], look.ex, t); },
     pick(nx, ny) { const r = new T.Raycaster(); r.setFromCamera(new T.Vector2(nx, ny), cam); const p = V(); const hit = r.ray.intersectPlane(new T.Plane(V(0, 1, 0), -R), p); return hit ? { x: p.x, z: p.z } : null; },
     // إضاءة غرفة اللبس: نقرّب لمبة من اللاعب، وترجع مكانها إذا طلع
-    fitLight(on) { look.p.forEach((p, i) => { lamps[i].position.set(...(on && i < 2 ? [i ? 2.35 : 1.1, 0.95, -0.1] : p)); lamps[i].intensity = on ? 1.5 : look.k * 2.9; }); },
+    fitLight(on) { look.p.forEach((p, i) => { lamps[i].position.set(...(on && i < 2 ? [i ? 2.35 : 1.1, 0.95, -0.1] : p)); lamps[i].intensity = on ? 1.5 : look.k * 2.4; }); },
     screen(x, z) { const p = V(x, R, z).project(cam); return { x: (p.x + 1) / 2, y: (1 - p.y) / 2 }; },
     view(pos, at, up, k) { const m = new T.Matrix4().lookAt(pos, at, up), q = new T.Quaternion().setFromRotationMatrix(m); if (k >= 1) { cam.position.copy(pos); cam.quaternion.copy(q); } else { cam.position.lerp(pos, k); cam.quaternion.slerp(q, k); } },
     V
