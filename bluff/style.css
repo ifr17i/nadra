@@ -248,7 +248,7 @@ figcaption b{display:block;color:var(--bone);font-size:18px;line-height:1.25}
 #tab{min-width:104px;top:calc(8px + var(--st))}#tab h2{font-size:18px;margin-bottom:5px}#tabI{width:28px}#tabC{font-size:12.5px}#tabC b{font-size:14px;letter-spacing:-.01em}#tab>div{gap:5px}
 #time{width:40px;height:40px;font-size:19px;top:calc(6px + var(--st))}
 #mineR{top:calc(50px + var(--st));font-size:12px;grid-auto-flow:row;gap:0}#mineR svg{width:38px;height:38px}
-#say,#say.low{top:22%;left:39.5%;font-size:13px}#say b{font-size:15px}#say strong{font-size:19px}#say.slam{top:23%;left:37.5%}#say .liar{font-size:min(56px,14.5vh)}
+#say,#say.low{top:22%;left:39.5%;font-size:13px}#say b{font-size:15px}#say strong{font-size:19px}#say.slam{top:23%;left:calc(37.5% + var(--sx,0%))}#say .liar{font-size:min(56px,14.5vh)}
 #verdict{top:22%;left:39.5%;font-size:24px}
 #deckis{left:35%;right:auto;top:12%;transform:translateX(-50%);justify-items:center;font-size:19px}
 .my.dice #look{left:calc(14px + var(--sl));right:auto}

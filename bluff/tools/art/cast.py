@@ -6,7 +6,7 @@ unit = lambda v: v / np.linalg.norm(v)
 hd = unit(WR - EL); hs = unit(A(0, 0, 1) - hd * hd[2]); hn = np.cross(hd, hs)
 H = lambda a, b, c: tuple(WR + a * hd + b * hs + c * hn)
 # four fingers and a thumb with the proportions of a real hand: knuckle along and across, three bone lengths, thickness, spread at the tip
-FB = [(.094, .0335, .041, .025, .021, .0106, .006), (.099, .0112, .045, .029, .022, .0110, .0015), (.095, -.0112, .042, .027, .021, .0105, -.004), (.086, -.0325, .033, .020, .019, .0092, -.011)]
+FB = [(.094, .0335, .041, .025, .021, .0104, .010), (.099, .0112, .045, .029, .022, .0108, .0015), (.095, -.0112, .042, .027, .021, .0103, -.0055), (.086, -.0325, .033, .020, .019, .0092, -.015)]
 def fj(i):  # joints of a finger, a little bent as a hand at ease is
     a, z, l1, l2, l3, r, sp = FB[i]; t = l1 + l2 + l3; at = lambda d, c: (a + d, z + sp * d / t, c); return [at(0, 0), at(l1, .003), at(l1 + l2, .008), at(t, .016)]
 TH = [(.028, .036, .006), (.064, .064, .014), (.090, .078, .020), (.113, .086, .025)]
@@ -20,6 +20,7 @@ def skeleton(eye, ear, jaw, neck=(0, 1.485, -.02), head=(0, 1.585, 0)):
         b += [('thigh' + s, 'hips', X((.095, .92, 0))), ('shin' + s, 'thigh' + s, X((.115, .52, .01))), ('foot' + s, 'shin' + s, X((.12, .10, -.02)))]
     return b
 def hand(col, claw, tip=None, fat=1.):  # +c is the palm side
+    global NAIL; NAIL = claw
     tip = col if tip is None else tip; g = min(max(fat, .95), 1.05); pad = col * .55 + tip * .45
     q = [box(H(.050, 0, -.001), (.050, .040, .0135), .013, 'handL', col, .02, R=np.stack([hd, hs, hn], 1)), cone(H(-.030, 0, 0), H(.012, 0, 0), .0318, .0295, 'handL', col, .03),
          cone(H(.012, .024, .010), H(.050, .036, .012), .017, .015, 'handL', col, .014), cone(H(.014, -.026, .010), H(.062, -.030, .009), .014, .012, 'handL', col, .014), cone(H(.078, .028, .009), H(.074, -.028, .008), .0095, .0085, 'handL', col, .012)]
@@ -27,16 +28,16 @@ def hand(col, claw, tip=None, fat=1.):  # +c is the palm side
         a, z = FB[i][:2]; q += [ell(H(a - .003, z, -.0075), (.0105, .0095, .0095), 'handL', col, .008), cone(H(.030, z * .45, -.0125), H(a - .010, z * .94, -.0125), .0032, .0042, 'handL', col, .008)]
     c = []
     for i in range(4):
-        j = fj(i); r = FB[i][5] * g; o = lambda p, d: H(p[0], p[1], p[2] + d); m = lambda p, w, k, d: H(*(p[n] + (w[n] - p[n]) * k + (d if n == 2 else 0) for n in range(3)))
-        q += [cone(H(j[0][0] - .016, j[0][1], -.001), m(j[0], j[1], .92, 0), r * 1.10, r * .97, f'f{i}aL', col, .005), ell(m(j[0], j[1], .45, .004), (r * 1.5, r * .92, r * .8), f'f{i}aL', col, .005),
-              ell(o(j[1], -.0022), (r * 1.05, r * 1.02, r * .92), f'f{i}bL', col, .004), cone(m(j[1], j[2], .06, 0), m(j[1], j[2], .95, 0), r * .96, r * .88, f'f{i}bL', tip, .004), ell(m(j[1], j[2], .5, .003), (r * 1.05, r * .85, r * .75), f'f{i}bL', tip, .004),
-              ell(o(j[2], -.0012), (r * .9, r * .92, r * .84), f'f{i}cL', tip, .004), cone(m(j[2], j[3], .08, 0), m(j[2], j[3], .66, .0005), r * .87, r * .78, f'f{i}cL', tip, .004), ell(m(j[2], j[3], .52, .0025), (r * .95, r * .80, r * .70), f'f{i}cL', tip, .004)]
-        c += [cone(m(j[2], j[3], .46, -r * .66), m(j[2], j[3], 1.30, -r * .30), r * .60, r * .16, f'f{i}cL', claw, .0015, flat=(tuple(hn), .42))]
+        j = fj(i); r = FB[i][5] * g * 1.03; o = lambda p, d: H(p[0], p[1], p[2] + d); m = lambda p, w, k, d: H(*(p[n] + (w[n] - p[n]) * k + (d if n == 2 else 0) for n in range(3)))
+        q += [cone(H(j[0][0] - .016, j[0][1], -.001), m(j[0], j[1], .92, 0), r * 1.02, r * .96, f'f{i}aL', col, .005), ell(m(j[0], j[1], .45, .004), (r * 1.5, r * .92, r * .8), f'f{i}aL', col, .005),
+              ell(o(j[1], -.0022), (r * 1.05, r * .99, r * .90), f'f{i}bL', col, .006), cone(m(j[1], j[2], .06, 0), m(j[1], j[2], .95, 0), r * .98, r * .91, f'f{i}bL', tip, .006), ell(m(j[1], j[2], .5, .003), (r * 1.05, r * .85, r * .75), f'f{i}bL', tip, .004),
+              ell(o(j[2], -.0012), (r * .92, r * .92, r * .86), f'f{i}cL', tip, .006), cone(m(j[2], j[3], .08, 0), m(j[2], j[3], .66, .0005), r * .90, r * .82, f'f{i}cL', tip, .006), ell(m(j[2], j[3], .52, .0025), (r * .95, r * .80, r * .70), f'f{i}cL', tip, .004)]
+        c += [cone(m(j[2], j[3], .84, -r * .38), m(j[2], j[3], 1.24, -r * .20), r * .50, r * .13, f'f{i}cL', claw, .002, flat=(tuple(hn), .55))]  # only the tip stands out; the nail itself is painted on (flesh)
     k = 1.0 * g; m = lambda n, w, d=0: H(*(TH[n][e] + (TH[n + 1][e] - TH[n][e]) * w + (d if e == 2 else 0) for e in range(3)))
     q += [cone(m(0, -.25), m(0, 1), .0185 * k, .0135 * k, 'taL', col, .014), ell(H(.052, .030, .001), (.020, .020, .008), 'handL', col, .012), ell(m(1, 0, -.001), (.0140 * k,) * 3, 'tbL', col, .005), cone(m(1, .05), m(1, .95), .0128 * k, .0118 * k, 'tbL', tip, .005),
           ell(m(2, 0, -.001), (.0124 * k,) * 3, 'tcL', tip, .004), cone(m(2, .05), m(2, .62), .0120 * k, .0104 * k, 'tcL', tip, .004), ell(m(2, .5, .003), .0108 * k, 'tcL', pad, .004)]
-    td = A(*TH[3]) - A(*TH[2]); td = td[0] * hd + td[1] * hs + td[2] * hn; tn = np.cross(unit(td), unit(np.cross(hn * .10 + hs * -1., unit(td)))); tn = unit(tn); tn = tn if tn @ (hs - hn * .10) > 0 else -tn; P0, P1 = A(*m(2, .42)), A(*m(2, 1.22))
-    c += [cone(tuple(P0 + tn * .0096), tuple(P1 + tn * .0062), .0074, .0020, 'tcL', claw, .0015, flat=(tuple(tn), .42))]
+    td = A(*TH[3]) - A(*TH[2]); td = td[0] * hd + td[1] * hs + td[2] * hn; tn = np.cross(unit(td), unit(np.cross(hn * .10 + hs * -1., unit(td)))); tn = unit(tn); tn = tn if tn @ (hs - hn * .10) > 0 else -tn; P0, P1 = A(*m(2, .50)), A(*m(2, 1.12))
+    c += [cone(tuple(P0 + tn * .0094), tuple(P1 + tn * .0058), .0064, .0020, 'tcL', claw, .0015, flat=(tuple(tn), .42))]
     return [q, c]
 def hq(p): x = p * A(1, 1, 1); x = np.stack([np.abs(p[:, 0]), p[:, 1], p[:, 2]], 1) - WR; return x @ hd, x @ hs, x @ hn  # along, across, towards the palm
 def skin(p, n):  # fine skin: creases over the finger joints and across the palm, folds at the wrist
@@ -49,11 +50,13 @@ def skin(p, n):  # fine skin: creases over the finger joints and across the palm
     for e in (-.004, .003): o = o - .0005 * np.exp(-(((a - e) / .0012) ** 2)) * pl
     return o
 def flesh(p, c, w):  # joints a little darker and warmer, the palm paler, veins barely there
-    a, b, t = hq(p); k = np.zeros(len(p), F)
+    a, b, t = hq(p); k = np.zeros(len(p), F); nl = np.zeros(len(p), F); cu = np.zeros(len(p), F)
     for i in range(4):
         j = fj(i); on = np.exp(-((b - j[1][1]) / .009) ** 4)
         for e, s_, d in ((j[0][0], .010, .7), (j[1][0], .0065, 1.), (j[2][0], .005, .7)): k = np.maximum(k, on * d * np.exp(-((a - e) / s_) ** 2) * (t < .006))
-    k = k * (w == 0); c = c * (1 - k[:, None] * A(.16, .24, .26)); pl = soft(t, .006, .016) * (w == 0) * (a > -.005); c = mix(c, np.clip(c * A(1.16, 1.08, 1.04) + .02, 0, 1), pl * .8); return c * (.90 + .20 * fbm(p, 95, 3))[:, None]
+        l = j[3][0] - j[2][0]; u = (a - j[2][0]) / l; r = FB[i][5]; x = (b - j[2][1] - (j[3][1] - j[2][1]) * u) / (r * .62); top = soft(j[2][2] + .008 * u - r * .22 - t, 0, r * .16) * (np.abs(x) < 3)
+        q = np.maximum((np.clip(.80 - u, 0, 9) / .30) ** 2 + x ** 2, np.where(u > .8, x ** 2, 0)); nl = np.maximum(nl, top * (1 - soft(q, .84, 1.06))); cu = np.maximum(cu, top * np.exp(-((q - 1.12) / .16) ** 2))
+    k = k * (w == 0); c = c * (1 - k[:, None] * A(.16, .24, .26)); c = c * (1 - .28 * (cu * (w == 0))[:, None]); c = mix(c, NAIL * 1.25 + .03, nl * (w == 0)); pl = soft(t, .006, .016) * (w == 0) * (a > -.005); c = mix(c, np.clip(c * A(1.16, 1.08, 1.04) + .02, 0, 1), pl * .8); return c * (.90 + .20 * fbm(p, 95, 3))[:, None]
 def arms(col, bulk=1., sleeve=None):  # sleeve: (colour, how far down 0..2, cuff colour)
     m = lambda a, b, t: tuple(a + (b - a) * t); q = [ell(SH + A(.012, .0, 0), (.062 * bulk, .066 * bulk, .062 * bulk), 'armL', col, .04), cone(m(SH, EL, .1), m(SH, EL, .5), .05 * bulk, .052 * bulk, 'armL', col, .03), cone(m(SH, EL, .5), EL, .05 * bulk, .038, 'armL', col, .03), cone(EL, m(EL, WR, .35), .039, .044 * bulk, 'foreL', col, .03), cone(m(EL, WR, .35), WR, .043 * bulk, .03, 'foreL', col, .03)]
     s = []
@@ -96,7 +99,7 @@ EYEBOX = lambda e, r: ((e[0] - r - .008, e[1] - r - .008, e[2] - r - .008), (e[0
 flip = lambda lo, hi: ((-hi[0], lo[1], lo[2]), (-lo[0], hi[1], hi[2]))
 def assemble(name, N, body, head, hnd, eye, er, bones, detail, tint, headbox, eyeL, tris=(8000, 8600, 4600, 800)):
     hl = [fr(l) for l in hnd]; lo, hi = (.50, .86, -.12), (.76, 1.13, .13); el, eh = EYEBOX(eye, er); ey = [fr(l) for l in eyeL]
-    R = [(body, (-.66, -.02, -.24), (.66, 1.58, .27), .0062, tris[0], 1.), (head, headbox[0], headbox[1], .0036, tris[1], 1.9), (hl, lo, hi, .0018, tris[2], 1.5), (hl, *flip(lo, hi), .0018, tris[2], 1.5), (ey, el, eh, .0017, tris[3], 2.), (ey, *flip(el, eh), .0017, tris[3], 2.)]
+    R = [(body, (-.66, -.02, -.24), (.66, 1.58, .27), .0062, tris[0], 1.), (head, headbox[0], headbox[1], .0036, tris[1], 1.9), (hl, lo, hi, .0014, tris[2], 1.5), (hl, *flip(lo, hi), .0014, tris[2], 1.5), (ey, el, eh, .0017, tris[3], 2.), (ey, *flip(el, eh), .0017, tris[3], 2.)]
     return build(name, R, bones, N, detail, tint, f'../../assets/{name}.bin')
 
 def falcon(N):
