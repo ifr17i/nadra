@@ -42,7 +42,7 @@ export function kit(ac, out, t0) {
   return k;
 }
 
-const LOOP = 151.88, LEVEL = .42, QUIET = .11;
+const LOOP = 168.75556, LEVEL = .26, QUIET = .08;
 export function makeSound({ dir = 'assets/', ver = '1', voices = [] } = {}) {
   let ac, sfx, mus, main, muted = false, want = false, src = null, from = 0, at = 0, low = false;
   const wake = () => {

@@ -1,11 +1,11 @@
 Bluff Room. Characters, bar, props, cards, sign, sound effects and code are original work made for this site.
 
-Music: "A Good Bass for Gambling" by Komiku, from FreePD - CC0 1.0 - trimmed, looped and softened
+Music: "A Good Bass for Gambling" by Komiku, from FreePD - CC0 1.0 - trimmed, looped, slowed and softened
 Voices saying "liar" are people reading for LibriVox (public domain), one word cut from each recording:
-  falcon - Blane Aden McKoy, The Adventures of Tom Sawyer (version 3), chapter 1 - https://librivox.org/the-adventures-of-tom-sawyer-version-3-by-mark-twain/
+  falcon - Bruce Pirie as Othello, Othello, act 5 - https://archive.org/details/othello_1005_librivox
   camel - John Greenman, The Adventures of Tom Sawyer, chapter 1 - https://archive.org/details/tom_sawyer_librivox
   hyena - Mark F. Smith, The Tragedy of Macbeth, act 5 - https://librivox.org/the-tragedy-of-macbeth-by-william-shakespeare/
-  fennec - Eden Rea-Hedrick, The Adventures of Tom Sawyer (dramatic reading), chapter 1 - https://archive.org/details/adventures_of_tom_sawyer_1402_librivox
+  fennec - Phill Benson as Macbeth, The Tragedy of Macbeth (version 2), act 5 - https://archive.org/details/tragedy_macbeth_1305_librivox
 
 three.js 0.170.0 - MIT - https://github.com/mrdoob/three.js
 fflate (bundled with three.js) - MIT - https://github.com/101arrowz/fflate
