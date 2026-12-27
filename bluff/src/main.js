@@ -15,10 +15,10 @@ const G = { L: null, v: null, seq: -1, no: -1, clock: null, q: [], run: false, t
 let H = null, N = null, stage = null, screen = 'load', lock = null;
 const nm = id => { const p = [...(G.L?.seats || []), ...(G.L?.wait || [])].find(x => x.id === id); return p ? p.name : ''; }, you = id => id === me ? 'You' : nm(id);
 // ---------- screens
-function show(n) { screen = n; document.body.dataset.s = n; for (const e of document.querySelectorAll('.scr')) { const on = e.id === n; e.hidden = !on; } }
+function show(n) { screen = n; netMsg(G.net || ''); document.body.dataset.s = n; for (const e of document.querySelectorAll('.scr')) { const on = e.id === n; e.hidden = !on; } }
 let dlgBack = null; function dlg(n) { const d = $('#' + n); dlgBack = document.activeElement; d.showModal ? d.showModal() : d.setAttribute('open', ''); } const shut = () => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); dlgBack?.focus?.({ preventScroll: true }); };
 let toastT; function toast(m, ms = 2600) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
-const netMsg = m => { const b = $('#net'); b.textContent = m; b.hidden = !m; };
+const netMsg = m => { G.net = m; if (H && screen === 'game' && !(G.L?.seats || []).some(p => !p.bot && p.id !== me)) m = ''; const b = $('#net'); b.textContent = m; b.hidden = !m; };
 async function awake() { try { if (!lock && navigator.wakeLock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => lock = null); } } catch { } }
 // ---------- sessions
 function openHost({ solo = false, saved = null, name }) {
@@ -34,8 +34,8 @@ function home() { show('menu'); stage.menu(); hud(); if (qs.get('r')) history.re
 function got(m) {
   if (m.L) G.L = m.L; if (LOCAL) (window.netlog ||= []).push(m);
   switch (m.t) {
-    case 'lobby': if (!G.L.playing) { if (G.v) { G.v = null; G.q = []; G.clock = null; G.seq = -1; } lobby(); } else if (screen !== 'game') { show('game'); if (G.v) snap(); } else { stage.names(G.L); labelsText(); } break;
-    case 'sync': G.seq = m.seq; G.no = m.no; if (!m.v) { G.v = null; lobby(); break; } G.v = m.v; G.q = []; G.clock = m.busy || m.v.phase !== 'turn' ? null : { no: m.no, end: performance.now() + m.left }; show('game'); snap(); break;
+    case 'lobby': if (!G.L.playing) { G.run = false; if (G.v) { G.v = null; G.q = []; G.clock = null; G.seq = -1; } lobby(); } else if (screen !== 'game') { show('game'); if (G.v) snap(); } else { stage.names(G.L); labelsText(); } break;
+    case 'sync': G.seq = m.seq; G.no = m.no; if (!m.v) { G.v = null; G.run = false; G.q = []; lobby(); break; } G.v = m.v; G.q = []; G.clock = m.busy || m.v.phase !== 'turn' ? null : { no: m.no, end: performance.now() + m.left }; show('game'); snap(); break;
     case 'ev': if (G.seq >= 0 && m.seq !== G.seq + 1 && G.v) { G.seq = m.seq; G.no = m.no; G.v = m.v; G.q = []; snap(); break; } G.seq = m.seq; G.q.push(m); pump(); break;
     case 'clock': G.clock = { no: m.no, end: performance.now() + m.left }; hud(); break;
     case 'ff': if (m.seq === G.seq) stage.skip(m.k); break;
@@ -52,8 +52,8 @@ async function pump() {
 }
 // ---------- what the stage asks the page to show
 const ui = {
-  labels(a) { const box = $('#labels'); for (const e of box.children) e.dataset.ok = 0; for (const p of a) { const e = lab[p.id]; if (!e) continue; e.dataset.ok = p.ok ? 1 : 0; e.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,${screen === 'lobby' ? '0' : '-100%'})`; } },
-  table(t) { G.tableOf = t; hud(); }, deck(on) { $('#deckis').hidden = !on; },
+  labels(a) { const box = $('#labels'); for (const e of box.children) e.dataset.ok = 0; const W = innerWidth, lob = screen === 'lobby'; for (const p of a) { const e = lab[p.id]; if (!e) continue; if (!lob) { p.x = Math.max(44, Math.min(W - 44, p.x)); p.y = Math.max(Math.abs(p.x - W / 2) < 90 ? 108 : p.x < W / 2 ? 150 : 158, p.y); if (W > innerHeight) p.y = Math.max(Math.abs(p.x - W / 2) < 90 ? 104 : 60, Math.min(p.y, innerHeight)); } e.dataset.ok = p.ok ? 1 : 0; e.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,${screen === 'lobby' ? '0' : '-100%'})`; } },
+  table(t) { G.tableOf = t; hud(); }, deck(on) { $('#deckis').hidden = !on; document.body.classList.toggle('dk', on); },
   claim(by, n, t) { const e = $('#say'); e.replaceChildren(el('b', '', you(by)), el('i', '', by === me ? 'CLAIM' : 'CLAIMS'), el('strong', '', `${n} x ${n > 1 ? PLURAL[t] : NAME[t]}`)); pop(e, 'fly'); setTimeout(() => claimHud({ by, n }), 900); },
   bid(by, n, f) { const e = $('#say'), s = el('strong', 'dice', n + ' x '); s.insertAdjacentHTML('beforeend', dieSvg(f)); e.replaceChildren(el('b', '', by === me ? 'Your bid' : nm(by) + '’s bid'), s); pop(e, 'fly'); setTimeout(() => claimHud({ by, n, face: f }), 900); },
   liar(by, on, auto) { const e = $('#say'); e.replaceChildren(el('b', '', auto ? 'Last cards, automatic call' : `${you(by)} ${by === me ? 'call' : 'calls'} ${on === me ? 'you' : nm(on)}`), el('strong', 'liar', 'LIAR!')); pop(e, 'slam'); buzz([40, 40, 90]); },
@@ -68,7 +68,7 @@ const pop = (e, c) => { e.className = ''; void e.offsetWidth; e.className = c; }
 let lab = {};
 function labelsText(v = G.v) {
   const box = $('#labels'), lob = screen === 'lobby', L = G.L; if (!L) { box.replaceChildren(); lab = {}; return; } const ids = L.seats.map(p => p.id); for (const k in lab) if (!ids.includes(k)) { lab[k].remove(); delete lab[k]; }
-  for (const p of L.seats) { let e = lab[p.id]; if (!e) { e = lab[p.id] = el('div', 'lab'); box.append(e); } const g = v?.players.find(x => x.id === p.id), n = el('span', 'nm', p.name); e.replaceChildren(n); e.classList.toggle('off', !p.on && !p.bot); e.classList.toggle('turn', !lob && v?.turn === p.id && v.phase === 'turn'); if (!p.on && !p.bot) n.append(el('small', '', ' away')); if (lob) { if (p.id === L.host) n.prepend(el('small', 'crown', 'HOST ')); else if (p.bot) n.append(el('small', '', ' bot')); if (H && p.id !== me) { const x = el('button', 'kick', '×'); x.setAttribute('aria-label', 'Remove ' + p.name); x.onclick = () => send({ t: 'kick', id: p.id }); e.append(x); } }
+  for (const p of L.seats) { let e = lab[p.id]; if (!e) { e = lab[p.id] = el('div', 'lab'); box.append(e); } const g = v?.players.find(x => x.id === p.id), n = el('span', 'nm', p.name); e.replaceChildren(n); e.classList.toggle('off', !p.on && !p.bot); e.classList.toggle('turn', !lob && v?.turn === p.id && v.phase === 'turn'); if (!p.on && !p.bot) n.append(el('small', '', ' away')); if (lob) { if (p.id === L.host) n.prepend(el('small', 'crown', 'HOST ')); else if (p.bot) n.append(el('small', '', ' bot')); if (H && p.id !== me) { const x = el('button', 'kick', '×'); x.setAttribute('aria-label', 'Remove ' + p.name); x.onclick = () => send({ t: 'kick', id: p.id }); e.prepend(x); } }
     else if (g) { e.classList.toggle('dead', !g.alive && !G.run || stage.seats[p.id]?.alive === false); const r = el('span', 'rv'); if (v.mode === 'deck') { const k = G.shown?.[p.id] ?? (G.run && G.v0 ? G.v0.players.find(x => x.id === p.id)?.shots ?? g.shots : g.shots); r.innerHTML = cyl(k, 20); r.append(`(${k}|6)`); } else { const k = G.shownB?.[p.id] ?? (G.run && G.v0 ? G.v0.players.find(x => x.id === p.id)?.bottles ?? g.bottles : g.bottles); r.innerHTML = BOT.repeat(k); } e.append(r); } }
   if (!G.run) { G.shown = G.shownB = null; }
 }
@@ -124,7 +124,7 @@ function howArt() { for (const c of document.querySelectorAll('canvas[data-card]
 // ---------- start
 async function boot() {
   const bar = $('#bar'), fail = (e, m) => { console.error(e); $('#loadM').textContent = m; $('#retry').hidden = false; bar.parentElement.hidden = true; }; $('#retry').onclick = () => location.reload(); howArt();
-  try { stage = new Stage($('#cv'), ui, S); } catch (e) { return fail(e, 'This browser could not start 3D graphics. Update it or try another one.'); } if (LOCAL && qs.get('dpr')) { stage.dpr = +qs.get('dpr'); stage.fixed = 1; } $('#cv').addEventListener('webglcontextlost', e => { e.preventDefault(); show('load'); fail(e, 'The graphics stopped. Tap to come back to your seat.'); });
+  try { stage = new Stage($('#cv'), ui, S); } catch (e) { return fail(e, 'This browser could not start 3D graphics. Update it or try another one.'); } if (LOCAL && qs.get('dpr')) { stage.dpr = +qs.get('dpr'); stage.fixed = 1; } if (LOCAL && qs.get('lite')) stage.lite = +qs.get('lite'); $('#cv').addEventListener('webglcontextlost', e => { e.preventDefault(); show('load'); fail(e, 'The graphics stopped. Tap to come back to your seat.'); });
   try { await stage.load(n => { bar.style.transform = `scaleX(${Math.min(1, n / 2450000)})`; }); } catch (e) { return fail(e, 'Some files did not arrive. Check the connection and try again.'); }
   wire(); sound(); stage.menu(); for (const b of document.querySelectorAll('#cast button')) b.querySelector('img').src = stage.portrait(b.dataset.c); stage.setView('menu', 0); requestAnimationFrame(t => { tick.t = t; tick(); });
   const old = LS.get('host'), j = LS.get('join'), fresh = x => x && Date.now() - x.at < 15 * 6e4; if (fresh(old) && (!net.asked || net.asked === old.code)) { openHost({ solo: old.solo, saved: old, name: LS.get('name') }); return; } LS.set('host', null); show('menu'); if (net.asked) { if (fresh(j) && j.code === net.asked && LS.get('name')) openJoin(j.code, LS.get('name')); else ask('join'); }
