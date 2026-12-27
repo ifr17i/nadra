@@ -1,0 +1,28 @@
+// ضوء الأجسام. اللاصق ياخذ ضوءه من نفس نقطة الجدار اللي وراه (خريطة الضوء)، فما له ظل ولا لمعة تفضحه.
+import * as T from 'three';
+const NONE = new T.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); NONE.needsUpdate = true;
+export const KEY = new T.Vector3(-.45, .8, .4).normalize();
+export function skin(map) {
+  const m = new T.MeshBasicMaterial({ map }); m.u = { uLM: { value: NONE }, uA: { value: new T.Vector4() }, uB: { value: new T.Vector4() }, uR: { value: new T.Vector4(0, 0, 1, 1) }, uN: { value: new T.Vector3(0, 0, 1) }, uK: { value: 0 }, uI: { value: 1 }, uP: { value: new T.Vector3(1, 1, 1) }, uG: { value: 0 }, uL: { value: KEY } };
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, m.u);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP,vWN;').replace('#include <project_vertex>', '#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=(vec4(transformedNormal,0.)*viewMatrix).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP,vWN;uniform sampler2D uLM;uniform vec4 uA,uB,uR;uniform vec3 uN,uP,uL;uniform float uK,uI,uG;').replace('#include <opaque_fragment>', `{ vec3 N=normalize(vWN); vec4 w=vec4(vWP,1.); vec2 q=clamp(vec2(dot(uA,w),dot(uB,w)),uR.xy,uR.zw);
+      vec3 flat_=texture2D(uLM,q).rgb*uI*mix(.86,1.,smoothstep(-.15,.8,dot(N,uN)));
+      float d=dot(N,uL); vec3 live=uP*(.62+.22*N.y+.5*max(d,0.)+.10*pow(1.-abs(dot(N,normalize(cameraPosition-vWP))),3.));
+      outgoingLight=diffuseColor.rgb*mix(live,flat_,uK); outgoingLight=mix(outgoingLight,vec3(1.25),uG); }
+      #include <opaque_fragment>`); };
+  m.customProgramCacheKey = () => 'skin'; return m;
+}
+const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), e1 = new T.Vector3(), e2 = new T.Vector3(), g = new T.Vector3();
+// يربط الجسم بخريطة ضوء الوجه اللي هو عليه: مكان بالعالم -> مكان بالخريطة
+export function onFace(m, hit, world) {
+  const G = hit.object.geometry, P = G.attributes.position, U = G.attributes.uv1, ch = hit.object.userData.ch?.[hit.face.materialIndex]; if (!U || !ch) return false; const { a: i, b: j, c: k } = hit.face; a.fromBufferAttribute(P, i); b.fromBufferAttribute(P, j); c.fromBufferAttribute(P, k); e1.subVectors(b, a); e2.subVectors(c, a);
+  const d11 = e1.dot(e1), d12 = e1.dot(e2), d22 = e2.dot(e2), D = d11 * d22 - d12 * d12; if (Math.abs(D) < 1e-12) return false; const u = m.u, f = (get, out) => { const s = get(U, j) - get(U, i), t = get(U, k) - get(U, i), p = (s * d22 - t * d12) / D, q = (t * d11 - s * d12) / D; g.copy(e1).multiplyScalar(p).addScaledVector(e2, q); out.set(g.x, g.y, g.z, get(U, i) - g.dot(a)); };
+  f((x, n) => x.getX(n), u.uA.value); f((x, n) => x.getY(n), u.uB.value); u.uR.value.set(...ch); u.uLM.value = world.lm; u.uI.value = world.top; return true;
+}
+// سطوع المكان تحت اللاعب الماشي، من خريطة الضوء المصغرة
+export function prober(world) {
+  const im = world.lm.image, n = 512, cv = document.createElement('canvas'); cv.width = cv.height = n; const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, n, n); const d = x.getImageData(0, 0, n, n).data, ray = new T.Raycaster(), dn = new T.Vector3(0, -1, 0), lin = v => Math.pow(v / 255, 2.2);
+  return (p, out) => { ray.set(a.set(p.x, p.y + .5, p.z), dn); ray.far = 4; const h = ray.intersectObjects(world.solids, true)[0]; if (!h?.uv1) return out.set(.8, .8, .8); const i = (Math.min(n - 1, h.uv1.y * n | 0) * n + Math.min(n - 1, h.uv1.x * n | 0)) * 4, r = lin(d[i]) * world.top, gg = lin(d[i + 1]) * world.top, bb = lin(d[i + 2]) * world.top; return out.set(.3 + r * .62, .3 + gg * .62, .3 + bb * .62).clampScalar(.3, 1.7); };
+}
+let blobTex; export function blob() { if (!blobTex) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), r = x.createRadialGradient(32, 32, 2, 32, 32, 32); r.addColorStop(0, 'rgba(0,0,0,.62)'); r.addColorStop(.5, 'rgba(0,0,0,.28)'); r.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); blobTex = new T.CanvasTexture(c); } const m = new T.Mesh(new T.PlaneGeometry(.75, .75).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.renderOrder = 1; return m; }

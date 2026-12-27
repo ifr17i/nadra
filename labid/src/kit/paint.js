@@ -6,7 +6,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { POSES } from './poses.js';
 export const N = 256;                                      // texture side. 256 = 256 KB per player on the graphics card
 const S = 1.3, q = v => Math.round(Math.max(-1, Math.min(1, v / S)) * 32767), uq = v => v / 32767 * S;
-export function bodyKit(gltf) {
+export function bodyKit(gltf, skin = map => new T.MeshStandardMaterial({ map, roughness: .85 })) {
   let src; gltf.scene.traverse(o => { if (o.isSkinnedMesh) src = o; });
   // for every texel: where on the resting body it sits, and which way that skin looks
   const g = src.geometry, P = g.attributes.position, U = g.attributes.uv, M = g.attributes.normal, I = g.index.array, pos = new Float32Array(N * N * 3), nor = new Float32Array(N * N * 3), own = new Uint8Array(N * N), v = i => [U.getX(i) * N, U.getY(i) * N];
@@ -22,7 +22,7 @@ export function bodyKit(gltf) {
   return { L, pos, nor, own, make() {
     const root = clone(gltf.scene), px = new Uint8Array(N * N * 4).fill(245), tex = new T.DataTexture(px, N, N); let mesh; for (let i = 3; i < px.length; i += 4) px[i] = 255;
     tex.colorSpace = T.SRGBColorSpace; tex.magFilter = T.LinearFilter; tex.minFilter = T.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.flipY = false; tex.needsUpdate = true;
-    root.traverse(o => { if (o.isSkinnedMesh) mesh = o; }); mesh.material = new T.MeshStandardMaterial({ map: tex, roughness: .85 }); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
+    root.traverse(o => { if (o.isSkinnedMesh) mesh = o; }); mesh.material = skin(tex); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
     const bones = Object.fromEntries(mesh.skeleton.bones.map(b => [b.name, b])), rest = Object.fromEntries(mesh.skeleton.bones.map(b => [b.name, b.getWorldQuaternion(new T.Quaternion())])), hips0 = bones.hips.position.clone(), log = [];
     const body = { root, mesh, bones, tex, px, log,
       // d: { p: [x,y,z] on the resting body, n: [x,y,z], r: metres, c: [r,g,b] 0..255 }
@@ -41,7 +41,7 @@ export function bodyKit(gltf) {
 const cache = new WeakMap();
 export function pick(hit) {
   const m = Array.isArray(hit.object.material) ? hit.object.material[hit.face.materialIndex] : hit.object.material, c = m.color.clone(), t = m.map;
-  if (t?.image && hit.uv) { let d = cache.get(t.image); if (!d) { if (t.image.data) d = t.image; else { const a = document.createElement('canvas'), s = Math.min(1, 512 / t.image.width); a.width = t.image.width * s; a.height = t.image.height * s; const x = a.getContext('2d', { willReadFrequently: true }); x.drawImage(t.image, 0, 0, a.width, a.height); d = x.getImageData(0, 0, a.width, a.height); } cache.set(t.image, d); }
+  if (t?.image && hit.uv) { let d = cache.get(t.image); if (!d) { if (t.image.data) d = t.image; else { const a = document.createElement('canvas'), s = Math.min(1, 256 / t.image.width); a.width = t.image.width * s; a.height = t.image.height * s; const x = a.getContext('2d', { willReadFrequently: true }); x.drawImage(t.image, 0, 0, a.width, a.height); d = x.getImageData(0, 0, a.width, a.height); } cache.set(t.image, d); }
     const u = t.transformUv(hit.uv.clone()), i = (Math.min(d.height - 1, Math.floor(u.y * d.height)) * d.width + Math.min(d.width - 1, Math.floor(u.x * d.width))) * 4; c.multiply(new T.Color().setRGB(d.data[i] / 255, d.data[i + 1] / 255, d.data[i + 2] / 255, T.SRGBColorSpace)); }
   const s = c.getHex(T.SRGBColorSpace); return [s >> 16, s >> 8 & 255, s & 255];
 }
@@ -50,11 +50,12 @@ export function pack(ds) { const b = new ArrayBuffer(ds.length * 13), v = new Da
 export function unpack(b) { const v = new DataView(b), out = []; for (let o = 0; o + 13 <= v.byteLength; o += 13) out.push({ p: [0, 2, 4].map(j => uq(v.getInt16(o + j))), n: [6, 7, 8].map(j => v.getInt8(o + j) / 127), r: v.getUint8(o + 9) / 1000, c: [10, 11, 12].map(j => v.getUint8(o + j)) }); return out; }
 export const tidy = d => unpack(pack([d]))[0];             // paint with this yourself too, so your screen equals theirs
 // a bot, or a test, paints itself: each patch of skin takes the colour that is behind it as seen from cam
-export function blend(body, cam, solids, r = .022, colour = (p, h) => h && pick(h)) {
-  const m = body.mesh, G = m.geometry, P = G.attributes.position, M = G.attributes.normal, I = G.index.array, ray = new T.Raycaster(), eye = cam.getWorldPosition(new T.Vector3()), out = []; body.root.updateMatrixWorld(true);
+export function blend(...a) { const out = []; for (const d of blendSteps(...a)) { a[0].dab(d); out.push(d); } return out; }
+// the same, one dab at a time, so a phone can spread it over many frames. The caller dabs
+export function* blendSteps(body, cam, solids, r = .022, colour = (p, h) => h && pick(h)) {
+  const m = body.mesh, G = m.geometry, P = G.attributes.position, M = G.attributes.normal, I = G.index.array, ray = new T.Raycaster(), eye = cam.getWorldPosition(new T.Vector3()); body.root.updateMatrixWorld(true);
   const W = [], p = new T.Vector3(), mix = (A, i, j) => i.reduce((s, v, k) => s + A.array[v * 3 + j] * w[k], 0); let w; for (let i = 0; i < P.count; i++) W.push(m.localToWorld(m.getVertexPosition(i, new T.Vector3()))); const taken = new Set();
   for (let t = 0; t < I.length; t += 3) { const v = [I[t], I[t + 1], I[t + 2]], [A, B, C] = v.map(i => W[i]), n = Math.max(1, Math.ceil(Math.max(A.distanceTo(B), B.distanceTo(C), C.distanceTo(A)) / r));
     for (let a = 0; a < n; a++) for (let b = 0; b < n - a; b++) { w = [(a + 1 / 3) / n, (b + 1 / 3) / n]; w.push(1 - w[0] - w[1]); const at = [0, 1, 2].map(j => mix(P, v, j)), no = [0, 1, 2].map(j => mix(M, v, j)), key = at.map(x => Math.round(x / r * 1.25)) + (no[2] > 0 ? 'f' : 'b'); if (taken.has(key)) continue; taken.add(key);
-      p.set(0, 0, 0).addScaledVector(A, w[0]).addScaledVector(B, w[1]).addScaledVector(C, w[2]); ray.set(eye, p.clone().sub(eye).normalize()); const c = colour(p, ray.intersectObjects(solids, true)[0]); if (c) out.push(tidy({ p: at, n: no, r, c })); } }
-  out.forEach(d => body.dab(d)); return out;
+      p.set(0, 0, 0).addScaledVector(A, w[0]).addScaledVector(B, w[1]).addScaledVector(C, w[2]); ray.set(eye, p.clone().sub(eye).normalize()); const c = colour(p, ray.intersectObjects(solids, true)[0]); if (c) yield tidy({ p: at, n: no, r, c }); } }
 }
