@@ -2,22 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=overlays-content">
 <title>Bluff Room</title><meta name="description" content="A bar, a round table and four liars. Play Deck or Dice with friends on your phones."><meta name="theme-color" content="#0b0706"><meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Bluff Room">
 <link rel="icon" href="icons/i192.png?v=2"><link rel="apple-touch-icon" href="icons/i180.png?v=2"><link rel="manifest" href="app.webmanifest?v=3">
-<script>
-// The game is always drawn wide. A page cannot turn an iPhone, so while the phone is upright the whole game sits in a frame turned a quarter, and stands upright only while a name or a code is typed
-if(self===top&&matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600){
-document.write('<style>html,body{margin:0;height:100%;overflow:hidden;background:#0b0706;overscroll-behavior:none}plaintext{display:none}iframe{position:fixed;left:0;top:0;border:0;transform-origin:0 0}i{position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}</style><i></i><plaintext>');
-const f=document.createElement('iframe'),pad=document.querySelector('i');let type=false,url='',back=0;
-f.title='Bluff Room';f.allow='autoplay;fullscreen';f.src=location.href;document.body.append(f);
-const lay=()=>{const g=navigator.standalone&&innerWidth<innerHeight?screen.height-innerHeight:0,W=innerWidth,H=innerHeight+(g>0&&g<100?g:0),tall=H>W,turn=tall&&!type,s=getComputedStyle(pad),[t,r,b,l]=['Top','Right','Bottom','Left'].map(k=>s['padding'+k]);
-f.style.width=(turn?H:W)+'px';f.style.height=(turn?W:H)+'px';f.style.transform=turn?`translateX(${W}px) rotate(90deg)`:'none';
-const e=f.contentDocument?.documentElement,v=turn?{t:r,r:b,b:l,l:t}:{t,r,b,l};if(e)for(const k in v)e.style.setProperty('--s'+k,v[k])};
-const text=e=>e&&/^(INPUT|TEXTAREA)$/.test(e.tagName)&&!/^(checkbox|radio|range|button)$/.test(e.type)&&e.getClientRects().length>0;
-const set=on=>{if(on!==type){type=on;lay();if(!on)scrollTo(0,0)}};
-const look=()=>{const d=f.contentDocument;if(!d)return;if(text(d.activeElement)){clearTimeout(back);back=0;set(true)}else if(type&&!back)back=setTimeout(()=>{back=0;if(!text(f.contentDocument?.activeElement))set(false)},350)};
-f.onload=()=>{f.contentDocument.addEventListener('focusin',look);f.contentDocument.addEventListener('focusout',()=>setTimeout(look));lay()};
-setInterval(()=>{look();try{const u=f.contentWindow.location.href;if(u!==url&&u!=='about:blank'){url=u;history.replaceState(null,'',u)}}catch(e){}},500);
-addEventListener('resize',lay);addEventListener('orientationchange',()=>setTimeout(lay,250));lay()}
-</script>
+<script src="turn.js?v=1" data-bg="#0b0706" data-key="#3a221b" data-hot="#f0b23c" data-ink="#f5e8d0" data-title="Bluff Room"></script>
 <link rel="preload" href="f/oswald-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="style.css?v=10"></head>
 <body data-s="load"><canvas id="cv" aria-label="The table"></canvas><div id="vig"></div><div id="labels"></div>
 <main>
