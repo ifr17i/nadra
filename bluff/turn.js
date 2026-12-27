@@ -1,8 +1,8 @@
 // The game is always played wide. A page cannot turn an iPhone or its keyboard, so while the phone is upright the whole
-// game sits in a frame turned a quarter, with a keyboard of its own turned the same way. bluff/ and bilyardo/ keep the same copy.
+// game sits in a frame turned a quarter, with a keyboard of its own turned the same way. 
 if (self === top && matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600) {
   const { bg, key, hot, ink, title } = document.currentScript.dataset;
-  document.write(`<style>html,body{margin:0;height:100%;overflow:hidden;background:${bg};overscroll-behavior:none}plaintext{display:none}iframe,#kb{position:fixed;left:0;top:0;border:0;transform-origin:0 0}
+  document.write(`<style>html,body{margin:0;height:100%;overflow:hidden;background:${bg};overscroll-behavior:none}plaintext{display:none}iframe,#kb{position:absolute;left:0;top:0;border:0;transform-origin:0 0}
 i{position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 #kb{display:flex;flex-direction:column;justify-content:flex-end;pointer-events:none;font:600 20px/1 system-ui,-apple-system,sans-serif;color:${ink};-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}#kb[hidden]{display:none}
 #kb>div{pointer-events:auto;background:${bg};box-shadow:0 -1px 0 #fff3,0 -14px 30px #0009;display:grid;gap:6px;padding:8px calc(10px + var(--r)) calc(8px + var(--b)) calc(10px + var(--l))}
@@ -31,8 +31,10 @@ i{position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe
   const own = () => { for (const e of f.contentDocument?.querySelectorAll('input,textarea') || []) { e.dataset.im ??= e.getAttribute('inputmode') || ''; const w = turned ? 'none' : e.dataset.im; if ((e.getAttribute('inputmode') || '') !== w) w ? e.setAttribute('inputmode', w) : e.removeAttribute('inputmode'); } };
   const look = () => { const a = f.contentDocument?.activeElement; own(); show(turned && field(a) ? a : null); };
   const lay = () => { const g = navigator.standalone && innerWidth < innerHeight ? screen.height - innerHeight : 0, W = innerWidth, H = innerHeight + (g > 0 && g < 100 ? g : 0), s = getComputedStyle(pad), [t, r, b, l] = ['Top', 'Right', 'Bottom', 'Left'].map(k => s['padding' + k]); turned = H > W;
-    for (const e of [f, kb]) { e.style.width = (turned ? H : W) + 'px'; e.style.height = (turned ? W : H) + 'px'; e.style.transform = turned ? `translateX(${W}px) rotate(90deg)` : 'none'; } const e = f.contentDocument?.documentElement, v = turned ? { t: r, r: b, b: l, l: t } : { t, r, b, l }; for (const k in v) { e?.style.setProperty('--s' + k, v[k]); kb.style.setProperty('--' + k, v[k]); } look(); };
+    // the saved iPhone app is told it is shorter than the screen. The page has to be that tall, or the end of the game is cut off
+    document.documentElement.style.height = document.body.style.height = H + 'px'; const far = Math.max(parseFloat(b) || 0, turned ? parseFloat(t) || 0 : 0) + 'px';
+    for (const e of [f, kb]) { e.style.width = (turned ? H : W) + 'px'; e.style.height = (turned ? W : H) + 'px'; e.style.transform = turned ? `translateX(${W}px) rotate(90deg)` : 'none'; } const e = f.contentDocument?.documentElement, v = turned ? { t: r, r: far, b: l, l: t } : { t, r, b, l }; for (const k in v) { e?.style.setProperty('--s' + k, v[k]); kb.style.setProperty('--' + k, v[k]); } look(); };
   f.onload = () => { const d = f.contentDocument; el = null; kb.hidden = true; new f.contentWindow.MutationObserver(own).observe(d, { childList: true, subtree: true }); d.addEventListener('focusin', look); d.addEventListener('focusout', () => setTimeout(look)); d.addEventListener('selectionchange', see); d.addEventListener('pointerdown', e => { if (el && !e.target.closest?.('input,textarea,label')) { const o = el; setTimeout(() => { o.blur(); look(); }, 350); } }, true); lay(); };
   setInterval(() => { look(); try { const u = f.contentWindow.location.href; if (u !== url && u !== 'about:blank') { url = u; history.replaceState(null, '', u); } } catch {} }, 500);
-  addEventListener('resize', lay); addEventListener('orientationchange', () => setTimeout(lay, 250)); lay();
+  addEventListener('resize', lay); addEventListener('orientationchange', () => { for (const t of [50, 250, 600, 1200]) setTimeout(lay, t); }); lay();
 }
