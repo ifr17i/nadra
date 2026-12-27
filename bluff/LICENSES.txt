@@ -16,6 +16,8 @@ Voices calling a play ("two aces") are the same four readers for LibriVox (publi
   fennec - Phill Benson, Child Christopher and Goldilind the Fair - https://archive.org/details/child_christopher_1803_librivox
            and as Macbeth, The Tragedy of Macbeth (version 2), act 3 - https://archive.org/details/tragedy_macbeth_1305_librivox
 
+Card sounds, cut into assets/cards.mp3 - Kenney, Casino Audio - CC0 1.0 - https://kenney.nl/assets/casino-audio
+
 three.js 0.170.0 - MIT - https://github.com/mrdoob/three.js
 fflate (bundled with three.js) - MIT - https://github.com/101arrowz/fflate
 PeerJS - MIT - https://github.com/peers/peerjs

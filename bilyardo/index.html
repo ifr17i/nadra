@@ -5,9 +5,25 @@
 <title>بلياردو</title><meta name="description" content="بلياردو بالاستراحة: العب ضد الكمبيوتر أو مع الربع.">
 <link rel="manifest" href="icons/app.json"><link rel="icon" href="icons/bilyardo-192.png"><link rel="apple-touch-icon" href="icons/bilyardo-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="بلياردو"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta property="og:title" content="بلياردو"><meta property="og:description" content="تعال نلعب بلياردو"><meta property="og:image" content="https://ifr17i.github.io/nadra/bilyardo/icons/bilyardo-512.png">
+<script>
+// اللعبة بالعرض دايم. الموقع ما يقدر يقلب شاشة الآيفون، فنحط اللعبة بإطار ملفوف ربع لفة، وترجع بالطول وقت الكتابة بس
+if(self===top&&matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600){
+document.write('<style>html,body{margin:0;height:100%;overflow:hidden;background:#0c231c;overscroll-behavior:none}plaintext{display:none}iframe{position:fixed;left:0;top:0;border:0;transform-origin:0 0}i{position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}</style><i></i><plaintext>');
+const f=document.createElement('iframe'),pad=document.querySelector('i');let type=false,url='',back=0;
+f.title='بلياردو';f.allow='autoplay;fullscreen';f.src=location.href;document.body.append(f);
+const lay=()=>{const g=navigator.standalone&&innerWidth<innerHeight?screen.height-innerHeight:0,W=innerWidth,H=innerHeight+(g>0&&g<100?g:0),tall=H>W,turn=tall&&!type,s=getComputedStyle(pad),[t,r,b,l]=['Top','Right','Bottom','Left'].map(k=>s['padding'+k]);
+f.style.width=(turn?H:W)+'px';f.style.height=(turn?W:H)+'px';f.style.transform=turn?`translateX(${W}px) rotate(90deg)`:'none';
+const e=f.contentDocument?.documentElement,v=turn?{t:r,r:b,b:l,l:t}:{t,r,b,l};if(e)for(const k in v)e.style.setProperty('--s'+k,v[k])};
+const text=e=>e&&/^(INPUT|TEXTAREA)$/.test(e.tagName)&&!/^(checkbox|radio|range|button)$/.test(e.type)&&e.getClientRects().length>0;
+const set=on=>{if(on!==type){type=on;lay();if(!on)scrollTo(0,0)}};
+const look=()=>{const d=f.contentDocument;if(!d)return;if(text(d.activeElement)){clearTimeout(back);back=0;set(true)}else if(type&&!back)back=setTimeout(()=>{back=0;if(!text(f.contentDocument?.activeElement))set(false)},350)};
+f.onload=()=>{f.contentDocument.addEventListener('focusin',look);f.contentDocument.addEventListener('focusout',()=>setTimeout(look));lay()};
+setInterval(()=>{look();try{const u=f.contentWindow.location.href;if(u!==url&&u!=='about:blank'){url=u;history.replaceState(null,'',u)}}catch(e){}},500);
+addEventListener('resize',lay);addEventListener('orientationchange',()=>setTimeout(lay,250));lay()}
+</script>
 <link rel="preload" href="f/marhey-700-arabic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="modulepreload" href="app.js?v=18">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="modulepreload" href="app.js?v=19">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 <canvas id="cv" aria-label="طاولة البلياردو"></canvas>
@@ -17,6 +33,6 @@
 <main id="ui"><div class="menu"><h1>بلياردو</h1><p class="wait">نرص الكور…</p></div></main>
 <div id="toast" role="status" aria-live="polite"></div>
 <noscript>اللعبة تحتاج جافاسكربت.</noscript>
-<script type="module" src="app.js?v=18"></script>
+<script type="module" src="app.js?v=19"></script>
 </body>
 </html>
