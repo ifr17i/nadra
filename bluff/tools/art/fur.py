@@ -23,15 +23,15 @@ if __name__ == '__main__':  # the part that runs inside Blender
 import numpy as np, subprocess, tempfile
 from sdf import F, A, field, grad4, mesh, fbm
 def locks(L, comb, n, lo, hi, tint, seed=4):
-    """comb(p, normal) -> direction, length, width, how much (0..1), and how far the tips stand off. One lock is a strip with a raised middle, narrowing to its tip."""
+    """comb(p, normal) -> direction, length, width, how much (0..1), and how far the tips stand off; a sixth value makes it a feather with a round tip, and says how dark the streak down its middle is. One lock is a strip with a raised middle, narrowing to its tip."""
     R = np.random.default_rng(seed); v, f, nn = mesh(L, lo, hi, .0030, 10 ** 9); a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]; ar = np.linalg.norm(np.cross(b - a, c - a), axis=1); t = R.choice(len(f), n, p=ar / ar.sum()); u = np.sqrt(R.random(n)); w = R.random(n); p = (a[t] * (1 - u)[:, None] + b[t] * (u * (1 - w))[:, None] + c[t] * (u * w)[:, None]).astype(F)
     def on(x): g = grad4(L, x); return (x - g * field(L, x)[:, None]).astype(F), g
-    p, g = on(p); d, ln, wd, k, up = comb(p, g); keep = R.random(n) < k; p, g, d, ln, wd, up = (q[keep] for q in (p, g, d, ln, wd, up)); n = len(p); ln = ln * (.75 + .5 * R.random(n)); wd = wd * (.75 + .5 * R.random(n)); col = tint(p, g); shade = (.80 + .40 * R.random(n))[:, None]; col = col * shade
+    p, g = on(p); d, ln, wd, k, up, *mk = comb(p, g); keep = R.random(n) < k; p, g, d, ln, wd, up = (q[keep] for q in (p, g, d, ln, wd, up)); n = len(p); mk = mk[0][keep][:, None] if mk else None; ln = ln * (.75 + .5 * R.random(n)); wd = wd * (.75 + .5 * R.random(n)); col = tint(p, g); shade = (.80 + .40 * R.random(n))[:, None]; col = col * shade
     tw = (R.random(n) - .5) * .5; V, C = [], []; M = 5; x = p; base = d
     for i in range(M):
         s = i / (M - 1); d = comb(x, g)[0]; d = d - g * np.einsum('ij,ij->i', d, g)[:, None]; d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-6); side = np.cross(g, d); d = d + side * tw[:, None]; d /= np.linalg.norm(d, axis=1, keepdims=True); side = np.cross(g, d)
-        h = (wd * .10 + up * np.sin(np.pi * min(s * .85 + .05, 1)) ** .8)[:, None]; r = (wd * .5 * (1 - s ** 2.2) * (.55 + .45 * min(1, s * 4)) + 1e-5)[:, None]; mid = x + g * h; cc = col * (.72 + .42 * s)
-        V += [mid - side * r - g * wd[:, None] * .16, mid + g * wd[:, None] * .10, mid + side * r - g * wd[:, None] * .16]; C += [cc * .88, cc * 1.04, cc * .88]
+        h = (wd * .10 + up * np.sin(np.pi * min(s * .85 + .05, 1)) ** .8)[:, None]; r = (wd * .5 * ((1 - s ** 2.2) if mk is None else (1 - s ** 5) ** .5 * (1 - .25 * s)) * (.55 + .45 * min(1, s * 4)) + 1e-5)[:, None]; mid = x + g * h; cc = col * (.72 + .42 * s)
+        V += [mid - side * r - g * wd[:, None] * .16, mid + g * wd[:, None] * .10, mid + side * r - g * wd[:, None] * .16]; C += [cc * .88, cc * (1.04 if mk is None else 1.04 - .80 * mk * (s > .2)), cc * .88]
         if i < M - 1: x, g = on((x + d * (ln / (M - 1))[:, None]).astype(F))
     V = np.stack(V, 1).reshape(-1, 3); C = np.stack(C, 1).reshape(-1, 3); q = np.concatenate([np.array([[i * 3 + j, i * 3 + j + 3, i * 3 + j + 4, i * 3 + j + 1]]) for i in range(M - 1) for j in (0, 1)]); return V, (np.arange(n)[:, None, None] * M * 3 + q[None]).reshape(-1, 4), C
 def groom(L, lo, hi, comb, n, tint):
