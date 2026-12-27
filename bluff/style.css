@@ -232,3 +232,24 @@ figcaption b{display:block;color:var(--bone);font-size:18px;line-height:1.25}
 @media (max-aspect-ratio:95/100) and (max-height:700px){#qr{width:112px;height:112px}.panel{gap:8px;padding:10px}#cast img{width:52px;height:52px}#menu .logo{width:190px}}
 @media (prefers-reduced-motion:reduce){#menu .logo .b,.btn{animation:none;transition:none}}
 #win svg{overflow:visible}
+
+/* nothing sits on a face, a hand or the cards: buttons in the corners, words on the empty wall */
+#act .btn{min-height:54px;font-size:21px;padding:6px 10px}#act .liarB{width:112px}#act .hot{width:148px}#act .hot:disabled{font-size:18px}
+#look,.my.dice #look{left:auto;right:calc(14px + var(--sr));transform:none;min-width:0}#look:active{transform:translateY(3px)!important}
+#skip{right:auto;left:calc(14px + var(--sl))}
+#look,#skip{min-height:44px;font-size:16px;padding:6px 14px}
+#say,#say.low{top:calc(95px + var(--st));left:57%;font-size:15px}#say b{font-size:17px}#say strong{font-size:25px}
+#say.slam{top:calc(122px + var(--st));left:50%}#say .liar{font-size:min(96px,23vw)}
+#verdict{top:calc(122px + var(--st));font-size:40px}
+#mineR{grid-auto-flow:column;align-items:center;gap:6px;top:calc(56px + var(--st))}#mineR svg{width:42px;height:42px}
+#deckis{top:calc(62px + var(--st));font-size:20px;line-height:1.25}
+@media (min-aspect-ratio:95/100){
+#act .btn{min-height:50px}#act .liarB{width:120px}#act .hot{width:150px}
+#tab{min-width:104px;top:calc(8px + var(--st))}#tab h2{font-size:18px;margin-bottom:5px}#tabI{width:32px}#tabC{font-size:13px}#tabC b{font-size:15px}#tab>div{gap:7px}
+#time{width:40px;height:40px;font-size:19px;top:calc(6px + var(--st))}
+#mineR{top:calc(50px + var(--st));font-size:12px;grid-auto-flow:row;gap:0}#mineR svg{width:38px;height:38px}
+#say,#say.low{top:22%;left:39.5%;font-size:13px}#say b{font-size:15px}#say strong{font-size:19px}#say.slam{top:23%;left:37.5%}#say .liar{font-size:min(56px,14.5vh)}
+#verdict{top:22%;left:39.5%;font-size:24px}
+#deckis{left:35%;right:auto;top:12%;transform:translateX(-50%);justify-items:center;font-size:19px}
+.my.dice #look{left:calc(14px + var(--sl));right:auto}
+}
