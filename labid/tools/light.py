@@ -12,7 +12,7 @@ for i in sys.argv[3:]:
     med = float(np.median(lum[in_])); k = .72; G = np.maximum(lum, 1e-4)[..., None]; L = L / G * (G / med) ** k * .56; L = L * np.array([1.0, 1.0, 1.0]); lum = L.max(2); top = float(np.percentile(lum[in_], 99.7)); top = min(top, 4.2)
     for x0, y0, x1, y1 in C:                                  # قطع رفيعة (براويز): الركن المدفون بقطعة ثانية ياخذ ضوء اللي جنبه
         c = L[y0:y1, x0:x1]; g = c.max(2)
-        if not c.size or min(g.shape) > 9: continue
+        if not c.size or min(g.shape) > 14: continue
         ax = 0 if g.shape[0] > g.shape[1] else 1; line = g.max(1 - ax); ok = line > .3 * np.median(line)
         if ok.all() or not ok.any(): continue
         t = np.arange(len(line)); m = np.median(c, axis=1 - ax); src = t[ok][np.abs(t[:, None] - t[ok][None]).argmin(1)]

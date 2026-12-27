@@ -16,6 +16,9 @@ export function man(body, { solids, blocks, W, D }) {
   const ground = (x, z, y) => { let g = 0; for (const b of blocks) if (x > b.x0 - RAD * .6 && x < b.x1 + RAD * .6 && z > b.z0 - RAD * .6 && z < b.z1 + RAD * .6 && b.y1 <= y + .42 && b.y1 > g) g = b.y1; return g; };
   const push = p => { for (let k = 0; k < 3; k++) for (const b of blocks) { if (b.y1 <= p.y + .42 || b.y0 >= p.y + 1.15) continue; const x = Math.max(b.x0, Math.min(b.x1, p.x)), z = Math.max(b.z0, Math.min(b.z1, p.z)), dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d >= RAD) continue; if (d > 1e-5) { p.x = x + dx / d * RAD; p.z = z + dz / d * RAD; } else { const o = [[p.x - b.x0, -1, 0], [b.x1 - p.x, 1, 0], [p.z - b.z0, 0, -1], [b.z1 - p.z, 0, 1]].sort((a, c) => a[0] - c[0])[0]; p.x += o[1] * (o[0] + RAD); p.z += o[2] * (o[0] + RAD); } }
     const a = W / 2 - RAD - .18, c = D / 2 - RAD - .18; p.x = Math.max(-a, Math.min(a, p.x)); p.z = Math.max(-c, Math.min(c, p.z)); };
+  const hit = p => Math.abs(p.x) > W / 2 - RAD - .17 || Math.abs(p.z) > D / 2 - RAD - .17 || blocks.some(b => b.y1 > p.y + .42 && b.y0 < p.y + 1.15 && Math.hypot(p.x - Math.max(b.x0, Math.min(b.x1, p.x)), p.z - Math.max(b.z0, Math.min(b.z1, p.z))) < RAD - .02);
+  // نزل بزاوية ضيقة ورا أثاث؟ أقرب نقطة فاضية بدل ما يعلق
+  const free = p => { push(p); if (!hit(p)) return; const x = p.x, z = p.z; for (let d = .15; d < 2.6; d += .15) for (let k = 0; k < 16; k++) { p.x = x + Math.sin(k * .3927) * d; p.z = z + Math.cos(k * .3927) * d; if (!hit(p)) return; } p.x = x; p.z = z; };
   me.center = (o = new T.Vector3()) => root.localToWorld(o.set(0, .6, 0));
   // وين بيلصق لو ضغط الحين؟ من نص الشاشة
   me.aim = cam => { cam.getWorldDirection(v); ray.set(cam.getWorldPosition(w), v); ray.far = 9; const h = ray.intersectObjects(solids, true)[0]; ray.far = Infinity; if (!h || h.object.userData.no) return null; me.center(w); return h.point.distanceTo(w) < 3.7 ? h : null; };
@@ -25,7 +28,7 @@ export function man(body, { solids, blocks, W, D }) {
   const BUMP = [[0, 1.12], [0, .8], [0, .5], [.1, .06], [-.1, .06], [.09, .3], [-.09, .3], [.3, .72], [-.3, .72]], bo = new T.Vector3(), bn = new T.Vector3(), br = new T.Raycaster();
   const place = () => { stick(goal, me.hit, eye, me.spin); me.n.set(0, 0, 1).applyQuaternion(goal.quaternion); let k = 0; bn.copy(me.n).negate(); for (const [x, y] of BUMP) { bo.set(x, y, .3); br.set(goal.localToWorld(bo), bn); br.far = .4; const h = br.intersectObjects(solids, true)[0]; if (h) k = Math.max(k, .4 - h.distance); } if (k > .004 && k < .1) { goal.position.addScaledVector(me.n, k); goal.updateMatrixWorld(true); } };
   me.turn = a => { me.spin += a; place(); settle = 1; };
-  me.drop = () => { if (me.mode !== 'stick') return; me.center(v); me.pos.copy(v).addScaledVector(me.n, .16); me.pos.y -= .6; if (me.pos.y < 0) me.pos.y = 0; me.yaw = Math.abs(me.n.y) > .8 ? me.yaw : Math.atan2(me.n.x, me.n.z); push(me.pos); me.mode = 'walk'; fall = 0; };
+  me.drop = () => { if (me.mode !== 'stick') return; me.center(v); me.pos.copy(v).addScaledVector(me.n, .16); me.pos.y -= .6; if (me.pos.y < 0) me.pos.y = 0; me.yaw = Math.abs(me.n.y) > .8 ? me.yaw : Math.atan2(me.n.x, me.n.z); free(me.pos); me.mode = 'walk'; fall = 0; };
   // stick: اتجاه العصا x يمين وy قدام، من 0 إلى 1. يرجع true إذا فيه حركة
   me.step = (dt, jx, jy, cam) => {
     const f = Math.hypot(jx, jy), move = f > .08; cam.getWorldDirection(v);
@@ -43,7 +46,9 @@ export function man(body, { solids, blocks, W, D }) {
     if (move) me.pose = 'stand'; if (land > .05) body.pose('crouch', 1 - Math.exp(-dt * 16 * land)); else if (move || amp > .12) { stride(step, amp); body.pose('walk', 1 - Math.exp(-dt * 18)); } else body.pose(me.pose, 1 - Math.exp(-dt * 11));
     root.updateMatrixWorld(true); const busy = move || real > .02 || fall > 0 || land > 0 || root.quaternion.angleTo(goal.quaternion) > .01; if (busy) settle = .6; settle = Math.max(0, settle - dt); return busy || settle > 0;
   };
-  me.put = (x, z, y = 0) => { me.mode = 'walk'; me.pos.set(x, y, z); push(me.pos); me.pos.y = ground(me.pos.x, me.pos.z, y); vel.set(0, 0, 0); fall = 0; me.pose = 'stand'; root.position.copy(me.pos); root.quaternion.setFromAxisAngle(UP, me.yaw); body.pose('stand'); root.updateMatrixWorld(true); };
+  me.put = (x, z, y = 0) => { me.mode = 'walk'; me.pos.set(x, y, z); free(me.pos); me.pos.y = ground(me.pos.x, me.pos.z, y); vel.set(0, 0, 0); fall = 0; me.pose = 'stand'; root.position.copy(me.pos); root.quaternion.setFromAxisAngle(UP, me.yaw); body.pose('stand'); root.updateMatrixWorld(true); };
+  // يرجع لمكانه بعد انقطاع: s حالة محفوظة [مكان، لفة، وضعية، لاصق]
+  me.load = (s, pose) => { me.pose = pose; root.position.set(s[0], s[1], s[2]); root.quaternion.set(s[3], s[4], s[5], s[6]); root.updateMatrixWorld(true); if (s[8]) { goal.position.copy(root.position); goal.quaternion.copy(root.quaternion); goal.updateMatrixWorld(true); me.n.set(0, 0, 1).applyQuaternion(root.quaternion); me.center(w); ray.set(w, v.copy(me.n).negate()); ray.far = .6; me.hit = ray.intersectObjects(solids, true)[0]; ray.far = Infinity; me.mode = me.hit ? 'stick' : 'walk'; } if (me.mode === 'walk') me.put(s[0], s[2], s[1]); body.pose(pose); };
   me.setPose = p => { me.pose = p; settle = .8; };
   return me;
 }

@@ -1,3 +1,11 @@
 three.js 0.170.0: MIT, Copyright 2010-2024 three.js authors
 Baloo Bhaijaan 2 (font): SIL Open Font License 1.1, Copyright 2019 The Baloo 2 Project Authors
-الجسم والغرفة والنقوش والأيقونات: من صنعنا
+الجسم والمابات والنقوش والأيقونات: من صنعنا
+PeerJS: MIT, https://github.com/peers/peerjs
+qrcode-generator: MIT, https://github.com/kazuhikoarase/qrcode-generator
+
+الأصوات: تسجيلات حقيقية من freesound.org، كلها CC0 1.0 (ملكية عامة)، مقصوصة بـ tools/snd.py
+568995 strongbot (صافرة الشرطي)، 797586 Vrymaa (التصفير)، 562848 hollyjurbergs (الكلبشات)، 871034 funkysandwich و413296 Timmeh515 (طيحة الحديد)
+338106 SpliceSound و767052 ThabzMalik (الخطوات)، 862895 lreeve (الالتصاق والنزول)، 463763 hz37 (الرمية)، 841488 hanasmusic (القطّارة)، 415518 krokoi63 (الفرشاة)
+668355 DeltaCode (التكّة)، 500926 husamalhomsi و878238 Qvantor (الأزرار)، 538253 McDrok_the_RhythmDoc (الدربكة)، 858309 miuziqa (التصفيق)، 160461 (العود)
+لحن العود: من تأليفنا، مركّب من نقرات تسجيل العود 160461
