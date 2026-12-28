@@ -346,8 +346,9 @@ function loop(now) {
   if (ph === 'menu' || ph === 'over') { if (now - drawn < 30 || now - touched > 60000) return; } drawn = now;
   if (now - dirtyAt < 700 || idle === now || (rec && !rec.file)) { G.render(now / 1000); slow = dt > 0.022 && ph !== 'menu' && ph !== 'over' ? slow + 1 : Math.max(0, slow - 1); avg += (dt - avg) * 0.05; if (slow > 40) { slow = 0; if (G.slower(avg > 0.042)) { G.render(now / 1000); dirty(); } } }
 }
-// التطبيق المحفوظ بالآيفون يعطي ارتفاع أقصر من الشاشة، فنمد الرسم لين آخرها
-const size = () => { const g = navigator.standalone && innerWidth < innerHeight ? screen.height - innerHeight : 0; VH = innerHeight + (g > 0 && g < 100 ? g : 0); cv.style.height = VH + 'px'; edges(); document.documentElement.style.setProperty('--bt', innerHeight - VH + 'px'); document.documentElement.style.height = document.body.style.height = VH > innerHeight ? VH + 'px' : ''; G.size(innerWidth, VH); jump = true; dirty(); }; addEventListener('resize', size); document.addEventListener('visibilitychange', () => { dirty(); if (!document.hidden) wake(); });
+// التطبيق المحفوظ بالآيفون يعطي ارتفاع أقصر من الشاشة، فنمد الصفحة لين آخرها. الأزرار مثبتة على الصفحة (transform في body) مب على الشاشة،
+// لأن الآيفون أحيانًا يعدّل مكانها لحاله وأحيانًا لا
+const size = () => { const g = navigator.standalone && innerWidth < innerHeight ? screen.height - innerHeight : 0; VH = innerHeight + (g > 0 && g < 100 ? g : 0); cv.style.height = VH + 'px'; edges(); document.documentElement.style.height = document.body.style.height = VH + 'px'; G.size(innerWidth, VH); jump = true; dirty(); }; addEventListener('resize', size); document.addEventListener('visibilitychange', () => { dirty(); if (!document.hidden) wake(); });
 // الضغط المطوّل ما يطلّع عدسة القراءة حقت الآيفون
 document.addEventListener('touchstart', e => { if (e.cancelable && e.target.closest?.('#walk,#pow,#big,#cv')) e.preventDefault(); }, { passive: false });
 document.addEventListener('gesturestart', e => e.preventDefault());
