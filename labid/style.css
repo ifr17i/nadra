@@ -31,7 +31,7 @@ button{font:inherit;color:inherit;border:0;padding:0;margin:0;background:none}
 #spin{position:absolute;left:calc(16px + var(--l));bottom:calc(154px + var(--b));display:flex;gap:10px;direction:ltr}#spin .b{position:static;width:58px;height:52px}
 #cols{position:absolute;left:calc(12px + var(--l));top:calc(64px + var(--t));display:grid;grid-template-columns:repeat(3,46px);pointer-events:none!important;direction:ltr}
 #cols button{pointer-events:auto;width:46px;height:46px;display:grid;place-items:center}#cols i{width:36px;height:36px;border-radius:50%;border:3px solid var(--p);box-shadow:0 3px 9px #0004}#cols .on i{width:44px;height:44px;border-width:4px;box-shadow:0 0 0 2px var(--ink),0 3px 9px #0006}
-#poses{position:absolute;left:calc(12px + var(--l));bottom:calc(12px + var(--b));display:grid;grid-template-columns:repeat(5,60px);gap:4px;padding:6px;border-radius:20px;background:var(--p);box-shadow:0 2px 0 #00000038,0 8px 24px #0004;direction:ltr}
+#poses{position:absolute;left:calc(12px + var(--l));bottom:calc(12px + var(--b));display:grid;grid-template-columns:repeat(6,60px);gap:4px;padding:6px;border-radius:20px;background:var(--p);box-shadow:0 2px 0 #00000038,0 8px 24px #0004;direction:ltr}
 #poses button{width:60px;height:66px;border-radius:14px;background:#6d7a80 center/contain no-repeat}#poses .on{box-shadow:0 0 0 3px var(--ink)}
 .s{width:auto;height:44px;display:flex;align-items:center;gap:6px;padding:0 12px;border-radius:14px}.s svg{width:20px;height:20px}.s span{font-size:14px}
 #menu{left:calc(14px + var(--l));top:calc(12px + var(--t));width:44px;padding:0;justify-content:center}
@@ -46,7 +46,7 @@ button{font:inherit;color:inherit;border:0;padding:0;margin:0;background:none}
 #turn .b{position:static;width:auto;height:48px;padding:0 20px;margin-top:14px;color:var(--ink)}
 @media(prefers-reduced-motion:reduce){#turn g{animation:none;transform:rotate(90deg)}.b{transition:none}}
 /* جوال قصير */
-.low #joy{width:118px;height:118px}.low #joy i{width:50px;height:50px;margin:-25px}.low #spin{bottom:calc(132px + var(--b))}.low #poses{grid-template-columns:repeat(5,46px)}.low #poses button{width:46px;height:56px}.low #hint{font-size:14px}
+.low #joy{width:118px;height:118px}.low #joy i{width:50px;height:50px;margin:-25px}.low #spin{bottom:calc(132px + var(--b))}.low #poses{grid-template-columns:repeat(6,46px)}.low #poses button{width:46px;height:56px}.low #hint{font-size:14px}
 
 /* اللعب */
 #eye{right:calc(182px + var(--r));bottom:calc(14px + var(--b))}#sing{right:calc(182px + var(--r));bottom:calc(84px + var(--b))}

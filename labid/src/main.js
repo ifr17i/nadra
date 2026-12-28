@@ -3,7 +3,7 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { bodyKit, pick, tidy, pack, unpack, blendSteps } from './kit/paint.js';
 import { build } from './build.js'; import { MAPS } from './maps.js'; import { loadTex, light } from './tex.js'; import { skin, prober, KEY } from './light.js';
-import { makeActor, PK } from './actor.js'; import { patches, under, dabOf } from './copy.js'; import { cuffs, flight } from './fx.js'; import { Host, CFG, b64, un64, MAX } from './host.js'; import * as net from './net.js'; import { sfx, wakeSound, mute, muted, music } from './sound.js';
+import { makeActor, PK } from './actor.js'; import { LYING } from './walk.js'; import { patches, under, dabOf } from './copy.js'; import { cuffs, flight } from './fx.js'; import { Host, CFG, b64, un64, MAX } from './host.js'; import * as net from './net.js'; import { sfx, wakeSound, mute, muted, music } from './sound.js';
 import TOP from '../light/top.json'; import glb from './body.glb';
 
 const $ = i => document.getElementById(i), app = $('app'), cv = $('cv'), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), V = (x, y, z) => new T.Vector3(x, y, z), show = (id, on) => { const e = $(id); if (e.hidden === on) e.hidden = !on; };
@@ -166,10 +166,10 @@ const teach = () => { const n = can() && mode() === 'body' && STEPS.find(([k]) =
 const spot = new T.Group(); { const m = (a, b, c, o) => new T.Mesh(new T.RingGeometry(a, b, 40), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); spot.add(m(.058, .088, 0x1a1512, .55), m(.064, .082, 0xffffff, .95)); spot.children[1].position.z = .001; } spot.visible = false; scene.add(spot);
 
 // ——— صور الوضعيات من الجسم نفسه ———
-const NAMES = { stand: 'واقف', tee: 'صليب', star: 'نجمة', up: 'يدين فوق', slim: 'نحيف', sit: 'جالس', crouch: 'قرفصاء', ball: 'كورة', side: 'مايل' };
+const NAMES = { stand: 'واقف', tee: 'صليب', star: 'نجمة', up: 'يدين فوق', slim: 'نحيف', sit: 'جالس', crouch: 'قرفصاء', ball: 'كورة', side: 'مايل', flank: 'منسدح على جنب', belly: 'منسدح على بطنه', curl: 'متكوّر على جنب' };
 function thumbs() {
   const s = new T.Scene(), c = new T.PerspectiveCamera(28, 1, .1, 20), b = kit.make(); s.add(b.root); b.mesh.material.u.uP.value.set(1.05, 1.03, 1); gl.setPixelRatio(1); gl.setSize(132, 132, false); gl.setClearColor(0, 0);
-  $('poses').replaceChildren(...Object.keys(NAMES).map(k => { b.pose(k); b.root.updateMatrixWorld(true); const low = ['sit', 'crouch', 'ball'].includes(k); c.position.set(.9, low ? .75 : .95, low ? 2.0 : 3.0); c.lookAt(0, low ? .3 : .62, 0); gl.render(s, c); const e = document.createElement('button'); e.style.backgroundImage = `url(${cv.toDataURL()})`; e.setAttribute('aria-label', NAMES[k]); e.dataset.p = k; e.onclick = () => { sfx('tap'); me()?.setPose(k); wake(); }; return e; }));
+  $('poses').replaceChildren(...Object.keys(NAMES).map(k => { const lay = LYING.includes(k); b.root.rotation.set(lay ? -Math.PI / 2 : 0, 0, lay ? Math.PI / 2 : 0); b.pose(k); b.root.updateMatrixWorld(true); const low = ['sit', 'crouch', 'ball'].includes(k); c.position.set(.9, low ? .75 : .95, low ? 2.0 : 3.0); c.lookAt(0, low ? .3 : .62, 0); if (lay) { b.root.position.set(.62, 0, 0); c.position.set(.25, 1.7, 2.5); c.lookAt(0, .05, 0); } else b.root.position.set(0, 0, 0); gl.render(s, c); const e = document.createElement('button'); e.style.backgroundImage = `url(${cv.toDataURL()})`; e.setAttribute('aria-label', NAMES[k]); e.dataset.p = k; e.onclick = () => { sfx('tap'); const M = me(); if (!M) return; if (LYING.includes(k) && M.mode === 'walk' && M.floor(cam)) { sfx('stick'); ui(); } M.setPose(k); wake(); }; return e; }));
   b.tex.dispose(); b.mesh.material.dispose();
 }
 
