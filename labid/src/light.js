@@ -9,7 +9,8 @@ export function skin(map) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP,vWN;uniform sampler2D uLM;uniform vec4 uA,uB,uR;uniform vec3 uN,uP,uL,uC;uniform float uK,uI,uG;').replace('#include <opaque_fragment>', `{ vec3 N=normalize(vWN); vec4 w=vec4(vWP,1.); vec2 q=clamp(vec2(dot(uA,w),dot(uB,w)),uR.xy,uR.zw);
       vec3 lm=texture2D(uLM,q).rgb*uI; vec3 lw=vec3(.3,.6,.1); lm=mix(uC*.8,lm,smoothstep(.03,.1,dot(lm,lw)/max(dot(uC,lw),1e-4))); vec3 flat_=lm*mix(.86,1.,smoothstep(-.15,.8,dot(N,uN)));
       float d=dot(N,uL); vec3 live=uP*(.62+.22*N.y+.5*max(d,0.)+.10*pow(1.-abs(dot(N,normalize(cameraPosition-vWP))),3.));
-      outgoingLight=diffuseColor.rgb*mix(live,flat_,uK); outgoingLight=mix(outgoingLight,vec3(1.25),uG); }
+      // الجزء اللي ما انصبغ يبان مجسّم، والمصبوغ يختفي بالجدار
+      flat_=mix(min(flat_,vec3(1.05))*(.5+.14*N.y+.42*max(d,0.)),flat_,diffuseColor.a); outgoingLight=diffuseColor.rgb*mix(live,flat_,uK); outgoingLight=mix(outgoingLight,vec3(1.25),uG); }
       #include <opaque_fragment>`); };
   m.customProgramCacheKey = () => 'skin'; return m;
 }

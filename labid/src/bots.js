@@ -1,6 +1,8 @@
 // البوتات: يختارون مكان، يصبغون نفسهم، وإذا صار الواحد شرطي يدوّر بعيونه. تشتغل على جوال صاحب الغرفة بس.
 import * as T from 'three';
-import { blendSteps, pick } from './kit/paint.js';
+import { blendSteps, pick, tidy } from './kit/paint.js';
+// ألوان الشرطي اللي يرسم نفسه
+export const PAL = [[214, 48, 49], [240, 140, 40], [250, 208, 60], [96, 180, 70], [28, 110, 84], [70, 170, 220], [38, 70, 170], [130, 70, 170], [236, 110, 160], [122, 74, 44], [28, 26, 30], [245, 245, 245]];
 export const NAMES = ['سعود', 'نورة', 'فهد', 'ريم', 'ماجد', 'هيا', 'بدر', 'لولو', 'تركي', 'جود', 'خالد', 'دانة'];
 const ray = new T.Raycaster(), v = new T.Vector3(), w = new T.Vector3(), UP = new T.Vector3(0, 1, 0), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export class Bot {
@@ -26,6 +28,12 @@ export class Bot {
     me.step(dt, 0, 0, this.cam);
     if (this.mode === 'set' && (this.wait -= dt) < 0) { const c = this.a.center(new T.Vector3()), n = me.n, far = this.hit(c.clone().addScaledVector(n, .3), n, 3.2), d = Math.min(3, (far ? far.distance : 3.2) - .1); this.cam.position.copy(c).addScaledVector(n, Math.max(.8, d)); if (Math.abs(n.y) < .5) this.cam.position.y += (1.05 - this.cam.position.y) * .6; this.cam.lookAt(c); this.cam.updateMatrixWorld(true); const r = .024 + (1 - this.skill) * .018, off = (1 - this.skill) * 16; this.paint = blendSteps(this.a.body, this.cam, this.g.world.solids, r, (p, h) => h && !h.object.userData.no && pick(h).map(x => Math.max(0, Math.min(255, Math.round(x + (Math.random() - .5) * off))))); this.leave = this.skill < .35 ? .12 : 0; this.mode = 'paint'; }
     if (this.mode === 'paint') { if (Bot.turn && Bot.turn !== this && Bot.turn.mode === 'paint' && performance.now() - Bot.at < 60) return; Bot.turn = null; const t = performance.now(), out = []; while (performance.now() - t < 3) { const s = this.paint.next(); if (s.done) { this.mode = 'still'; this.paint = null; break; } if (Math.random() < this.leave) continue; this.a.body.dab(s.value); out.push(s.value); } if (out.length) this.g.painted(this.id, out); if (this.mode === 'paint') { Bot.turn = this; Bot.at = t; } }
+  }
+  // الشرطي البوت يرسم على نفسه: ألوان بطبقات، وبقع أو خطوط
+  dress(dt) {
+    if (this.dressed || (this.wait -= dt) > 0) return; if (!this.art) { const c = [...PAL].sort(() => Math.random() - .5), { L, pos, nor } = this.a.kit, k = 2 + Math.floor(Math.random() * 3), type = Math.floor(Math.random() * 3), out = [], at = (r, f, n) => { for (let i = 0; i < n; i++) { const j = L[Math.floor(Math.random() * L.length)] * 3, p = [pos[j], pos[j + 1], pos[j + 2]], q = f(p); if (q) out.push(tidy({ p, n: [nor[j], nor[j + 1], nor[j + 2]], r, c: q })); } };
+      at(.09, () => c[0], 260); if (type === 0) at(.035, p => p[1] < .9 && Math.floor(p[1] / .075) % k === 0 && c[1], 900); else if (type === 1) at(.05, () => c[1 + Math.floor(Math.random() * k)], 45); else { at(.04, p => p[1] < .43 && c[1], 500); at(.04, p => p[1] > .96 && c[2], 300); } this.art = out; }
+    const o = this.art.splice(0, 12); for (const d of o) this.a.body.dab(d); if (o.length) this.g.painted(this.id, o); if (!this.art.length) { this.dressed = true; this.art = null; } this.wait = .05;
   }
   finish() { if (this.mode === 'paint') { const out = []; for (const d of this.paint) { this.a.body.dab(d); out.push(d); } this.paint = null; this.g.painted(this.id, out); } this.mode = 'still'; }
   // كم يبان الشخص عن اللي وراه: 0 مندمج، 1 واضح
