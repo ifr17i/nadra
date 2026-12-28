@@ -31,12 +31,12 @@ export class Host {
   }
   lobby() { this.on = 'lobby'; this.round.phase = 'lobby'; for (const p of this.round.p.values()) p.role = 'wait'; this.fill(); this.push(); }
   catchUp(id) { const m = { t: 'go', map: this.cfg.map, spots: {}, n: this.played, late: 1, mine: this.round.p.get(id)?.role === 'hider' ? this.st.get(id) : null }; this.send(id, m); for (const [o, ds] of this.log) for (let i = 0; i < ds.length; i += 700) this.send(id, { t: 'd', id: o, b: b64(pack(ds.slice(i, i + 700))) }); }
-  painted(id, ds) { const l = this.log.get(id) || []; if (l.length > 9000) return; l.push(...ds); this.log.set(id, l); for (let i = 0; i < ds.length; i += 700) this.all({ t: 'd', id, b: b64(pack(ds.slice(i, i + 700))) }, this.me); }
+  painted(id, ds) { const l = this.log.get(id) || []; if (l.length > 24000) return; l.push(...ds); this.log.set(id, l); for (let i = 0; i < ds.length; i += 700) this.all({ t: 'd', id, b: b64(pack(ds.slice(i, i + 700))) }, this.me); }
   // رسالة من لاعب
   msg(id, m) {
     const p = this.round.p.get(id); if (!p?.on) return;
     if (m.t === 's' && Array.isArray(m.s) && m.s.length === 15 && m.s.every(Number.isFinite)) { this.st.set(id, m.s); if (id !== this.me) this.actors.get(id)?.recv(m.s); }
-    else if (m.t === 'd' && p.role === 'hider' && typeof m.b === 'string' && m.b.length < 16000) { const buf = un64(m.b); if (buf.byteLength % 13) return; if (id !== this.me) this.actors.get(id)?.paint(buf); const l = this.log.get(id) || []; if (l.length > 9000) return; const { unpack } = this.stage; l.push(...unpack(buf)); this.log.set(id, l); this.all({ t: 'd', id, b: m.b }, id, this.me); }
+    else if (m.t === 'd' && p.role === 'hider' && typeof m.b === 'string' && m.b.length < 16000) { const buf = un64(m.b); if (buf.byteLength % 13) return; if (id !== this.me) this.actors.get(id)?.paint(buf); const l = this.log.get(id) || []; if (l.length > 24000) return; const { unpack } = this.stage; l.push(...unpack(buf)); this.log.set(id, l); this.all({ t: 'd', id, b: m.b }, id, this.me); }
     else if (m.t === 'cut' && p.role === 'hider') { const n = Math.max(0, m.n | 0), l = this.log.get(id) || []; l.length = Math.min(l.length, n); if (id !== this.me) this.actors.get(id)?.cut(n); this.all({ t: 'cut', id, n }, id, this.me); }
     else if (m.t === 'x' && Array.isArray(m.to)) this.throwAt(id, m.at || null, new T.Vector3(...m.to.map(Number)));
     else if (m.t === 'sing') this.round.taunt(id);
