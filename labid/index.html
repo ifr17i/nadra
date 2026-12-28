@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>لابد</title>
-<meta name="description" content="غميضة بالصبغ: اصبغ جسمك بلون المكان والبد فيه، والشرطي يدوّر عليك.">
-<meta name="claude:search" content="لابد: لعبة غميضة ثلاثية الأبعاد للجوال بالعرض. تصبغ جسمك بلون المكان وتلصق بالجدار والشرطي يدوّر عليك، مع بوتات وستة مابات. A paint-yourself hide and seek phone game with bots and six maps.">
-<meta name="theme-color" content="#231b17"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="لابد"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="robots" content="noindex">
-<link rel="stylesheet" href="style.css?v=3">
+<title>لعبة التخفي</title>
+<meta name="description" content="غميضة بالصبغ: اصبغ جسمك بلون المكان والصق فيه فيه، والشرطي يدوّر عليك.">
+<meta name="claude:search" content="لعبة التخفي: لعبة غميضة ثلاثية الأبعاد للجوال بالعرض. تصبغ جسمك بلون المكان وتلصق بالجدار والشرطي يدوّر عليك، مع بوتات وستة مابات. A paint-yourself hide and seek phone game with bots and six maps.">
+<meta name="theme-color" content="#231b17"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="لعبة التخفي"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="robots" content="noindex">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <div id="app">
@@ -41,7 +41,7 @@
   <p id="feed" role="status" aria-live="polite"></p>
   <p id="toast" role="alert"></p>
   <div id="black" hidden><svg viewBox="0 0 120 70" class="cap"><path d="M14 34C14 14 40 6 60 6s46 8 46 28l-12 12H26z"/><path class="v" d="M24 49h72c0 8-16 15-36 15s-36-7-36-15z"/><circle class="g" cx="60" cy="30" r="8"/></svg><h2>أنت الشرطي، غمّض</h2><time>1:30</time><p></p></div>
-  <section id="home" class="scr" hidden><div class="ttl"><h1>لابد</h1><p>اصبغ نفسك بلون المكان والبد، والشرطي يدوّر عليك.</p></div>
+  <section id="home" class="scr" hidden><div class="ttl"><h1>لعبة التخفي</h1><p>اصبغ نفسك بلون المكان والصق فيه، والشرطي يدوّر عليك.</p></div>
     <div class="go"><input id="name" maxlength="12" placeholder="اسمك" aria-label="اسمك" autocomplete="off" enterkeyhint="done"><button id="solo" class="b w main">العب لحالك</button><button id="make" class="b w">سوّ غرفة</button><div id="joinrow"><input id="code" inputmode="numeric" maxlength="5" placeholder="رمز الغرفة" aria-label="رمز الغرفة" autocomplete="off"><button id="enter" class="b w">ادخل</button></div></div></section>
   <section id="lobby" class="scr" hidden><div id="maps" role="radiogroup" aria-label="المكان"></div><div id="set"></div><div id="who"><div id="qrbox" hidden><canvas id="qr" aria-label="باركود الغرفة"></canvas><p>الرمز <b></b></p></div><ul></ul><button id="start" class="b w main">ابدأ</button><button id="back" class="b w">رجوع</button></div></section>
   <section id="over" class="scr" hidden><h2></h2><ol></ol><div class="row"><button id="again" class="b w main">لعبة ثانية</button><button id="quit" class="b w">خروج</button></div></section>
@@ -52,6 +52,6 @@
   <div id="turn" hidden><svg viewBox="0 0 120 120"><g><rect x="38" y="22" width="44" height="76" rx="9"/><path d="M54 31h12"/></g></svg><h1>لف جوالك بالعرض</h1><p>إذا ما لفّت الشاشة، افتح قفل الدوران من مركز التحكم.</p><button id="side" class="b">العب والجوال واقف</button></div>
 </div>
 <i id="pad"></i>
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-// لابد: غميضة بالصبغ. هالملف: الشاشة واللمس والكاميرا. القوانين في host.js وkit/rules.mjs
+// لعبة التخفي: غميضة بالصبغ. هالملف: الشاشة واللمس والكاميرا. القوانين في host.js وkit/rules.mjs
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { bodyKit, pick, tidy, pack, unpack, blendSteps } from './kit/paint.js';
