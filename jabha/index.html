@@ -10,7 +10,7 @@
 <style>
 :root{--t0:#7ba3cc;--t1:#a593cc}
 #play{position:fixed;inset:0;z-index:5;display:none;grid-template-rows:auto 1fr auto;background:var(--bg);user-select:none;-webkit-user-select:none}#play.on{display:grid}
-#play .top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:14px 16px;font-weight:600}#play .top button{justify-self:end;min-height:44px;font-size:14px;padding:6px 12px}#play .t{font-size:40px;font-weight:800;color:var(--c);line-height:1.2}
+#play .top{display:grid;grid-template-columns:1fr auto 1fr auto;gap:0 6px;align-items:center;padding:14px 16px;font-weight:600}#play .top button{justify-self:end;min-height:44px;font-size:14px;padding:6px 12px}#play .top .snd{padding:0;font-size:17px}#play .t{font-size:40px;font-weight:800;color:var(--c);line-height:1.2}
 #play .word{display:grid;place-items:center;padding:10px 16px;text-align:center}#play .word div{font-size:clamp(46px,13vw,110px);font-weight:800;line-height:1.3}#play small{display:block;font-size:16px;font-weight:400;color:var(--mut)}
 #play .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px}#play .btns button{min-height:26vh;border:0;border-radius:18px;font-size:clamp(26px,7vw,42px);font-weight:800;color:var(--dk)}
 #play .ok{background:var(--ok)}#play .no{background:var(--no)}#play.flash-ok{background:#2f5442}#play.flash-no{background:#6e2630}
@@ -25,7 +25,8 @@
 </div>
 <div id="play" aria-live="polite"><div class="top"><span id="pt"></span><span class="t" id="ptime"></span><button data-act="endturn" data-sure="أنهي الدور؟">إنهاء الدور</button></div><div class="word"><div><span id="pw"></span><small id="pc"></small></div></div><div class="btns"><button class="no" data-act="skipw">تعدية</button><button class="ok" data-act="okw">صح</button></div></div>
 <script src="../ui/ui.js?v=5"></script>
-<script src="../ui/kit.js?v=6"></script>
+<script src="../ui/aswat.js?v=1"></script>
+<script src="../ui/kit.js?v=7"></script>
 <script src="../ui/art.js?v=6"></script>
 <script>document.getElementById('art').innerHTML=ART.jabha[1]</script>
 <script src="../jawal/words.js?v=6"></script>
@@ -41,7 +42,6 @@ const team=()=>S.turn%S.teams.length;
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 let gt=0;const wait=()=>S.go-Date.now(),face=()=>{const w=S.v==='play'?wait():0;$('pw').textContent=w>0?Math.ceil(w/1000):S.cur?S.cur.w:'';$('pc').textContent=w>0?'حط الجوال على جبهتك':S.cur?S.cur.c:''};
 function nextWord(){const c=S.cfg.cat==='خلطة'?rnd(CATS):S.cfg.cat;S.cur={w:Kit.take('w-'+c,W[c])[0],c}}
-const beep=Kit.beep;
 // الميلان: الشاشة للأرض = صح، والشاشة للسقف = تعدية. لازم يرجع الجوال مستقيم قبل الحركة الجاية
 let armed=false,seen=false,tl=null;
 const tilt=e=>{if(e.beta==null||e.gamma==null)return;seen=true;if(S.v!=='play'||!S.cfg.tilt)return;const z=Math.cos(e.beta*Math.PI/180)*Math.cos(e.gamma*Math.PI/180);
@@ -54,9 +54,9 @@ const acts={
   deal(){Kit.deal(S,2)},undeal(){S.tm=null},tilt(e){S.cfg.tilt=+e.dataset.val;S.note='';if(S.cfg.tilt)ask()},
   cfg(e){const k=e.dataset.k;S.cfg[k]=k==='cat'?e.dataset.val:+e.dataset.val},
   start(){S.teams.forEach((t,i)=>{t.s=0;t.n=t.n.trim()||'فريق '+(i+1)});S.turn=0;S.v='ready'},
-  go(){armed=false;if(S.cfg.tilt)ask();S.log=[];nextWord();S.go=Date.now()+3000;S.end=S.go+S.cfg.sec*1000;S.v='play';beep(660,.15);try{document.documentElement.requestFullscreen?.()}catch(e){}},
+  go(){armed=false;if(S.cfg.tilt)ask();S.log=[];nextWord();S.go=Date.now()+3000;S.end=S.go+S.cfg.sec*1000;S.v='play';try{document.documentElement.requestFullscreen?.()}catch(e){}},
   okw(){if(S.v!=='play'||wait()>0||Date.now()-gt<350)return;gt=Date.now();S.log.push({w:S.cur.w,ok:1});S.teams[team()].s++;flash('ok');Kit.fx('ok');nextWord()},
-  skipw(){if(S.v!=='play'||wait()>0||Date.now()-gt<350)return;gt=Date.now();S.log.push({w:S.cur.w,ok:0});flash('no');beep(220,.15);nextWord()},
+  skipw(){if(S.v!=='play'||wait()>0||Date.now()-gt<350)return;gt=Date.now();S.log.push({w:S.cur.w,ok:0});flash('no');Kit.play('pass');nextWord()},
   next(){S.turn++;S.v=S.turn>=totalTurns()?'end':'ready';Kit.fx(S.v==='end'?'win':'turn')},
   fix(e){const i=+e.dataset.i,l=S.log[i];l.ok=l.ok?0:1;S.teams[team()].s+=l.ok?1:-1},
   again(){S.teams.forEach(t=>t.s=0);S.turn=0;S.v='ready'},
@@ -93,11 +93,13 @@ function scores(){$('sc').innerHTML=S.v==='setup'?'':S.teams.map((t,i)=>`<span c
 function draw(){
   clearInterval(tmr);G.at(S.v,S.v==='sum'?700:350);$('app').innerHTML=V[S.v]();scores();
   const p=$('play');p.classList.toggle('on',S.v==='play');
+  // زر الكتم يطلع مع شاشة اللعب، لأنها تغطي اللي فوق
+  {const b=document.querySelector('.snd'),h=S.v==='play'?p.querySelector('.top'):document.querySelector('.head');if(b&&b.parentNode!==h)h.append(b)}
   if(S.v!=='play'){try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}return}
   $('pt').textContent=S.teams[team()].n;
   let cd=0;
-  const tick=()=>{const l=Math.max(0,S.end-Date.now());face();if(wait()>0){$('ptime').textContent=S.cfg.sec;const n=Math.ceil(wait()/1000);if(n!==cd){cd=n;beep(560,.06)}return}
-    if(cd){cd=0;beep(880,.12)}$('ptime').textContent=Math.ceil(l/1000);
+  const tick=()=>{const l=Math.max(0,S.end-Date.now());face();if(wait()>0){$('ptime').textContent=S.cfg.sec;const n=Math.ceil(wait()/1000);if(n!==cd){cd=n;Kit.play('tick')}return}
+    if(cd){cd=0;Kit.play('start')}$('ptime').textContent=Math.ceil(l/1000);
     if(l<=0){clearInterval(tmr);Kit.fx('time');S.log.push({w:S.cur.w,ok:0});S.v='sum';draw()}else if(l<=5000&&Math.ceil(l/1000)!==tick.last){tick.last=Math.ceil(l/1000);Kit.fx('tick')}};
   tick();tmr=setInterval(tick,200);
 }

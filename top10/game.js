@@ -77,10 +77,10 @@ function pickCat(id){
   S.prevU=U[c.lists[li].t]||0;markU(c.lists[li].t);
   S.cc={...(S.cc||{}),[id]:((S.cc||{})[id]||0)+1};S.played=played.concat(c.lists[li].t);
   S.cat=id;S.li=li;S.got={};S.used=[];S.x=S.teams.map(()=>0);S.out=S.teams.map(()=>false);
-  S.cur=S.ri%S.teams.length;S.msg=null;S.end=0;hist=[];S.v='play';
+  S.cur=S.ri%S.teams.length;S.msg=null;S.end=0;hist=[];S.v='play';Kit.play('start');
 }
 const MX=()=>S.cfg.mx||3;
-function nextTurn(){const n=S.teams.length;for(let k=1;k<=n;k++){const c=(S.cur+k)%n;if(!S.out[c]){S.cur=c;S.end=0;return true}}return false}
+function nextTurn(){const n=S.teams.length;for(let k=1;k<=n;k++){const c=(S.cur+k)%n;if(!S.out[c]){if(c!==S.cur)Kit.fx('turn');S.cur=c;S.end=0;return true}}return false}
 function roundOver(){return Object.keys(S.got).length>=N()||(S.cfg.mode==='turn'&&S.out.every(Boolean))}
 function endRound(){S.v='round';S.end=0}
 function fill(name){const l=L();for(let r=0;r<l.slots.length;r++){if(S.got[r])continue;if(l.slots[r].some(o=>o.n===name)){S.got[r]={n:name,t:S.cur,k:Object.keys(S.got).length};S.used.push(name);S.teams[S.cur].s+=pts(r);return r}}return -1}
@@ -97,8 +97,9 @@ function answer(v){
     draw();return}
   wrong(inTop?`${name} انقال قبل`:name?`${name} معروف، بس خارج العشرة`:`«${v}» مو بالقائمة`);
 }
-function wrong(t){
-  Kit.fx('no');
+let ls=0;
+function wrong(t,k='no'){
+  Kit.fx(k);
   if(S.cfg.mode==='speed'){S.msg={k:'no',t};draw();return}
   S.x[S.cur]++;const out=S.x[S.cur]>=MX();if(out)S.out[S.cur]=true;
   S.msg={k:'no',t:t+(out?`، ${S.teams[S.cur].n} طلع من الجولة`:'')};
@@ -175,8 +176,8 @@ function draw(){
   const sp=S.cfg.mode==='speed',dur=(sp?S.cfg.sp:S.cfg.t)*1000;if(!dur)return;
   if(!S.end)S.end=Date.now()+dur;
   const tb=$('tb'),tl=$('tl');
-  let ls=0;const tick=()=>{const left=Math.max(0,S.end-Date.now()),q=Math.ceil(left/1000);if(q!==ls){ls=q;if(q>0&&q<6)Kit.fx('tick')}tb.firstChild.style.width=(left/dur*100)+'%';tb.classList.toggle('low',left<6000);tl.textContent=Math.ceil(left/1000)+' ثانية';
-    if(left<=0){clearInterval(tmr);push();if(sp){Kit.fx('time');endRound();draw()}else wrong('خلص الوقت')}};
+  const tick=()=>{const left=Math.max(0,S.end-Date.now()),q=Math.ceil(left/1000);if(q!==ls){ls=q;if(q>0&&q<6)Kit.fx('tick')}tb.firstChild.style.width=(left/dur*100)+'%';tb.classList.toggle('low',left<6000);tl.textContent=Math.ceil(left/1000)+' ثانية';
+    if(left<=0){clearInterval(tmr);push();if(sp){Kit.fx('time');endRound();draw()}else wrong('خلص الوقت','time')}};
   tick();tmr=setInterval(tick,100);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!['home','setup'].includes(S.v)&&G.hit())return;acts[b.dataset.act](b);draw()});

@@ -13,5 +13,7 @@ export function sfx(k, v = 1, pan = 0) {
 }
 // الموسيقى خلفية هادية: القائمة ووقت الاختباء بس. وقت البحث سكوت عشان تسمع الخطوات والصفير
 export function music(v) { want = v; if (songG) songG.gain.setTargetAtTime(v * .3, ac.currentTime, v ? .8 : .5); }
-export const mute = v => { off = v; if (out) out.gain.setTargetAtTime(v ? 0 : 1, ac.currentTime, .03); }, muted = () => off;
+// من حزمة الموقع المشتركة ui/pack
+const A = window.Aswat; if (A) { A.muted = () => off; addEventListener('load', () => A.load(['join', 'clap'])); } export const shared = (k, v) => A?.play(k, v);
+export const mute = v => { off = v; if (v) A?.hush(); if (out) out.gain.setTargetAtTime(v ? 0 : 1, ac.currentTime, .03); }, muted = () => off;
 document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume().catch(() => {}); });

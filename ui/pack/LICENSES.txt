@@ -1,0 +1,29 @@
+All CC0 1.0 (public domain). Cut and levelled with sawt.py.
+tap1.mp3: github.com/lavenderdotpet/CC0-Public-Domain-Sounds: bb - Smol Mechanisms (May 2021)/Click Button 1.wav
+tap2.mp3: github.com/lavenderdotpet/CC0-Public-Domain-Sounds: bb - Smol Mechanisms (May 2021)/Click Button 3.wav
+tap3.mp3: github.com/lavenderdotpet/CC0-Public-Domain-Sounds: bb - Smol Mechanisms (May 2021)/Click Button 4.wav
+good.mp3: github.com/lavenderdotpet/CC0-Public-Domain-Sounds: BB_Retail Therapy Sample Pack/Ceramic Bowl 3.wav
+point.mp3: github.com/lavenderdotpet/CC0-Public-Domain-Sounds: 100-CC0-SFX/glass_04.ogg
+bad1.mp3: github.com/lavenderdotpet/CC0-Public-Domain-Sounds: 100-CC0-wood-metal-SFX/wood_misc_03.ogg
+bad2.mp3: github.com/lavenderdotpet/CC0-Public-Domain-Sounds: 100-CC0-wood-metal-SFX/wood_misc_04.ogg
+turn.mp3: Samulis, https://freesound.org/s/375721/
+tick1.mp3: OpenGameArt: sound-effects-pack/Owlish Media Sound Effects/Ambience/loopable-ticking-clock.wav, by way of github.com/ChrisWu132/game-sfx
+tick2.mp3: OpenGameArt: sound-effects-pack/Owlish Media Sound Effects/Ambience/loopable-ticking-clock.wav, by way of github.com/ChrisWu132/game-sfx
+timeup.mp3: github.com/lavenderdotpet/CC0-Public-Domain-Sounds: 100-CC0-SFX/gong_01.ogg
+start.mp3: Ben Burnes, https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/blob/main/Micro%20Pack%20-%20Organic%20Wooshes/Swish%201.wav (listed as recorded)
+join.mp3: Ben Burnes, https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/blob/main/bb%20-%20Pill%20Bottles%20%28Jun%202021%29/Bottle%20Pop%201.wav (listed as recorded)
+win.mp3: Ben Burnes, https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/blob/main/BB_Retail%20Therapy%20Sample%20Pack/Fanfare.wav (listed as recorded)
+lose.mp3: Ben Burnes, https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/blob/main/bb%20-%20Slide%20Whistle%20%28Aug%202021%29/Fast%20Drop.wav (listed as recorded)
+clap.mp3: OpenGameArt: applause-in-a-large-hall-or-church/applause-clapping-church-crowd-immersive.wav, by way of github.com/ChrisWu132/game-sfx
+card1.mp3: github.com/lavenderdotpet/CC0-Public-Domain-Sounds: kenney_casinoaudio/Audio/cardSlide1.ogg
+card2.mp3: github.com/lavenderdotpet/CC0-Public-Domain-Sounds: kenney_casinoaudio/Audio/cardPlace1.ogg
+card3.mp3: github.com/lavenderdotpet/CC0-Public-Domain-Sounds: kenney_casinoaudio/Audio/cardPlace2.ogg
+shuffle.mp3: github.com/lavenderdotpet/CC0-Public-Domain-Sounds: kenney_casinoaudio/Audio/cardShuffle.ogg
+disc1.mp3: github.com/lavenderdotpet/CC0-Public-Domain-Sounds: kenney_casinoaudio/Audio/chipLay1.ogg
+disc2.mp3: github.com/lavenderdotpet/CC0-Public-Domain-Sounds: kenney_casinoaudio/Audio/chipLay2.ogg
+disc3.mp3: github.com/lavenderdotpet/CC0-Public-Domain-Sounds: kenney_casinoaudio/Audio/chipsCollide2.ogg
+line.mp3: Ben Burnes, https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/blob/main/bb%20-%20Books%2C%20Paper%2C%20Writing%20%28Jan%202021%29/Thicc%20Tip%20Lines%201.wav (listed as recorded)
+pass1.mp3: Ben Burnes, https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/blob/main/Micro%20Pack%20-%20Organic%20Wooshes/Gentle%20Swish.wav (listed as recorded)
+pass2.mp3: Ben Burnes, https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds/blob/main/Micro%20Pack%20-%20Organic%20Wooshes/Swish%202.wav (listed as recorded)
+fuse.mp3: scalywhale, https://freesound.org/s/423809/
+boom.mp3: github.com/lavenderdotpet/CC0-Public-Domain-Sounds: 25-CC0-bang-sfx/bang_01.ogg

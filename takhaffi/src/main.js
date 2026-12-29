@@ -3,7 +3,7 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { bodyKit, pick, tidy, pack, unpack, blendSteps } from './kit/paint.js';
 import { build } from './build.js'; import { MAPS } from './maps.js'; import { loadTex, light } from './tex.js'; import { skin, prober, KEY } from './light.js';
-import { makeActor, PK } from './actor.js'; import { PAL } from './bots.js'; import { LYING } from './walk.js'; import { patches, under, dabOf } from './copy.js'; import { makeDen } from './den.js'; import { cuffs, flight } from './fx.js'; import { Host, CFG, b64, un64, MAX } from './host.js'; import * as net from './net.js'; import { sfx, wakeSound, mute, muted, music } from './sound.js';
+import { makeActor, PK } from './actor.js'; import { PAL } from './bots.js'; import { LYING } from './walk.js'; import { patches, under, dabOf } from './copy.js'; import { makeDen } from './den.js'; import { cuffs, flight } from './fx.js'; import { Host, CFG, b64, un64, MAX } from './host.js'; import * as net from './net.js'; import { sfx, shared, wakeSound, mute, muted, music } from './sound.js';
 import TOP from '../light/top.json'; import glb from './body.glb';
 
 const $ = i => document.getElementById(i), app = $('app'), cv = $('cv'), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), V = (x, y, z) => new T.Vector3(x, y, z), show = (id, on) => { const e = $(id); if (e.hidden === on) e.hidden = !on; };
@@ -39,8 +39,9 @@ const tell = m => host ? host.msg(ME, m) : link?.send(m);
 const stage = { actors, get world() { return world; }, def, unpack };
 
 // رسالة من الحكم
+const people = s => s.v.players.filter(p => p.on && !p.bot).length;
 async function recv(m) {
-  if (m.t === 'v') { const was = S, r0 = role(), ph0 = phase(); S = m; if (S.on === 'lobby') S.v.phase = 'lobby'; left = m.v.left; sync(); change(r0, ph0, was); }
+  if (m.t === 'v') { const was = S, r0 = role(), ph0 = phase(); S = m; if (S.on === 'lobby') { S.v.phase = 'lobby'; if (was?.on === 'lobby' && people(m) > people(was)) shared('join'); } left = m.v.left; sync(); change(r0, ph0, was); }
   else if (m.t === 'go') { await setMap(m.map); drop(); snaps.length = 0; queue.length = 0; recent = []; col = null; eyes = false; spec = null; tour = null; view.d = 2.7; for (const [id, [x, z]] of Object.entries(m.spots)) { const own = id === ME || !!host?.bots.has(id), a = actor(id, own); if (own) { a.me.yaw = Math.atan2(-x, -z); a.me.put(x, z); } else { a.body.root.position.set(x, 0, z); a.body.root.updateMatrixWorld(true); } } if (m.late && !actors.has(ME)) { const a = actor(ME, true); a.me.put(...world.spawns[0]); if (m.mine) a.me.load(m.mine, PK[m.mine[7]] || 'stand'); } const c = m.spots[ME]; if (c) { view.yaw = Math.atan2(-c[0], -c[1] || -.001); view.pitch = -.2; } drawCols(); app.style.removeProperty('--c'); app.style.removeProperty('--ci'); $('undo').classList.add('off'); view.now = view.d; const a = me(); if (a) focus(view.at); wake(); }
   else if (m.t === 'S') { left = m.l; for (const [id, s] of m.a) { const a = actors.get(id); if (a && !a.me) a.recv(s); else if (!a && world && S?.on === 'play' && id !== ME) { actor(id, false).recv(s); sync(); } } seenUI(m); wake(); }
   else if (m.t === 'd') { const a = actors.get(m.id) || (world && m.id !== ME ? actor(m.id, false) : null); a?.paint(un64(m.b)); wake(); }
@@ -60,7 +61,7 @@ function change(r0, ph0, was) {
     if (r0 === 'hider' && r === 'hunter') { eyes = fp = false; const M = me(); if (M.mode === 'stick' && Math.abs(M.n.y) < .8) view.yaw = Math.atan2(M.n.x, M.n.z); M.drop(); M.setPose('stand'); view.pitch = 0; const p = S.v.players.find(p => p.id === my().found); feed(`انمسكت على يد ${p?.name || 'الشرطي'}. صرت شرطي معهم`); } if (r0 === 'hider' && r === 'watch') { eyes = false; feed('انمسكت. تفرّج على الباقين'); }
     if (ph === 'check' && ph0 !== 'check') { const win = S.v.win, good = win === 'hiders' ? r === 'hider' : my()?.role === 'hunter' || r === 'hunter'; sfx(good ? 'win' : 'lose'); eyes = false; for (const a of actors.values()) a.reveal(); tour = { t: 0, i: 0, list: S.v.players.filter(p => actors.has(p.id) && p.first !== true && !(p.role === 'hunter' && !p.found)).map(p => p.id) }; if (!tour.list.length) tour.list = [ME]; view.d = 2.3; feed(win === 'hiders' ? 'فازوا المختبين' : 'فازت الشرطة'); }
     if (ph !== 'check') { tour = null; for (const a of actors.values()) a.glow(0); }
-    if (S.on !== 'play' && was?.on === 'play') { drop(); demo(); } paused = false; shut();
+    if (S.on === 'over' && was?.on !== 'over') shared('clap'); if (S.on !== 'play' && was?.on === 'play') { drop(); demo(); } paused = false; shut();
   } ui(); setR(brush()); wake(); }
 const TIPS = ['إذا رميت الكلبشات على جدار، تنتظر 3 ثواني قبل ما ترمي ثاني.', 'ناظر من الجنب، الصبغ يخدع من قدام بس.', 'ركّز على الراس، صعب ينصبغ صح.', 'المختبين يصفّرون كل شوي، تتبّع الصوت.', 'لا تنسى السقف وظهر الأثاث.'];
 function thrown(m) { const f = V(...m.from), to = V(...m.to), a = actors.get(m.by); if (m.by === ME) f.add(V(.2, -.18, 0).applyQuaternion(cam.quaternion)); else if (a) f.y -= .25; sfx('throw', near(f)); const hit = !!m.at; fly.throw(f, to, hit, () => { sfx(hit ? 'cuff' : 'clink', near(to)); if (hit) fly.pop(to); }); wake(); }

@@ -22,7 +22,8 @@
 <script src="../ui/ui.js?v=5"></script>
 <script src="../ui/art.js?v=6"></script>
 <script>document.getElementById('art').innerHTML=ART.wala[1]</script>
-<script src="../ui/kit.js?v=6"></script>
+<script src="../ui/aswat.js?v=1"></script>
+<script src="../ui/kit.js?v=7"></script>
 <script src="data.js?v=6"></script>
 <script>
 {
@@ -35,8 +36,8 @@ const who=()=>Kit.member(S,S.turn,Math.floor(S.k/S.pl.length));
 Kit.run({id:'wala',dbl:['r'],teams:true,min:2,max:4,cfg:{sec:90,rounds:3,cats:[]},set:s=>S=s,on:s=>s.turn,
 begin(){S.k=0;S.turn=0;S.v='ready'},timeup(){S.log.push({w:S.card,r:'sk'});S.v='sum'},
 acts:{cat(e){const c=e.dataset.i;let l=S.cfg.cats||[];l=!c?[]:l.includes(c)?l.filter(x=>x!==c):[...l,c];if(l.length===CT.length)l=[];S.cfg.cats=l;Kit.set('jawal-cfg-wala',S.cfg)},
-  go(){S.base=S.pl[S.turn].s;S.log=[];card();S.v='play';Kit.timer(S.cfg.sec)},
-  r(e){if(!S.end)return false;const r=e.dataset.r;S.log.push({w:S.card,r});apply();r==='ok'?Kit.fx('ok'):Kit.beep(420,.09);card()},
+  go(){S.base=S.pl[S.turn].s;S.log=[];card();S.v='play';Kit.timer(S.cfg.sec);Kit.play('start')},
+  r(e){if(!S.end)return false;const r=e.dataset.r;S.log.push({w:S.card,r});apply();r==='ok'?Kit.fx('ok'):Kit.play('pass');card()},
   hide(){S.hid=S.hid?0:1},
   fix(e){const l=S.log[+e.dataset.i];l.r=l.r==='ok'?'sk':'ok';apply()},
   stopturn(){Kit.stop();S.v='sum'},next(){nx()}},

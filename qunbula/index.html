@@ -20,7 +20,8 @@
 <main id="app" aria-live="polite"></main>
 </div>
 <script src="../ui/ui.js?v=5"></script>
-<script src="../ui/kit.js?v=6"></script>
+<script src="../ui/aswat.js?v=1"></script>
+<script src="../ui/kit.js?v=7"></script>
 <script src="../ui/art.js?v=6"></script>
 <script>document.getElementById('art').innerHTML=ART.qunbula[1]</script>
 <script>
@@ -37,13 +38,12 @@ const PAIRS=CATS.flatMap(c=>LET.filter(l=>!(HARD[c]||'ظض').includes(l)).map(l=
 const FREE=['اذكر نادي سعودي','اذكر لاعب برازيلي','اذكر عاصمة عربية','اذكر شي لونه أحمر','اذكر شي يطير','اذكر ماركة سيارات','اذكر أكلة سعودية','اذكر لاعب في الهلال أو النصر','اذكر مسلسل','اذكر شي في المطبخ','اذكر رياضة','اذكر تطبيق في جوالك','اذكر حيوان يعيش في البحر','اذكر دولة أوروبية','اذكر شي تلبسه','اذكر شي حار','اذكر مطعم','اذكر شخصية كرتون','اذكر فاكهة','اذكر شي تلقاه في المدرسة','اذكر مدينة سعودية','اذكر نادي إنجليزي','اذكر نادي إيطالي أو إسباني','اذكر حارس مرمى','اذكر مدرب','اذكر دولة آسيوية','اذكر دولة أفريقية','اذكر عاصمة أوروبية','اذكر شي لونه أصفر','اذكر شي لونه أخضر','اذكر شي لونه أبيض','اذكر شي بارد','اذكر شي ناعم','اذكر شي دائري','اذكر حشرة','اذكر طير','اذكر حيوان مفترس','اذكر خضار','اذكر حلا','اذكر مشروب','اذكر نكهة آيسكريم','اذكر ماركة جوال أو كمبيوتر','اذكر ماركة ملابس','اذكر لعبة فيديو','اذكر أنمي','اذكر بطل خارق','اذكر ممثل خليجي','اذكر مطرب','اذكر مهنة','اذكر شي بغرفة النوم','اذكر شي بالحمام الله يكرمك','اذكر شي بالسيارة','اذكر شي بالمستشفى','اذكر شي بالمطار','اذكر شي تاخذه للبر','اذكر شي ينكسر','اذكر شي له عجلات','اذكر شي يشتغل بالكهرب','اذكر سورة من القرآن','اذكر نبي','اذكر جزء من الجسم','اذكر آلة موسيقية','اذكر سبب للتأخير','اذكر شي تشتريه من البقالة','اذكر شي يخوف','اذكر شي تلقاه بالبحر','اذكر شي بالملاهي','اذكر شي يستخدمه الطباخ','اذكر شي يستخدمه الحلاق','اذكر شي له أزرار','اذكر شي يلمع','اذكر شي يذوب','اذكر شي له ذيل','اذكر شي تنفخ فيه','اذكر شي بالمزرعة','اذكر شي عند محطة البنزين','اذكر شي يقوله المعلق','اذكر شي يقوله المدرس','اذكر شي يقوله الأب دايم','اذكر كلمة تنتهي بحرف التاء المربوطة','اذكر كلمة من ثلاث حروف','اذكر اسم فيه حرف العين','اذكر أكلة إيطالية','اذكر أكلة لبنانية','اذكر صلصة','اذكر بهار','اذكر نوع خبز','اذكر نوع تمر','اذكر نوع جبن','اذكر لاعب فرنسي','اذكر لاعب أفريقي','اذكر لاعب إنجليزي','اذكر ملعب كورة','اذكر بطولة كورة','اذكر لاعب معتزل','اذكر دولة بأمريكا الجنوبية','اذكر دولة تتكلم عربي','اذكر مدينة أوروبية','اذكر مدينة أمريكية','اذكر جزيرة','اذكر نهر أو بحر','اذكر كوكب','اذكر عملة','اذكر لغة','اذكر شهر هجري','اذكر شهر ميلادي','اذكر صحابي','اذكر لون','اذكر شكل هندسي','اذكر مادة دراسية','اذكر لعبة ورق أو لوحة','اذكر لعبة كنتم تلعبونها بالحارة','اذكر شخصية من سبونج بوب','اذكر شخصية شريرة','اذكر فلم أكشن','اذكر أغنية','اذكر قناة تلفزيون','اذكر شي تقوله إذا عصبت','اذكر عذر للغياب','اذكر شي تنساه دايم'];
 const BOMB=`<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="58" cy="112" rx="34" ry="6" fill="#000" opacity=".35"/><circle cx="56" cy="70" r="38" fill="#121216"/><circle cx="56" cy="70" r="38" fill="url(#gl)"/><defs><radialGradient id="gl" cx=".35" cy=".3" r=".7"><stop offset="0" stop-color="#5a5a66"/><stop offset=".6" stop-color="#16161b" stop-opacity="0"/></radialGradient></defs><rect x="62" y="24" width="20" height="16" rx="4" transform="rotate(35 72 32)" fill="#2a2a32"/><path d="M80 22q10-14 22-8" stroke="#c9a46a" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="103" cy="14" r="7" fill="#ffb02e"/><circle cx="103" cy="14" r="3.5" fill="#fff3c4"/><ellipse cx="42" cy="54" rx="9" ry="5" fill="#fff" opacity=".18" transform="rotate(-30 42 54)"/></svg>`;
 const def=()=>({v:'setup',pl:[],mode:'mix',fuse:'mid',rounds:5,r:0,end:0,pr:null,count:0,loser:null});
-let S=def(),tmr;const G=Kit.gate();
+let S=def(),tmr,last=0;const G=Kit.gate();
 try{const n=Kit.get('jawal-players',null)||JSON.parse(localStorage.getItem('qunbula-names'));if(Array.isArray(n)&&n.length)S.pl=n.slice(0,14).map(x=>({n:String(x).slice(0,18),s:0}))}catch(e){}
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 function prompt(){const useFree=S.mode==='free'||(S.mode==='mix'&&Math.random()<.35);
   if(useFree)S.pr={c:Kit.take('bomb-free',FREE)[0],l:''};else{const[c,l]=Kit.take('bomb-letter',PAIRS)[0].split('/');S.pr={c,l}}S.count++}
-const beep=Kit.beep;
-function boomSound(){if(!Kit.muted())try{const{ac,mg}=Kit.out(),n=ac.createBufferSource(),b=ac.createBuffer(1,ac.sampleRate*.8,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);n.buffer=b;const g=ac.createGain();g.gain.value=.6;n.connect(g);g.connect(mg);n.start()}catch(e){}try{navigator.vibrate?.([300,80,300])}catch(e){}}
+function boomSound(){Kit.play('boom');try{navigator.vibrate?.([300,80,300])}catch(e){}}
 const FUSE={short:[12,25],mid:[20,45],long:[35,70]};
 const acts={
   add(){if(S.pl.length<14)S.pl.push({n:'لاعب '+(S.pl.length+1),s:0})},
@@ -52,8 +52,8 @@ const acts={
   mixp(){S.pl=Kit.shuffle(S.pl)},
   begin(){S.r=0;S.at=0;S.pl.forEach(p=>p.s=0);acts.start()},
   start(){S.r++;S.off=0;S.pl.forEach((p,i)=>p.n=p.n.trim()||'لاعب '+(i+1));if(S.pl.length)Kit.set('jawal-players',S.pl.map(p=>p.n));S.at=S.at%S.pl.length||0;
-    const [a,b]=FUSE[S.fuse];S.end=Date.now()+(a+Math.random()*(b-a))*1000;S.count=0;prompt();S.v='play';beep(440,.1)},
-  pass(){if(S.v!=='play')return;if(S.pl.length)S.at=(S.at+1)%S.pl.length;prompt();beep(700,.05)},
+    const [a,b]=FUSE[S.fuse];S.end=Date.now()+(a+Math.random()*(b-a))*1000;S.count=0;prompt();S.v='play';Kit.play('fuse')},
+  pass(){if(S.v!=='play')return;if(S.pl.length)S.at=(S.at+1)%S.pl.length;prompt();Kit.play('pass')},
   change(){if(S.v!=='play')return;S.count--;prompt()},
   lose(e){const i=+e.dataset.i;S.pl[i].s++;S.loser=i;S.at=i;S.v='after'},
   skiplose(){S.loser=null;S.v='after'},
@@ -86,10 +86,10 @@ const V={
   end:()=>{const m=S.pl.length?Math.min(...S.pl.map(p=>p.s)):0,w=S.pl.filter(p=>p.s===m),any=S.pl.some(p=>p.s);return `<div class="res"><div class="meta">${any?'أقل خسارات':'خلصت اللعبة'}</div>${any?`<div class="w" style="color:var(--c)">${w.map(p=>esc(p.n)).join(' و ')}</div>`:''}</div>${score()}<button class="pri big" data-act="begin">لعبة جديدة</button><div class="acts"><button data-act="setup">الإعدادات</button></div>`}
 };
 function draw(){clearInterval(tmr);G.at([S.v,S.r,S.count].join(),S.v==='boom'?900:350);$('app').innerHTML=V[S.v]();
-  if(S.v!=='play')return;let last=0;
+  if(S.v!=='play')return;
   tmr=setInterval(()=>{const l=S.end-Date.now();if(l<=0){clearInterval(tmr);boomSound();S.v='boom';draw();return}
     // التكتكة تسرع كل ما قرب الانفجار، بدون ما توضح الوقت الباقي
-    const gap=l<5000?180:l<12000?380:700;const now=Date.now();if(now-last>=gap){last=now;beep(l<5000?990:800,.035,.08)}},60);
+    const gap=l<5000?180:l<12000?380:700;const now=Date.now();if(now-last>=gap){last=now;Kit.play('tick',l<5000?1.6:1)}},60);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||S.v!=='setup'&&G.hit())return;acts[b.dataset.act](b);draw()});
 document.addEventListener('input',e=>{const i=e.target.dataset.pl;if(i!=null)S.pl[+i].n=e.target.value});

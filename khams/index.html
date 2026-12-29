@@ -21,7 +21,8 @@
 <script src="../ui/ui.js?v=5"></script>
 <script src="../ui/art.js?v=6"></script>
 <script>document.getElementById('art').innerHTML=ART.khams[1]</script>
-<script src="../ui/kit.js?v=6"></script>
+<script src="../ui/aswat.js?v=1"></script>
+<script src="../ui/kit.js?v=7"></script>
 <script src="data.js?v=6"></script>
 <script>
 {
@@ -31,8 +32,8 @@ const nx=()=>{Kit.stop();S.k++;S.steal=0;S.v=S.k>=S.cfg.rounds*S.pl.length?'end'
 const ask=()=>`<div class="ask">اذكر <span class="n">3</span><br>${esc(S.q)}</div>`;
 Kit.run({id:'khams',min:2,max:12,start:3,cfg:{sec:5,rounds:5},set:s=>S=s,
 begin(){S.k=0;S.steal=0;S.v='ready'},timeup(){S.v='judge'},
-acts:{go(){if(!S.steal)S.q=take('khams',LIST)[0];S.v='play';S.c=0;Kit.timer(S.cfg.sec);Kit.beep(700,.1)},
-  one(){S.c=(S.c||0)+1;if(S.c<3)Kit.beep(700+S.c*120,.07);else{Kit.fx('ok');Kit.stop();(S.steal?stealer():who()).s++;nx()}},
+acts:{go(){if(!S.steal)S.q=take('khams',LIST)[0];S.v='play';S.c=0;Kit.timer(S.cfg.sec);Kit.play('start')},
+  one(){S.c=(S.c||0)+1;if(S.c<3)Kit.play('point');else{Kit.fx('ok');Kit.stop();(S.steal?stealer():who()).s++;nx()}},
   yes(){Kit.fx('ok');Kit.stop();(S.steal?stealer():who()).s++;nx()},
   no(){Kit.fx('no');Kit.stop();if(S.steal)return nx();S.steal=1;S.v='ready'},
   swap(){S.c=0;S.q=take('khams',LIST)[0];Kit.timer(S.cfg.sec);S.v='play'},skip(){nx()}},

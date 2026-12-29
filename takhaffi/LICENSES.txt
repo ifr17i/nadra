@@ -9,3 +9,4 @@ qrcode-generator: MIT, https://github.com/kazuhikoarase/qrcode-generator
 338106 SpliceSound و767052 ThabzMalik (الخطوات)، 862895 lreeve (الالتصاق والنزول)، 463763 hz37 (الرمية)، 841488 hanasmusic (القطّارة)، 415518 krokoi63 (الفرشاة)
 668355 DeltaCode (التكّة)، 500926 husamalhomsi و878238 Qvantor (الأزرار)، 538253 McDrok_the_RhythmDoc (الدربكة)، 858309 miuziqa (التصفيق)، 160461 (العود)
 لحن العود: من تأليفنا، مركّب من نقرات تسجيل العود 160461
+دخول لاعب والتصفيق آخر اللعبة: من ui/pack، كلها CC0، والمصادر في ui/pack/LICENSES.txt

@@ -353,18 +353,14 @@ function pencil(cv){let cur=-1,buf=[],sh=null,pid=null;const fk=V.g.id==='fake',
   getSelection()?.removeAllRanges();const iv=setInterval(flush,45);return()=>clearInterval(iv)}
 
 // ---------- الصوت ----------
-// كل الأصوات تمر من mg، وزر الكتم يصفّره، فما يفلت منه صوت
-let ac=null,mg=null,mute=LS.get('lamma-mute')==='1',tch=0;
-const unlock=()=>{tch=Date.now();try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();mg=ac.createGain();mg.gain.value=mute?0:1;mg.connect(ac.destination)}if(ac.state!=='running')ac.resume().catch(()=>{})}catch(e){}};
-['pointerdown','touchend','keydown'].forEach(k=>document.addEventListener(k,unlock,{capture:true,passive:true}));
-document.addEventListener('visibilitychange',()=>{if(ac&&!document.hidden&&ac.state!=='running')ac.resume().catch(()=>{})});
-function note(f,t,d,v,w){try{if(mute||!ac||ac.state!=='running'&&Date.now()-tch>800)return;const o=ac.createOscillator(),g=ac.createGain(),T=ac.currentTime+t;o.type=w||'sine';o.frequency.value=f;g.gain.setValueAtTime(0,T);g.gain.linearRampToValueAtTime(v,T+.005);g.gain.exponentialRampToValueAtTime(.0001,T+d);o.connect(g);g.connect(mg);o.start(T);o.stop(T+d+.02)}catch(e){}}
-const snd=(f,d=.07)=>note(f*(.985+Math.random()*.03),0,Math.max(d,.05)+.05,.09);
-// صح يطلع لفوق، وغلط ينزل لتحت، ودورك نقرتين، والفوز نغمة كاملة
-const FX={tap:[[430,0,.05,.035]],ok:[[659,0,.13],[988,.09,.26]],no:[[311,0,.15,.1,'triangle'],[220,.12,.28,.1,'triangle']],turn:[[784,0,.11],[784,.15,.11],[1047,.3,.24]],tick:[[880,0,.07,.07,'triangle']],go:[[587,0,.12,.07]],show:[[523,0,.12,.07],[440,.1,.18,.07]],end:[[523,0,.14],[440,.14,.14],[392,.28,.3]],win:[[523,0,.14],[659,.12,.14],[784,.24,.14],[1047,.36,.5],[784,.36,.5,.05]]};
-const sfx=k=>{const v=k==='win'||k==='end'?1:.985+Math.random()*.03;FX[k].forEach(([f,t,d,g=.1,w])=>note(f*v,t,d,g,w))};
+// تسجيلات حقيقية من ui/aswat.js. زر الكتم يوقف اللي شغّال منها بعد
+let mute=LS.get('lamma-mute')==='1';const A=window.Aswat;
+if(A){A.muted=()=>mute;addEventListener('load',()=>A.load())}
+const FX={ok:'good',no:'bad',go:'start',show:'card',end:'lose',time:'timeup'},sfx=(k,v)=>A?A.play(FX[k]||k,v):null;
+// صوت الخطوة الجاية بنفس الجولة، كل لعبة على حركتها
+const STEP={seven:'card',clue:'card',dice:'pass',mine:'pass',fake:'line',tel:'pass',bid:'pass'};
 // وش نسمّع اللاعب: يقارن الشاشة الجديدة باللي قبلها
-let eK='',eR='',eI='',eG=0,eH=0,eS=0;
+let eK='',eR='',eI='',eG=0,eH=0,eS=0,eN=0,eL=null;
 const verdict=g=>{const v=g.v,l=v.last;switch(g.id){case'draw':case'emoji':case'mathal':return v.iHit?['h',1]:g.id==='draw'?['',0]:[v.no,v.no?-1:0];
   case'clue':return v.my?['h',1]:[v.no?v.no+v.lk:'',v.no&&v.lk?-1:0];case'nadra':return v.my?['h',1]:['n'+v.no.length,v.no.length?-1:0];
   case'race':case'bid':return l&&(g.id==='race'||v.mine)&&g.ph!=='show'?[JSON.stringify(l),l[0]===1||l[0]===4&&l[1]?1:l[0]===2?0:-1]:['',0];
@@ -373,13 +369,16 @@ const verdict=g=>{const v=g.v,l=v.last;switch(g.id){case'draw':case'emoji':case'
 const myTurn=g=>{const v=g.v,p=g.ph[0];return g.inA&&(g.id==='draw'?g.ph==='pick'&&v.mine:g.id==='dice'?v.me:g.id==='fake'?p==='t'&&v.mine||g.ph==='guess'&&v.odd===V.me:g.id==='wave'?g.ph==='hint'&&v.mine:g.id==='hint'?g.ph==='guess'&&v.mine:g.id==='bid'?g.ph==='go'&&v.mine:g.id==='code'?v.t===v.on&&(p==='h'?v.cap:p==='g'&&!v.cap):false)};
 function ear(){const g=V.g,me=V.pl.find(p=>p.x===V.me)||{gs:0};
   if(V.ph==='over'){if(eK!=='over'){eK='over';eR='';sfx(me.gs>0&&me.gs===Math.max(...V.pl.map(p=>p.gs))?'win':'end')}return}
-  if(V.ph!=='game'){eK=eR='';return}
-  if(eR!==g.id+g.r){eR=g.id+g.r;eG=me.gs;eI='';eH=0}
+  // واحد دخل الغرفة
+  if(V.ph!=='game'){const n=V.pl.filter(p=>p.on).length;if(eN&&n>eN&&V.ph==='lobby')sfx('join');eN=n;eK=eR='';return}
+  let first=0;if(eR!==g.id+g.r){eR=g.id+g.r;eG=me.gs;eI='';eH=0;first=1}
+  // خلص وقته وهو ما جاوب
+  const late=eL&&eL.k===pk0&&!first&&eL.l<700;eL=null;
   const v=g.v,k=g.id+g.r+g.ph+(g.id==='dice'?v.now:g.id==='mine'?v.i:g.id==='seven'||g.id==='clue'?v.n:''),nu=k!==eK,[i,r]=verdict(g);eK=k;
-  if(i!==eI){eI=i;if(r&&g.inA&&(g.ph!=='show'||g.id==='four')){if(r>0)eH=1;return sfx(r>0?'ok':'no')}}
+  if(i!==eI){eI=i;if(r&&g.inA&&(g.ph!=='show'||g.id==='four')){if(r>0)eH=1;return sfx(r<0?'no':g.id==='tug'?'point':'ok')}}
   if(!nu)return;
-  if(g.ph==='show'){const n=g.id==='mind'?(v.gr.find(o=>o.by.includes(V.me))||{n:0}).n:me.gs-eG;return sfx(!g.inA||eH||g.id==='tel'?'show':n>0?'ok':'no')}
-  sfx(myTurn(g)?'turn':'go')}
+  if(g.ph==='show'){if(g.id==='seven'&&v.boom)return sfx('boom');if(late&&g.inA&&!eH&&me.gs<=eG)return sfx('time');const n=g.id==='mind'?(v.gr.find(o=>o.by.includes(V.me))||{n:0}).n:me.gs-eG;return sfx(!g.inA||eH||g.id==='tel'?'show':n>0?'ok':'no')}
+  sfx(myTurn(g)?'turn':first?'go':STEP[g.id]||(late?'time':'go'))}
 const wake=()=>{try{navigator.wakeLock?.request('screen').catch(()=>{})}catch(e){}};
 
 // ---------- الشاشات العامة ----------
@@ -482,10 +481,10 @@ function draw(){PICS=[];
   put('b',b);put('f',foot());put('bar',bar());if(put('sheet',panel()))studioDraw();
   const gf=$('gf');if(gf)gf.hidden=!!g.v.iHit;mark()}
 function tools(){document.querySelectorAll('[data-col]').forEach(b=>b.setAttribute('aria-pressed',pen.t>=0&&+b.dataset.col===pen.c));document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.tool===pen.t));const sl=$('sld');if(sl){sl.setAttribute('aria-pressed',!!pen.f);sl.hidden=!(pen.t>1&&pen.t<7)};document.querySelectorAll('[data-wid]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.wid===pen.w))}
-let ldN='',ldT=0;
+let ldN='',ldT=0,pk0='';
 function onView(v){const h0=V&&V.hx;V=v;ALL=v.pl;if(!v.host&&!v.own&&sheet==='ctl')sheet='';
   if(h0&&v.hx!==h0){ldN=v.host?(v.own?'رجع التحكم لك.':'صرت الليدر. تتحكم باللعب من الشريط اللي تحت.'):P(v.hx).n+' صار الليدر.';clearTimeout(ldT);ldT=setTimeout(()=>{ldN='';draw()},6000)}
-  v.pl=v.pl.filter(p=>!p.out);const g=v.g;if(v.ph==='game'){endAt=Date.now()+g.left;const k=g.id+g.r+g.ph;
+  v.pl=v.pl.filter(p=>!p.out);const g=v.g;if(v.ph==='game'){endAt=Date.now()+g.left;const k=g.id+g.r+g.ph;pk0=pk;
     if(k!==pk){pk=k;if(g.ph==='h1')mkd.clear();seq=[];typed='';fbad='';cnN=2;sel=[];rb=null;bidN=3;if(g.id==='tel')K=[];if(g.id==='fake')K=g.v.st.map(s=>({...s,p:[...s.p]}));if(sheet&&(g.ph==='show'||sheet==='me'))sheet='';merge=null;scrollTo(0,0);
       if(g.id==='draw'){if(g.ph==='pick'){K=[];if(g.r===1)GAL={}}if(g.ph==='show')GAL[g.r]={k:K.filter(Boolean).map(s=>({...s,p:[...s.p]})),w:g.v.w,x:g.v.dr}}}}
   else if(pk!==v.ph){pk=v.ph;scrollTo(0,0)}
@@ -524,10 +523,10 @@ document.addEventListener('keydown',e=>{const i=e.target.dataset&&e.target.datas
 document.addEventListener('input',e=>{if(e.target.id==='rg'){const n=$('ndl');if(n)n.setAttribute('transform',`rotate(${(e.target.value-50)*1.8} 100 104)`)}});
 setInterval(()=>{const t=$('ti');if(t&&V&&V.g){const l=Math.max(0,endAt-Date.now());t.style.width=Math.min(100,l/(V.g.dur*10))+'%';t.className=l<6000?'low':'';
   // آخر 5 ثواني: نقرة كل ثانية للي ما خلص
-  const s=Math.ceil(l/1000);if(s!==eS){eS=s;if(s>0&&s<6&&V.ph==='game'&&V.g.dur>8&&V.g.ph!=='show'&&V.g.inA&&!okd()&&!document.hidden)sfx('tick')}}},100);
+  eL=V.ph==='game'&&V.g.dur>8&&V.g.ph!=='show'&&V.g.inA&&!okd()&&(V.g.id!=='dice'||V.g.v.me)?{k:pk,l}:null;const s=Math.ceil(l/1000);if(s!==eS){eS=s;if(s>0&&s<6&&V.ph==='game'&&V.g.dur>8&&V.g.ph!=='show'&&V.g.inA&&!okd()&&!document.hidden)sfx('tick')}}},100);
 
 const act={
-  mute(){mute=!mute;LS.set('lamma-mute',mute?'1':null);if(mg)mg.gain.value=mute?0:1;draw();if(!mute)sfx('ok')},
+  mute(){mute=!mute;LS.set('lamma-mute',mute?'1':null);draw();if(!mute)sfx('ok');else if(A)A.hush()},
   create(){saveName();host({room:String(Math.floor(1e5+Math.random()*9e5)),ph:'lobby',nx:1,pl:{},g:null,titles:{},n:+LS.get('sahra-n')||5,pick:GAME})},
   resume(){saveName();try{host(JSON.parse(LS.get('sahra-host')).H)}catch(e){act.create()}},
   enter(){saveName();sessionStorage.setItem('sahra-in',NET.room);enter(NET.room)},

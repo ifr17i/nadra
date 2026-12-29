@@ -15,25 +15,20 @@ function take(key,list,n=1){
   if(out.length<n){const old=used.filter(x=>list.includes(x)&&!out.includes(x)),need=n-out.length;
     const more=shuffle(old.slice(0,Math.max(need,Math.floor(old.length/2)))).slice(0,need);used=used.filter(x=>!more.includes(x));out=shuffle([...out,...more])}
   set(k,[...used,...out]);return out}
-// كل أصوات لفّة تمر من mg، وزر الكتم يصفّره، فما يفلت منه صوت
-let ac=null,mg=null,mute=!!get('jawal-mute',0),fxT=0;
-const ctx=()=>{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();mg=ac.createGain();mg.gain.value=mute?0:1;mg.connect(ac.destination)}if(ac.state!=='running')ac.resume().catch(()=>{});return ac};
-['pointerdown','touchend','keydown'].forEach(k=>document.addEventListener(k,()=>{try{ctx()}catch(e){}},{capture:true,passive:true}));
-document.addEventListener('visibilitychange',()=>{if(ac&&!document.hidden&&ac.state!=='running')ac.resume().catch(()=>{})});
-const note=(f,t,d,v,w)=>{if(mute)return;try{const c=ctx(),o=c.createOscillator(),g=c.createGain(),T=c.currentTime+t;o.type=w||'sine';o.frequency.value=f;g.gain.setValueAtTime(0,T);g.gain.linearRampToValueAtTime(v,T+.005);g.gain.exponentialRampToValueAtTime(.0001,T+d);o.connect(g);g.connect(mg);o.start(T);o.stop(T+d+.02)}catch(e){}};
-const vary=()=>.985+Math.random()*.03;
-const beep=(f,d=.12,v=.13)=>note(f*vary(),0,Math.max(d,.05)+.05,v);
-// صح يطلع لفوق، وغلط ينزل لتحت، ودورك ثلاث نقرات، والفوز نغمة كاملة
-const FX={ok:[[659,0,.13],[988,.09,.26]],no:[[311,0,.15,.12,'triangle'],[220,.12,.28,.12,'triangle']],turn:[[784,0,.11,.09],[784,.15,.11,.09],[1047,.3,.24,.09]],tick:[[880,0,.07,.09,'triangle']],time:[[330,0,.22,.14,'triangle'],[247,.24,.45,.14,'triangle']],win:[[523,0,.14],[659,.12,.14],[784,.24,.14],[1047,.36,.5],[784,.36,.5,.05]]};
+// الأصوات تسجيلات حقيقية من ui/aswat.js، وزر الكتم يوقف اللي شغّال منها بعد
+let mute=!!get('jawal-mute',0),fxT=0,late=[];const A=window.Aswat;
+if(A){A.muted=()=>mute;addEventListener('load',()=>A.load())}
+// كل صوت لعبة باسمه في الحزمة: Kit.play('card')
+const play=(n,v)=>A?A.play(n,v):null;
 // دورك والفوز ينتظرون صوت الصح أو الغلط اللي قبلهم عشان ما يتداخلون
-const fx=k=>{const n=Date.now(),late=k==='turn'||k==='win'?Math.max(0,fxT-n)/1000:0,v=k==='win'?1:vary();if(k!=='tick')fxT=n+late*1000+450;FX[k].forEach(([f,t,d,g=.12,w])=>note(f*v,t+late,d,g,w))};
-// اللي يبي يشغل صوته الخاص (مثل انفجار القنبلة) يوصله هنا
-const out=()=>{const c=ctx();return{ac:c,mg}};
+const FX={ok:'good',no:'bad',time:'timeup'},WAIT={turn:1,win:1,clap:1,lose:1};
+const fx=(k,v)=>{const n=FX[k]||k,t=Date.now(),w=WAIT[n]?Math.max(0,fxT-t):0;if(n!=='tick')fxT=t+w+450;w?late.push(setTimeout(()=>play(n,v),w)):play(n,v)};
+const hush=()=>{late.forEach(clearTimeout);late=[];if(A)A.hush()};
 const buzz=()=>{fx('time');try{navigator.vibrate?.([200,80,200])}catch(e){}};
 let lock=null;const awake=()=>{if(lock||!navigator.wakeLock||document.hidden)return;lock=1;navigator.wakeLock.request('screen').then(l=>{lock=l;l.addEventListener('release',()=>lock=null)}).catch(()=>lock=null)};
 
 const COL=['var(--t0)','var(--t1)','var(--t2)','var(--t3)'],TN=['الأحمر','الأزرق','الذهبي','البنفسجي'];
-let C,S,tmr,lastV,chg=0,HO=false,saved=null,la='',lt=0;
+let C,S,tmr,lastV,was=null,chg=0,HO=false,saved=null,la='',lt=0;
 // للألعاب القديمة: الضغطة اللي تجي مع تغيّر الشاشة ما تنحسب، عشان الضغطتين السريعة
 const gate=()=>{let k,t=0;return{at(v,ms=350){if(v!==k){if(k!==undefined)t=Date.now()+ms;k=v}},hit:()=>Date.now()<t}};
 document.addEventListener('toggle',e=>{if(e.target.id==='hb')HO=e.target.open},true);
@@ -89,7 +84,7 @@ function draw(){
   {const h=$('app').querySelector('h2'),t=document.querySelector('.head h1');if(h&&t&&h.textContent.trim()===t.textContent.trim())h.hidden=true} // الاسم موجود فوق
   $('sc').innerHTML=saved||v==='setup'||v==='end'||!C.teams?'':S.pl.map((p,i)=>`<span class="chip${C.on?.(S)===i?' on':''}" style="background:${col(i)}">${esc(p.n)} <b dir="ltr">${p.s}</b></span>`).join('');
   if(v!==lastV){if(lastV!==undefined&&!saved)v==='end'?fx('win'):['ready','pick'].includes(v)&&fx('turn');if(lastV!==undefined){chg=Date.now();scrollTo(0,0)}lastV=v}
-  keep();if(saved||!$('tm'))return;let was=null;
+  keep();if(saved||!$('tm'))return;
   const tick=()=>{const l=S.end?Math.max(0,S.end-Date.now()):S.left,s=Math.ceil(l/1000);$('tm').textContent=s;$('tb').style.width=100*l/S.dur+'%';$('tm').parentNode.classList.toggle('hot',l<=5000&&S.dur>6000);
     if(S.end&&s!==was){was=s;S.left=l;keep();if(l<=5000&&l>0)fx('tick')}
     if(S.end&&l<=0){clearInterval(tmr);stop();buzz();C.timeup(S);draw();chg=Date.now()+450}};
@@ -100,7 +95,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
 document.addEventListener('input',e=>{const i=e.target.dataset.name;if(i!=null&&S)S.pl[+i].n=e.target.value});
 document.addEventListener('change',e=>{const i=e.target.dataset.name;if(i!=null&&S&&C&&!C.teams&&fix(S.pl,+i,C.max||4,fresh))setTimeout(draw,150)});
 // زر الصوت فوق بكل لعبة
-{const h=document.querySelector('.head'),b=document.createElement('button');b.className='snd';const t=()=>{b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>'+(mute?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M17 9q2 3 0 6M20 6q4 6 0 12"/>')+'</svg>';b.setAttribute('aria-label','الصوت');b.setAttribute('aria-pressed',!mute)};t();b.onclick=()=>{mute=!mute;set('jawal-mute',mute?1:0);if(mg)mg.gain.value=mute?0:1;t();fx('ok')};h?.appendChild(b)}
+{const h=document.querySelector('.head'),b=document.createElement('button');b.className='snd';const t=()=>{b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>'+(mute?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M17 9q2 3 0 6M20 6q4 6 0 12"/>')+'</svg>';b.setAttribute('aria-label','الصوت');b.setAttribute('aria-pressed',!mute)};t();b.onclick=()=>{mute=!mute;set('jawal-mute',mute?1:0);mute?hush():fx('ok');t()};h?.appendChild(b)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S&&S.v!=='setup')awake()});
 function run(c){C=c;S=base();C.set(S);const g=get('jawal-game-'+C.id,null);
   if(g&&g.S&&g.S.pl&&(C.V[g.S.v])&&Date.now()-g.t<12*3600e3)saved=g.S;draw()}
@@ -112,5 +107,5 @@ function resume(id,state,boot){const k='jawal-game-'+id,g=get(k,null);let live=f
   if(!g||!g.S||Date.now()-g.t>12*3600e3)return start();
   $('app').innerHTML='<h2>فيه لعبة ما خلصت</h2><p>تقدرون تكملون من نفس المكان.</p><button class="pri big" id="rs1">كمّل اللعبة</button><div class="acts"><button id="rs0">لعبة جديدة</button></div>';
   $('rs1').onclick=()=>start(g.S);$('rs0').onclick=()=>{del(k);start()}}
-return {gate,fix,mix,teamBox,deal,member,muted:()=>mute,$,esc,rnd,shuffle,take,beep,fx,out,buzz,seg,names,host,pauseBtn,board,timer,stop,clock,run,resume,draw:()=>draw(),col,get,set,ROUNDS:[3,5,8,10,15]}
+return {gate,fix,mix,teamBox,deal,member,muted:()=>mute,$,esc,rnd,shuffle,take,play,fx,buzz,seg,names,host,pauseBtn,board,timer,stop,clock,run,resume,draw:()=>draw(),col,get,set,ROUNDS:[3,5,8,10,15]}
 })();

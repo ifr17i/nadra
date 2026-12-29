@@ -21,7 +21,8 @@
 <script src="../ui/ui.js?v=5"></script>
 <script src="../ui/art.js?v=6"></script>
 <script>document.getElementById('art').innerHTML=ART.salfa[1]</script>
-<script src="../ui/kit.js?v=6"></script>
+<script src="../ui/aswat.js?v=1"></script>
+<script src="../ui/kit.js?v=7"></script>
 <script src="data.js?v=6"></script>
 <script>
 {
@@ -31,7 +32,7 @@ const load=()=>{const p=SALFA.filter(x=>S.cfg.lv==='خلطة'||(S.cfg.lv==='سه
 const it=()=>SALFA.find(x=>x[0]===S.id);
 Kit.run({id:'salfa',min:2,max:12,start:3,cfg:{lv:'خلطة',rounds:5},set:s=>{S=s;S.sol=0},
 begin(){S.round=1;load()},timeup(){},
-acts:{see(){S.sol=1},tell(){S.sol=0;S.v='play'},tip(){if(S.tips<3)S.tips++},sol(){S.sol=S.sol?0:1},
+acts:{see(){S.sol=1},tell(){S.sol=0;S.v='play'},tip(){if(S.tips<3){S.tips++;Kit.play('card')}},sol(){S.sol=S.sol?0:1},
   got(e){const i=+e.dataset.i;S.got=i;S.pt=pts();Kit.fx(i>=0?'ok':'no');if(i>=0)S.pl[i].s+=S.pt;S.v='over'},
   swap(){load()},next(){if(S.round>=S.cfg.rounds){S.v='end';return}S.round++;load()}},
 V:{
