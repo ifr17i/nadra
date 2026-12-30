@@ -47,7 +47,11 @@ export class Stage {
     const [room, props, gun, gunC, gunR, brick, plank, plaster, paint, posters, light, table, topL, setL, set] = await Promise.all([readKit('assets/room.bin', add), readKit('assets/props.bin', add), readKit('assets/gun.bin', add), im('gun', { flip: true, aniso: 8 }), im('gunr', { srgb: false }), im('brick', rep), im('plank', rep), im('plaster', rep), im('paint', rep), im('posters'), im('light', { aniso: 1 }), im('table', { aniso: 8 }), im('tablelight', { aniso: 1 }), im('setlight', { aniso: 1 }), readKit('assets/set.bin', add), document.fonts?.load('700 40px Oswald').catch(() => 0)]);
     light.channel = 1; const maps = { brick, plank, wood: plank, plaster, paint, poster: posters }; this.room = new T.Group(); for (const k in room) { const m = k === 'glow' ? new T.MeshBasicMaterial({ vertexColors: true }) : new T.MeshBasicMaterial({ map: maps[k], vertexColors: true, lightMap: light, lightMapIntensity: 6 * Math.PI }); if (k === 'glow') m.color.setScalar(2.6); else grade(m, k === 'plaster' ? .50 : .58, .95, 1.2); const x = new T.Mesh(room[k], m); x.matrixAutoUpdate = false; this.room.add(x); } this.sc.add(this.room);
     this.maps = maps; this.P = props; this.gunK = { ...gun, map: gunC, rough: gunR }; this.lights(); setL.channel = 1; Object.assign(this.P, set); this.things(table, topL, setL); this.build();
-    await Promise.all(['falcon', 'camel', 'hyena', 'fennec', 'oryx'].map(async n => { this.data[n] = await readActor(await fetchBin('assets/' + n + '.bin', add)); })); this.band(); this.resize(); this.warm(); return this;
+    this.data.oryx = await readActor(await fetchBin('assets/oryx.bin', add)); this.band(); this.resize(); return this;
+  }
+  // The four players are two thirds of the download. They come while the menu is already up.
+  async people(on) {
+    let got = 0; const add = n => on?.(got += n); await Promise.all(['falcon', 'camel', 'hyena', 'fennec'].map(async n => { this.data[n] ||= await readActor(await fetchBin('assets/' + n + '.bin', add)); })); this.warm(); this.frame(.001); this.ready = true;
   }
   lights() {
     // The lamp. It hangs a little higher than the shade that is seen, or every face would sit above its cone. The picture in it gives

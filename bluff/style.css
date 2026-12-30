@@ -258,3 +258,6 @@ figcaption b{display:block;color:var(--bone);font-size:18px;line-height:1.25}
 #say,#say.low{font-size:15px}#say b{font-size:18px}#say strong{font-size:24px}#verdict{font-size:32px}#say .liar{font-size:min(70px,17vh)}
 #act .btn{min-height:58px;font-size:23px}#act .liarB{width:142px}#act .hot{width:180px}#act .hot:disabled{font-size:20px}#look,#skip{min-height:50px;font-size:18px;padding:6px 18px}
 }
+
+#setC{display:flex;align-items:center;gap:10px;margin:0 0 6px}#setC[hidden]{display:none}#setC strong{font-size:24px;letter-spacing:2px;color:var(--amber);margin-inline-end:auto}
+.scroll.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 44px),#0002);mask-image:linear-gradient(#000 calc(100% - 44px),#0002)}

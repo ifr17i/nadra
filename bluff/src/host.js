@@ -7,7 +7,7 @@ export const clean = s => (Array.from(String(s ?? '').normalize('NFC').replace(/
 export function makeHost({ code, me, name, ch, solo = false, send, save = () => {}, now = () => Date.now(), rng = Math.random, speed = 1, saved = null }) {
   let R = saved || { code, me, solo, mode: 'deck', ones: false, seats: [], wait: [], s: null, seq: 0, turnNo: 0 }, q = null, tm = null, bm = null, end = 0, skips = new Set(), dead = false;
   const seat = id => R.seats.find(p => p.id === id), all = () => [...R.seats, ...R.wait], humans = () => all().filter(p => !p.bot && p.on);
-  const freeCh = c => { const u = R.seats.map(p => p.ch); return CAST.includes(c) && !u.includes(c) ? c : CAST.find(x => !u.includes(x)); };
+  const freeCh = c => { const u = R.seats.map(p => p.ch); return CAST.includes(c) ? c : CAST.find(x => !u.includes(x)) || CAST[0]; };  // people may share a character, bots take an unused one
   const lobby = () => ({ code: R.code, host: R.me, mode: R.mode, ones: R.ones, solo: R.solo, playing: !!R.s, seats: R.seats.map(({ id, name, ch, bot, on }) => ({ id, name, ch, bot: !!bot, on })), wait: R.wait.map(({ id, name }) => ({ id, name })) });
   const keep = () => save({ ...R, at: now() });
   const left = () => Math.max(0, end - now()) / speed;
@@ -63,7 +63,7 @@ export function makeHost({ code, me, name, ch, solo = false, send, save = () => 
     if (m.t === 'act') { if (q || !R.s || m.no !== R.turnNo) return; const ev = act(R.s, id, m.a); if (ev) emit(ev); else sync(id); return; }
     if (m.t === 'skip') { if (q && m.seq === R.seq && Number.isInteger(m.k)) { skips.add(id + ':' + m.k); ff(); } return; }
     if (R.s) return;
-    if (m.t === 'ch' && seat(id) && CAST.includes(m.ch)) { const o = R.seats.find(x => x.ch === m.ch); if (o && o !== p) { if (!o.bot) return; o.ch = p.ch; } p.ch = m.ch; pushLobby(); }
+    if (m.t === 'ch' && seat(id) && CAST.includes(m.ch)) { p.ch = m.ch; pushLobby(); }
     if (!boss) return;
     if (m.t === 'mode' && ['deck', 'dice'].includes(m.mode)) { R.mode = m.mode; pushLobby(); }
     if (m.t === 'ones') { R.ones = !!m.on; pushLobby(); }
