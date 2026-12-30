@@ -398,14 +398,14 @@ const LOCK={s:'8cce3ad9364e28250d0656f4',k:'b3a8035a240c7c63bf57cfe17908cd6c9e2f
   async open(t){const c=GT.clean(t,40).replace(/[٠-٩]/g,x=>'٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/\D/g,''),b=await crypto.subtle.importKey('raw',new TextEncoder().encode(c),'PBKDF2',false,['deriveBits']);
     const h=[...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:Uint8Array.from(LOCK.s.match(/../g),x=>parseInt(x,16)),iterations:3e5},b,256))].map(x=>x.toString(16).padStart(2,'0')).join('');
     if(h===LOCK.k)LS.set('lamma-key',h);return h===LOCK.k}};
-const codeForm='<form data-f="code" style="margin:0"><input id="cd" inputmode="numeric" maxlength="6" aria-label="كود الغرفة، 6 أرقام" placeholder="6 أرقام"><button>ادخل</button></form>';
+const codeForm='<form data-f="code" style="margin:0"><input id="cd" inputmode="numeric" maxlength="6" aria-label="كود الغرفة، 6 أرقام" placeholder="6 أرقام"><button>ادخل</button></form><div id="cm" role="status"></div>';
 const S={
 home(){if(!LOCK.ok())return`<header class="mh logo2"><b>لمّة</b><i></i></header><div class="paper" style="max-width:460px"><h2>الدخول بالرمز</h2><p class="soft" style="margin:4px 0 14px">فتح الغرف لصاحب الموقع بس.</p><form data-f="lock" style="margin:0"><input id="lk" type="password" inputmode="numeric" autocomplete="off" maxlength="20" aria-label="الرمز السري" placeholder="الرمز السري"><button class="pri">افتح</button></form><div id="lm" role="status"></div></div><div class="paper" style="max-width:460px;margin-top:14px"><h3 style="margin-top:0">معزوم على غرفة؟</h3><p class="soft" style="margin:4px 0 14px">صوّر الباركود، أو اكتب كود الغرفة.</p>${codeForm}</div>`;
   let sv=null;try{sv=JSON.parse(LS.get('sahra-host'))}catch(e){}
   return`<div class="site menu" style="padding-inline:0"><header class="mh logo2"><b>لمّة</b><i></i></header>
   <div class="open">${studio()}<button class="wide pri" data-l="create">افتح غرفة</button>
   ${sv&&sv.H&&Date.now()-sv.at<8*36e5?`<button class="wide" data-l="resume" style="margin-top:10px">كمّل الغرفة اللي كانت شغالة</button>`:''}
-  <details class="all"><summary>عندك كود غرفة؟</summary><form data-f="code" style="margin:0"><input id="cd" inputmode="numeric" maxlength="6" aria-label="كود الغرفة، 6 أرقام" placeholder="6 أرقام"><button>ادخل</button></form></details><details class="all inst"><summary>أضفها للشاشة الرئيسية</summary><p><b>آيفون:</b> افتح هالصفحة بسفاري، اضغط زر المشاركة، وبعدها «إضافة إلى الصفحة الرئيسية».</p><p><b>أندرويد:</b> افتحها بكروم، اضغط النقاط الثلاث، وبعدها «إضافة إلى الشاشة الرئيسية».</p></details></div>
+  <details class="all"><summary>عندك كود غرفة؟</summary>${codeForm}</details><details class="all inst"><summary>أضفها للشاشة الرئيسية</summary><p><b>آيفون:</b> افتح هالصفحة بسفاري، اضغط زر المشاركة، وبعدها «إضافة إلى الصفحة الرئيسية».</p><p><b>أندرويد:</b> افتحها بكروم، اضغط النقاط الثلاث، وبعدها «إضافة إلى الشاشة الرئيسية».</p></details></div>
   <h2 style="margin:34px 0 14px">${ORDER.length} لعبة</h2>${tiles(k=>card(k,`data-l="info" data-i="${k}"`))}</div>`},
 join:()=>`<h1>حياك، جهّز شكلك</h1><p class="soft">اكتب اسمك وركّب شخصيتك، وادخل على ربعك.</p><div class="open">${studio()}<button class="wide pri" data-l="enter">ادخل الغرفة</button></div>`,
 lobby(){const on=V.pl.filter(p=>p.on).length,g=META[V.pick],who=`<h3>الموجودين (${on})</h3><div class="ppl">${V.pl.map(p=>pp(p)).join('')}</div>`;
@@ -464,11 +464,11 @@ function draw(){PICS=[];
   put('top',V?`<span>${V.ph==='lobby'?'غرفة '+esc(V.room):c?esc(c.name)+(play&&g.R>1?` <span class="rd">${g.r} من ${g.R}</span>`:''):''}</span><span class="me"><button class="av" data-l="medit" aria-label="غيّر شخصيتك">${face(V.me)}</button><span class="num">${V.ph==='lobby'?'':me?.gs??''}</span></span><button class="mu" data-l="mute" aria-pressed="${mute}" aria-label="${mute?'شغّل الصوت':'اكتم الصوت'}">${mute?ICS.off:ICS.on}</button>`+(V.own?'':'<button class="quiet" data-l="leave" data-sure="أطلع؟">خروج</button>'):'');
   put('tm',play&&g.dur?'<div class="tm"><i id="ti"></i></div>':'');
   let a='',m,b='';
-  if(!V)m=scr==='wait'?`${err?`<div class="paper" style="margin-top:12vh"><h2>${esc(err)}</h2><button data-l="home" style="margin-top:14px">رجوع</button></div>`:'<p style="font-size:20px">لحظة وندخلك…</p>'}`:(err?`<div class="paper"><b>${esc(err)}</b></div>`:'')+S[scr]();
+  if(!V)m=scr==='wait'?`${err?`<div class="paper" style="margin-top:12vh"><h2>${esc(err)}</h2><button data-l="home" style="margin-top:14px">رجوع</button></div>`:`<p style="font-size:20px">لحظة وندخلك…</p><button data-l="home" style="margin-top:14px">رجوع</button>`}`:(err?`<div class="paper"><b>${esc(err)}</b></div>`:'')+S[scr]();
   else if(play)[a,m,b]=R[g.id](g.v,g);else m=S[V.ph]();
   put('a',a);
   // حركة الدخول مرة وحدة لكل مرحلة، مو مع كل تحديث
-  const ak=pk+scr;$('m').classList.toggle('an',ak!==last.an);
+  const ak=pk+scr;$('m').classList.toggle('an',ak!==last.an);if(ak!==last.an)newAt=Date.now();
   // لو تغيرت الشاشة وهو يكتب، يبقى اللي كتبه (مثل دليل جديد بخمس أدلة)
   const t0=$('t'),tv=t0&&play&&(ak===last.an||g.id==='code'&&t0.value.trim()!==g.v.h?.w)?[t0.value,t0.selectionStart,document.activeElement===t0]:null;
   if(put('m',m)){studioDraw();last.an=ak;if(clean){clean();clean=null}
@@ -505,7 +505,7 @@ const js=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src
 const once=f=>{let p=null;return()=>p||(p=f().catch(e=>{p=null;throw e}))};
 const lib=once(()=>Promise.all(['../vendor/peerjs.min.js?v=5','../vendor/qrcode.js?v=5'].map(js))),pack=once(()=>Promise.all(PACK.map(js)).then(()=>GT.warm()));
 const dict=once(()=>js('words5.js?v=1')); // قاموس خمس حروف
-let busy=false;
+let busy=false,newAt=0,tapAt=0;
 async function host(H){if(busy)return;busy=true;err='';net='نجهز الغرفة…';put('net',net);wake();try{await Promise.all([lib(),pack()])}catch(e){net='';err='النت ضعيف وما كملت اللعبة. جرّب مرة ثانية.';last.m=null;draw();scrollTo(0,0);return}finally{busy=false}
   err='';dict().catch(()=>{});history.replaceState(null,'',location.pathname+location.search.replace(/([?&])r=\d+&?/,'$1'));room=NET.host({...cbs(),H})}
 async function enter(r){if(busy)return;busy=true;wake();scr='wait';err='';draw();for(;;)try{await lib();break}catch(e){net='النت ضعيف، نحاول نرجع…';draw();await new Promise(r=>setTimeout(r,2500))}
@@ -551,6 +551,8 @@ const act={
   merge(b){const i=+b.dataset.i;if(merge===null)merge=i;else{const m=merge;merge=null;if(m!==i)return room.act({m:[m,i]})}draw()}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.target.classList.contains('veil'))act.x();return}if(b.disabled)return;
+  // ضغطتين سراع على «ابدأ»: الثانية تطيح على الشاشة الجديدة، فما نحسبها
+  const t9=Date.now(),dbl=t9-tapAt<450&&t9-newAt<400;tapAt=t9;if(dbl&&(b.dataset.a||b.dataset.l))return;
   if(!b.closest('#mini')&&!(b.dataset.a&&V&&V.g&&V.g.id==='tug'))sfx('tap');
   if(b.dataset.l)tapped(b,()=>act[b.dataset.l](b));else if(b.dataset.a){if(V&&V.ph==='game'&&V.g.id==='tug'&&Date.now()-tgT<250)return;tapped(b,()=>room.act(JSON.parse(b.dataset.a)))}
   else if(b.dataset.tool){pen.t=+b.dataset.tool;tools()}else if(b.dataset.col){pen.c=+b.dataset.col;if(pen.t<0)pen.t=0;tools()}else if(b.dataset.wid){pen.w=+b.dataset.wid;tools()}});
@@ -558,7 +560,7 @@ const f0=f=>f.querySelector('button')||f;
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.dataset.f;
   if(f==='t'){const i=$('t'),v=i.value.trim();if(v){const w=['draw','race','emoji','clue','mathal','bid','hint','nadra'].includes(V.g.id);if(w)i.value='';tapped(f0(e.target),()=>{undo(()=>{const x=$('t');if(x&&!x.value)x.value=v});room.act(V.g.id==='code'?{t:v,n:cnN}:{t:v})});if(w)$('t')?.focus()}}
   if(f==='lock'){const m=$('lm'),v=$('lk').value;if(!v.trim())return;m.innerHTML='<p class="soft" style="margin-top:10px">لحظة…</p>';LOCK.open(v).then(ok=>{if(ok){last.m=null;draw();scrollTo(0,0)}else{m.innerHTML='<div class="msg no">الرمز غلط</div>';$('lk').value='';$('lk').focus()}}).catch(()=>{m.innerHTML='<div class="msg no">ما ضبط، حدّث الصفحة وجرّب</div>'});return}
-  if(f==='ihj')return tapped(f0(e.target),()=>room.act({w:hAll(),done:1}));if(f==='code'){const c=GT.nz($('cd').value).replace(/\D/g,'');if(c.length!==6){$('cd').focus();return}if(!LOCK.ok()&&!$('nm')){location.href=location.pathname+'?r='+c;return}saveName();history.replaceState(null,'','?r='+c);enter(c)}});
+  if(f==='ihj')return tapped(f0(e.target),()=>room.act({w:hAll(),done:1}));if(f==='code'){const c=GT.nz($('cd').value).replace(/\D/g,'');if(c.length!==6){$('cm').innerHTML='<div class="msg no">الكود 6 أرقام'+(c?'، وأنت كتبت '+c.length:'')+'</div>';$('cd').focus();return}if(!LOCK.ok()&&!$('nm')){location.href=location.pathname+'?r='+c;return}saveName();history.replaceState(null,'','?r='+c);sessionStorage.setItem('sahra-in',c);enter(c)}});
 document.addEventListener('visibilitychange',()=>{if(room&&document.visibilityState==='visible')wake()});
 draw();
 if(NET.room&&sessionStorage.getItem('sahra-in')===NET.room)enter(NET.room);

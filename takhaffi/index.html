@@ -6,7 +6,8 @@
 <meta name="description" content="غميضة بالصبغ: اصبغ جسمك بلون المكان والصق فيه، والشرطي يدوّر عليك.">
 <meta name="claude:search" content="لعبة التخفي: لعبة غميضة ثلاثية الأبعاد للجوال بالعرض. تصبغ جسمك بلون المكان وتلصق بالجدار والشرطي يدوّر عليك، مع بوتات وستة مابات. A paint-yourself hide and seek phone game with bots and six maps.">
 <meta name="theme-color" content="#231b17"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="لعبة التخفي"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="robots" content="noindex">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="icon" href="icons/i192.png"><link rel="apple-touch-icon" href="icons/i180.png"><link rel="manifest" href="icons/app.json">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <div id="app">
@@ -46,7 +47,7 @@
     <div class="go"><input id="name" maxlength="12" placeholder="اسمك" aria-label="اسمك" autocomplete="off" enterkeyhint="done"><button id="solo" class="b w main">العب لحالك</button><button id="make" class="b w">سوّ غرفة</button><div id="joinrow"><input id="code" inputmode="numeric" maxlength="5" placeholder="رمز الغرفة" aria-label="رمز الغرفة" autocomplete="off"><button id="enter" class="b w">ادخل</button></div></div></section>
   <section id="lobby" class="scr" hidden><div id="maps" role="radiogroup" aria-label="المكان"></div><div id="set"></div><div id="who"><div id="qrbox" hidden><canvas id="qr" aria-label="باركود الغرفة"></canvas><p>الرمز <b></b></p></div><ul></ul><button id="start" class="b w main">ابدأ</button><button id="back" class="b w">رجوع</button></div></section>
   <section id="over" class="scr" hidden><h2></h2><ol></ol><div class="row"><button id="again" class="b w main">لعبة ثانية</button><button id="quit" class="b w">خروج</button></div></section>
-  <section id="pause" class="scr" hidden><div><button id="cont" class="b w main">كمّل اللعب</button><button id="snd" class="b w">الصوت شغّال</button><button id="stop" class="b w" hidden>أنهِ اللعبة وارجع للإعدادات</button><button id="leave" class="b w">اطلع من الغرفة</button></div></section>
+  <section id="pause" class="scr" hidden><div><p id="rc" hidden>رمز الغرفة <b></b></p><button id="cont" class="b w main">كمّل اللعب</button><button id="snd" class="b w">الصوت شغّال</button><button id="stop" class="b w" hidden>أنهِ اللعبة وارجع للإعدادات</button><button id="leave" class="b w">اطلع من الغرفة</button></div></section>
   <p id="net" role="status" hidden></p>
   <button id="cancel" class="b w" hidden>رجوع</button>
   <div id="load"><p>نجهّز المكان…</p><i><b></b></i></div>
@@ -54,6 +55,6 @@
 </div>
 <i id="pad"></i>
 <script src="../ui/aswat.js?v=1"></script>
-<script type="module" src="app.js?v=12"></script>
+<script type="module" src="app.js?v=13"></script>
 </body>
 </html>

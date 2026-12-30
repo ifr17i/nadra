@@ -23,7 +23,10 @@ export class Host {
   view(id) { const v = this.round.view(id); for (const p of v.players) p.bot = this.bots.has(p.id); return { t: 'v', v, cfg: this.cfg, on: this.on, host: this.me, played: this.played, last: this.isLast() }; }
   push() { for (const p of this.people()) this.send(p.id, this.view(p.id)); }
   isLast() { return !!this.cfg.rounds && this.played >= this.cfg.rounds; }
-  start() { if (this.round.p.size < 2) { this.cfg.bots = Math.max(1, this.cfg.bots); this.fill(); } this.played = 0; this.on = 'play'; for (const p of this.round.p.values()) p.total = 0; this.next(); }
+  // الصفحة تحدثت عند صاحب الغرفة: نحفظ الناس ونقاطهم، ويرجعون بنفس الرمز
+  save() { return { cfg: this.cfg, played: this.on === 'play' ? this.played - (this.round.phase !== 'check') : 0, tot: this.on === 'play' ? Object.fromEntries(this.people().map(p => [p.id, p.total + (this.round.phase === 'check' ? Math.round(p.pts) : 0)])) : null }; }
+  restore(s) { if (s?.tot && typeof s.tot === 'object') this.old = { n: Math.max(0, s.played | 0), tot: s.tot }; }
+  start() { if (this.round.p.size < 2) { this.cfg.bots = Math.max(1, this.cfg.bots); this.fill(); } const o = this.old; this.old = null; this.played = o?.n || 0; this.on = 'play'; for (const p of this.round.p.values()) p.total = +o?.tot[p.id] || 0; this.next(); }
   async next() {
     if (this.busy) return; this.busy = true; this.log.clear(); this.look.clear(); this.st.clear(); const r = this.round; if (!r.start()) { this.busy = false; return this.lobby(); } this.played++; r.drain(); const w = this.stage.def(this.cfg.map), sp = [...w.spawns].sort(() => Math.random() - .5), spots = {}; let i = 0; for (const p of r.p.values()) if (p.on) spots[p.id] = p.role === 'hunter' ? w.cop : sp[i++ % sp.length];
     const m = { t: 'go', map: this.cfg.map, spots, n: this.played, k: Math.random() }; this.hold = 1.2; for (const p of this.people()) if (p.id !== this.me) this.send(p.id, m); await this.send(this.me, m); this.nav = this.world.nav ||= makeNav(this.world);
