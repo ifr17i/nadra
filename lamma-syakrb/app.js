@@ -500,7 +500,7 @@ const undo=f=>{if(TAP)TAP.un=f};
 const cbs=()=>({tap:()=>TAP,onPend,name:LS.get('nadra-name')||'لاعب',face:my,onView,onStroke,onNet:n=>{net=n;draw()},onEnd:m=>{V=null;scr='wait';err=m;net='';sheet='';room=null;sessionStorage.removeItem('sahra-in');draw()}});
 function saveName(){LS.set('nadra-name',GT.clean($('nm')?.value,14));keepFace()}
 // المحتوى والمكتبات نجيبها بعد ما تطلع الصفحة عشان تفتح بسرعة. ترتيب الملفات مهم
-const PACK='data.js?v=4 ../ras/data.js?v=7 more.js?v=3 more2.js?v=3 more3.js?v=3 more4.js?v=3 more5.js?v=2 kdb.js?v=2 more6.js?v=1 fix.js?v=1 new.js?v=1 plus.js?v=2 more7.js?v=1 more8.js?v=1 more9.js?v=1 more10.js?v=1 more11.js?v=2 daily.js?v=7 nadra.js?v=3 ../top10/data.js?v=5 ../top10/more.js?v=6 race.js?v=3 cats.js?v=3'.split(' ');
+const PACK='data.js?v=4 ../ras/data.js?v=7 more.js?v=3 more2.js?v=3 more3.js?v=3 more4.js?v=3 more5.js?v=2 kdb.js?v=2 more6.js?v=1 fix.js?v=1 new.js?v=1 plus.js?v=2 more7.js?v=1 more8.js?v=1 more9.js?v=1 more10.js?v=1 more11.js?v=3 daily.js?v=8 nadra.js?v=3 ../top10/data.js?v=5 ../top10/more.js?v=6 race.js?v=3 cats.js?v=3'.split(' ');
 const js=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.async=false;s.onload=ok;s.onerror=()=>{s.remove();no()};document.body.append(s)});
 const once=f=>{let p=null;return()=>p||(p=f().catch(e=>{p=null;throw e}))};
 const lib=once(()=>Promise.all(['../vendor/peerjs.min.js?v=5','../vendor/qrcode.js?v=5'].map(js))),pack=once(()=>Promise.all(PACK.map(js)).then(()=>GT.warm()));
