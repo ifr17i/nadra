@@ -3,7 +3,7 @@
 // k اللعبة، c حرف الكاتيقوري، i رقم السؤال، seen لين وين وصلت مراجعة الأسئلة القديمة.
 // node add.mjs --show quiz 20 40 يطبع الأسئلة، و--state يطبع العدد والكاتيقوريات ووين وصلت المراجعة
 import fs from'fs';import path from'path';import{fileURLToPath}from'url';import{execFileSync}from'child_process';import vm from'vm';
-const T=path.dirname(fileURLToPath(import.meta.url)),L=path.join(T,'..'),R=path.join(L,'..'),F={db:path.join(T,'daily.json'),js:path.join(L,'daily.js'),app:path.join(L,'app.js'),html:path.join(L,'index.html'),v:path.join(R,'v.txt')};
+const T=path.dirname(fileURLToPath(import.meta.url)),L=path.join(T,'..'),R=path.join(L,'..'),F={db:path.join(T,'daily.json'),js:path.join(L,'daily.js'),tw:path.join(L,'twins.js'),app:path.join(L,'app.js'),html:path.join(L,'index.html'),v:path.join(R,'v.txt')};
 const FACT=['quiz','tf','near','order','clue','kdb'],FUN=['emoji','sus','know','wave','fake','who','mind','mine','quip','tel','draw','hint','five','mathal','four'],CATS=['quiz','tf','near','order','clue','kdb','emoji','fake','draw'];
 const die=m=>{console.error('مرفوض: '+m);process.exit(1)};
 const w={document:{addEventListener(){}},localStorage:{getItem(){},setItem(){}},console};w.window=w;vm.createContext(w);
@@ -28,6 +28,6 @@ fs.writeFileSync(F.db,'{"seen":'+JSON.stringify(db.seen)+',"ops":[\n'+db.ops.map
 if(add.length||fix.length){
   fs.writeFileSync(F.js,'// ملف ناتج من tools/add.mjs، لا تعدله بيدك. المصدر tools/daily.json\n{const D=window.D,C=window.CAT9=window.CAT9||{},p=(k,c,q,i=D[k].length)=>{if(c)(C[k]=C[k]||{})[i]=c;D[k][i]=q};\n'+db.ops.map(o=>`p('${o.k}','${o.c||''}',${JSON.stringify(o.q)}${o.i===undefined?'':','+o.i});`).join('\n')+'\n}\n');
   const up=(s,re)=>{if(!re.test(s))die('ما لقينا '+re);return s.replace(re,(m,n,v)=>n+(+v+1))};
-  fs.writeFileSync(F.app,up(app,/( daily\.js\?v=)(\d+)/));fs.writeFileSync(F.html,up(old.html,/(app\.js\?v=)(\d+)/));fs.writeFileSync(F.v,new Date().toISOString().replace(/\D/g,'').slice(0,14)+'\n')}
-try{execFileSync('node',[path.join(T,'check.mjs')],{stdio:'pipe'})}catch(e){for(const k in F)old[k]===null?fs.rmSync(F[k],{force:true}):fs.writeFileSync(F[k],old[k]);die('الفحص ما نجح ورجعنا كل شي مثل ما كان\n'+String(e.stdout).split('\n').slice(-25).join('\n'))}
+  fs.writeFileSync(F.app,up(up(app,/( daily\.js\?v=)(\d+)/),/( twins\.js\?v=)(\d+)/));fs.writeFileSync(F.html,up(old.html,/(app\.js\?v=)(\d+)/));fs.writeFileSync(F.v,new Date().toISOString().replace(/\D/g,'').slice(0,14)+'\n')}
+try{if(add.length||fix.length)execFileSync('node',[path.join(T,'twins.mjs')],{stdio:'pipe'});execFileSync('node',[path.join(T,'check.mjs')],{stdio:'pipe'})}catch(e){for(const k in F)old[k]===null?fs.rmSync(F[k],{force:true}):fs.writeFileSync(F[k],old[k]);die('الفحص ما نجح ورجعنا كل شي مثل ما كان\n'+String(e.stdout).split('\n').slice(-25).join('\n'))}
 console.log(`انضاف ${add.length} وتصحح ${fix.length}، والفحص سليم`);

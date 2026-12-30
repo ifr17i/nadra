@@ -31,14 +31,20 @@ function night(h,k,n,cat,others=three.filter(x=>x!==h)){const room=String(100000
   const js=others.map((x,i)=>{let st=null;const add=x.SEEN.add;x.SEEN.add=l=>{if(H.g&&H.ph==='game'&&H.g.ph!=='show')early++;add(l)};const j=x.NET.join({...cb,room,name:'ب'+i,onView:v=>st=v});const c=air['sahra-'+room];return{x,add,st:()=>st}});
   const got=[],id={lie:'kdb',bid:'race'}[k]||k;let before=JSON.parse(h.ls['sahra-used-'+id]||'[]');
   R.ctl('pick',k);if(cat)cat.forEach(c=>R.ctl('cat',c));R.ctl('n',n);R.ctl('play',k);
-  for(let i=0;i<n&&V.ph==='game';i++){const u=JSON.parse(h.ls['sahra-used-'+id]||'[]');got.push(...u.filter(x=>!before.includes(x)));before=u;R.ctl('reveal');R.ctl('next')}
+  for(let i=0;i<n&&V.ph==='game';i++){const u=JSON.parse(h.ls['sahra-used-'+id]||'[]');got.push(...u.filter(x=>!before.includes(x)).slice(0,1));before=u;/* الأول هو السؤال، واللي بعده توائمه بنفس اللعبة */R.ctl('reveal');R.ctl('next')}
   js.forEach(j=>j.x.SEEN.add=j.add);if(early)bad.push(k+': رقم السؤال وصل قبل الكشف');if(js.some(j=>!j.st()))bad.push(k+': لاعب ما دخل');asked+=got.length;air['sahra-'+room]&&air['sahra-'+room].destroy();return got}
 for(const k of['quiz','tf','near','order','clue','lie','emoji','fake','sus','who','mind','know','wave','mine','quip','five','four','mathal','nadra']){const id=k==='lie'?'kdb':k,all=[];for(let r=0;r<6;r++){const x=night(three[r%3],k,15);if(x.length!==15)bad.push(`${k}: انسأل ${x.length} من 15`);all.push(...x)}if(!uniq(all))bad.push(k+': سؤال انعاد بين ست غرف على ثلاث جوالات');if(all.some(i=>C.off(id,i)))bad.push(k+': طلع سؤال موقف')}
-for(const k of['quiz','clue','fake','near'])for(const c of C.cats(k)){const id=k,x=night(phone(),k,15,[c]);if(x.some(i=>C.of(id,i)!==c)||x.length!==15||!uniq(x))bad.push(`${k} ${c}: طلع شي من برا الكاتيقوري`)}
+for(const k of['quiz','clue','fake','near'])for(const c of C.cats(k)){const id=k,x=night(phone(),k,15,[c],[phone(),phone()]);if(x.some(i=>C.of(id,i)!==c)||x.length!==15||!uniq(x))bad.push(`${k} ${c}: طلع شي من برا الكاتيقوري`)}
 // واحد لعب بغرفة ثانية، وبعدها دخل عند صاحب غرفة جديد: الجديد ما يعيد عليه اللي شافه
 {const y=phone(),a=night(phone(),'quiz',15,null,[y]),b=night(phone(),'quiz',15,null,[y]);if(b.some(i=>a.includes(i)))bad.push('سؤال انعاد على لاعب انتقل لغرفة ثانية')}
-// خلصت الأسئلة كلها: اللي يرجع هو الأقدم
-{const h=phone(),y=phone(),all=[];for(let r=0;r<16;r++){const u=()=>JSON.parse(h.ls['sahra-used-four']||'[]');night(h,'four',15,null,[y]);all.push(...u().slice(-15))}for(let i=0;i<all.length;i++)if(all.slice(Math.max(0,i-45),i).includes(all[i])){bad.push('لوح رجع قبل ما يمر 45 غيره');break}}
+// ولا سؤال ينعاد لين تخلص كلها، وبعدها اللعبة توقف. وإذا الليدر طلب الإعادة يرجع الأقدم أول
+for(const k of['four','nadra','wave','bid']){const id=k==='bid'?'race':k,y=phone();let h=phone(),all=[],x;const N=k==='bid'?D.race.filter(r=>r.names.length>=7).length:D[id].filter((_,i)=>!C.off(id,i)).length;
+  for(let r=0;r<60&&(x=night(r%2?h:y,k,15,null,[r%2?y:h])).length;r++)all.push(...x);const s=new Set(all);if(s.size!==all.length)bad.push(k+': سؤال انعاد قبل ما تخلص');if(s.size<N-2)bad.push(`${k}: وقفت وباقي ${N-s.size}`);
+  if(night(h,k,15,null,[y]).length)bad.push(k+': كمّلت بعد ما خلصت الأسئلة')}
+// شد الحبل: كل لاعب ما ينعاد عليه سؤال، ولو خلصت أسئلته تجيه حسابات بس
+{const h=phone(),o=[phone(),phone(),phone()],T=[[],[],[],[]];for(let r=0;r<12;r++){const room=String(100000+rooms++),V=[];const cb={onStroke(){},onStrokes(){},onNet(){},onEnd(){},onPend(){},name:'أ',face:null},H={room,ph:'lobby',pick:'',pl:{},nx:1,titles:{},g:null,want:{}},R=h.NET.host({...cb,H,onView:v=>V[0]=v}),J=o.map((x,i)=>x.NET.join({...cb,room,name:'ب'+i,onView:v=>V[i+1]=v}));
+  R.ctl('pick','tug');R.ctl('n',3);R.ctl('play','tug');for(let q=0;q<30&&V[0].ph==='game'&&V[0].g.ph==='go';q++)[R,...J].forEach((z,i)=>{const g=V[i].g;if(g&&g.v.q){if(!/^كم \d/.test(g.v.q))T[i].push(g.v.q+g.v.o.slice().sort().join());z.act({k:g.v.k,i:q%3})}});R.ctl('reveal');air['sahra-'+room]&&air['sahra-'+room].destroy()}
+  T.forEach((l,i)=>{if(new Set(l).size!==l.length)bad.push('شد الحبل: سؤال انعاد على لاعب '+i);if(l.length<100)bad.push('شد الحبل: أسئلة قليلة '+l.length)})}
 console.log(`لعبنا ${rooms} غرفة و${asked} سؤال`);
 if(bad.length){console.log('\nفيه '+bad.length+' مشكلة:\n'+bad.slice(0,60).join('\n'));process.exit(1)}
 console.log('\nكل شي سليم');process.exit(0);

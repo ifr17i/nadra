@@ -6,7 +6,7 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math
 const{nz,same,close,learn}=window.MATCH;
 // كل كلمة بالألعاب معروفة، فما تنحسب وحدة منها خطأ إملائي للثانية
 // المحتوى يوصل بعد ما تفتح الصفحة، وتشتغل هذي أول ما يكتمل
-const warm=()=>{D=window.D;D.code=[...new Set(D.hint)].filter(w=>w.length<=9&&!w.includes(' '));D.draw.forEach(w=>learn(w));D.emoji.forEach(e=>{const w=e[1].split('|');learn(w[0],w)});D.clue.forEach(c=>learn(c[0][0],c[0]));D.sus.flat().forEach(w=>learn(w));D.fake.forEach(f=>learn(f[1]));D.four.flat().forEach(f=>f[1].forEach(w=>learn(w)));D.mathal.forEach(m=>learn(m[1][0],m[1]));};
+const warm=()=>{D=window.D;D.ras=window.RAS;D.code=[...new Set(D.hint)].filter(w=>w.length<=9&&!w.includes(' '));D.draw.forEach(w=>learn(w));D.emoji.forEach(e=>{const w=e[1].split('|');learn(w[0],w)});D.clue.forEach(c=>learn(c[0][0],c[0]));D.sus.flat().forEach(w=>learn(w));D.fake.forEach(f=>learn(f[1]));D.four.flat().forEach(f=>f[1].forEach(w=>learn(w)));D.mathal.forEach(m=>learn(m[1][0],m[1]));};
 const clean=(t,n=40)=>String(t??'').replace(/\s+/g,' ').trim().slice(0,n);
 // الدور يلف على اللاعبين بالترتيب
 const turn=g=>{const d=g.d;d.order=d.order||shuffle(g.A);g.A.forEach(p=>{if(!d.order.includes(p))d.order.push(p)});let p;for(let i=0;i<d.order.length;i++){p=d.order.shift();d.order.push(p);if(g.A.includes(p))break}return p};
@@ -21,13 +21,13 @@ const G=E=>({
 draw:{name:'رسّام',min:2,desc:'واحد يرسم، والكل يشوف الرسمة مباشرة ويتسابقون على التخمين. فيه أشكال جاهزة وسطل ألوان.',
   round(g){const d=g.d;d.order=(d.order||shuffle(g.A));g.A.forEach(p=>{if(!d.order.includes(p))d.order.push(p)});
     let p;for(let i=0;i<d.order.length;i++){p=d.order.shift();d.order.push(p);if(g.A.includes(p))break}
-    Object.assign(d,{dr:p,opts:E.take('draw',3),re:0,rv:[],w:'',feed:[],hit:[],near:{}});E.strokes([]);E.phase('pick',15)},
-  begin(g,w){g.d.w=w;E.phase('draw',80)},
+    Object.assign(d,{dr:p,opts:E.take('draw',3,null,1),re:0,rv:[],w:'',feed:[],hit:[],near:{}});E.strokes([]);E.phase('pick',15)},
+  begin(g,w){g.d.w=w;E.use('draw',w);E.phase('draw',80)},
   timeout(g){if(g.ph==='pick')this.begin(g,g.d.opts[0]);else if(g.ph==='draw')E.phase('show')},
   // حرف ينكشف بنص الوقت، وحرف ثاني قرب النهاية للكلمات الطويلة
   tick(g,l){const d=g.d;if(g.ph!=='draw')return false;const ix=[...d.w].map((c,i)=>c===' '?-1:i).filter(i=>i>=0&&!d.rv.includes(i)),n=ix.length+d.rv.length,q=l<.22&&n>4?2:l<.5&&n>2?1:0;if(d.rv.length>=q)return false;d.rv.push(shuffle(ix)[0]);return true},
   act(g,p,a){const d=g.d;
-    if(g.ph==='pick'&&p===d.dr&&a.re&&!d.re){d.re=1;d.opts=E.take('draw',3);return}
+    if(g.ph==='pick'&&p===d.dr&&a.re&&!d.re){d.re=1;d.opts=E.take('draw',3,null,1);return}
     if(g.ph==='pick'&&p===d.dr&&d.opts[a.i])return this.begin(g,d.opts[a.i]);
     if(g.ph!=='draw'||p===d.dr||d.hit.includes(p))return;
     const t=clean(a.t,30);if(!t)return;
@@ -78,10 +78,10 @@ mind:{name:'توارد',min:3,desc:'يطلع سؤال مثل "اذكر فاكه�
   leave(g){g.d.gr.forEach(o=>{const n=this.pts(g,o);if(n)o.by.forEach(p=>E.award(p,n))})},
   view(g,p){const d=g.d;return{q:d.q,my:d.a[p]||'',gr:g.ph==='show'?d.gr.map(o=>({t:o.t,by:o.by.map(E.pub),n:this.pts(g,o)})):[]}}},
 
-flash:{name:'برق',min:2,desc:'31 تحدي سريع، وكل جولة شكل: ردة فعل، وذاكرة، وحساب، وتركيز، وكلمات.',
-  round(g){const types=['react','stop','dots','color','order','tap','odd','math','memo','simon','pairs','mole','arrow','miss','count','bar','word','shade','gone','hold','maze','fill','clock','digits','rps','cups','balloon','pattern','dodge','turn','more'];if(!g.bag||!g.bag.length)g.bag=shuffle(types);
+flash:{name:'برق',min:2,desc:'41 تحدي سريع، وكل جولة شكل: ردة فعل، وذاكرة، وحساب، وتركيز، وكلمات.',
+  round(g){const types=['react','stop','dots','color','order','tap','odd','math','memo','simon','pairs','mole','arrow','miss','count','bar','word','shade','gone','hold','maze','fill','clock','digits','rps','cups','balloon','pattern','dodge','turn','more','even','bigger','letter','alpha','twin','sum','down','day','change','find'];if(!g.bag||!g.bag.length)g.bag=shuffle(types);
     g.d={type:g.bag.pop(),seed:Math.floor(Math.random()*1e9),res:{}};E.phase('ready',7)},
-  timeout(g){const d=g.d;if(g.ph==='ready')return E.phase('go',{react:12,stop:16,dots:14,color:25,order:25,tap:9,odd:30,math:50,memo:25,simon:40,pairs:70,mole:13,arrow:35,miss:50,count:50,bar:25,word:60,shade:45,gone:50,hold:15,maze:60,fill:50,clock:50,digits:32,rps:35,cups:50,balloon:44,pattern:60,dodge:32,turn:45,more:35}[d.type],g.A);
+  timeout(g){const d=g.d;if(g.ph==='ready')return E.phase('go',{react:12,stop:16,dots:14,color:25,order:25,tap:9,odd:30,math:50,memo:25,simon:40,pairs:70,mole:13,arrow:35,miss:50,count:50,bar:25,word:60,shade:45,gone:50,hold:15,maze:60,fill:50,clock:50,digits:32,rps:35,cups:50,balloon:44,pattern:60,dodge:32,turn:45,more:35,even:30,bigger:45,letter:45,alpha:45,twin:45,sum:60,down:35,day:50,change:50,find:45}[d.type],g.A);
     if(g.ph==='go'){d.rank=Object.keys(d.res).filter(p=>d.res[p]!=null).sort((a,b)=>d.res[a]-d.res[b]);
       let last=null,pos=0;d.pt={};d.rank.forEach((p,i)=>{if(d.res[p]!==last){pos=i;last=d.res[p]}d.pt[p]=[100,80,60,45,35,25][pos]||15;E.award(p,d.pt[p])});E.phase('show')}},
   act(g,p,a){if(g.ph!=='go'||p in g.d.res)return;let v=a.v;v=typeof v==='number'&&isFinite(v)?v:null;
@@ -320,10 +320,10 @@ dice:{name:'تحت الكوب',min:2,desc:'لكل واحد خمس نرود ما 
 tug:{name:'شد الحبل',min:4,desc:'فريقين يتقسمون لحالهم، وكل واحد تجيه أسئلة سريعة بجواله. كل جواب صح يسحب الحبل لفريقك، وكل غلط يرخيه.',
   END:7,
   ask(g,p){const d=g.d,k=d.k[p]=(d.k[p]||0)+1;let q;
-    if(k%3===0){const R=n=>Math.floor(Math.random()*n),t=R(3),a=3+R(t===2?7:16),b=2+R(t===2?8:9),x=Math.max(a,b),y=Math.min(a,b),v=t===0?a+b:t===1?x-y:a*b,o=new Set([v]);while(o.size<3)o.add(Math.max(0,v+[-10,-2,-1,1,2,10][R(6)]));q=['كم '+(t===0?`${a} + ${b}`:t===1?`${x} − ${y}`:`${a} × ${b}`)+'؟',...[...o].map(String)]}
-    else q=window.RAS[d.ix[p][k%d.ix[p].length]];
+    if(k%3!==0)q=E.one('ras',p);
+    if(!q){const R=n=>Math.floor(Math.random()*n),t=R(3),a=3+R(t===2?7:16),b=2+R(t===2?8:9),x=Math.max(a,b),y=Math.min(a,b),v=t===0?a+b:t===1?x-y:a*b,o=new Set([v]);while(o.size<3)o.add(Math.max(0,v+[-10,-2,-1,1,2,10][R(6)]));q=['كم '+(t===0?`${a} + ${b}`:t===1?`${x} − ${y}`:`${a} × ${b}`)+'؟',...[...o].map(String)]}
     const o=shuffle([0,1,2]);d.q[p]={t:q[0],o:o.map(i=>q[1+i]),a:o.indexOf(0)}},
-  round(g){const A=shuffle(g.A),ix=window.RAS.map((_,i)=>i);g.d={T:{},q:{},k:{},c:{},l:{},ix:{},n:[0,0]};const d=g.d,f=Math.floor(Math.random()*2);A.forEach((p,i)=>{d.T[p]=(i+f)%2;d.c[p]=0;d.ix[p]=shuffle(ix).slice(0,60);this.ask(g,p)});E.phase('go',60)},
+  round(g){const A=shuffle(g.A);g.d={T:{},q:{},k:{},c:{},l:{},n:[0,0]};const d=g.d,f=Math.floor(Math.random()*2);A.forEach((p,i)=>{d.T[p]=(i+f)%2;d.c[p]=0;this.ask(g,p)});E.phase('go',60)},
   // الفرق بالمتوسط، عشان لو فريق زايد واحد ما يظلم الثاني
   pull(g){const d=g.d,m=[0,1].map(t=>{const a=g.A.filter(p=>d.T[p]===t);return a.length?a.reduce((x,p)=>x+d.c[p],0)/a.length:0});return m[0]-m[1]},
   timeout(g){if(g.ph!=='go')return;const d=g.d,v=this.pull(g);d.win=Math.abs(v)<.01?-1:v>0?0:1;d.pt={};for(const p of g.A){d.pt[p]=d.c[p]*5+(d.win<0?30:d.T[p]===d.win?60:0);E.award(p,d.pt[p])}E.phase('show')},

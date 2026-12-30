@@ -8,12 +8,19 @@ const set=(k,v)=>{mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e
 const del=k=>{delete mem[k];try{localStorage.removeItem(k)}catch(e){}};
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-// يسحب n عناصر ما طلعت قبل. إذا خلصت القائمة يبدأ من جديد، والأقدم يرجع أول
+// خلص الجديد: نغطي الشاشة ونسألهم قبل ما يشوفون سؤال قديم. مرة وحدة بكل فتحة للعبة
+let okOld=0;
+function old(){if(okOld||document.querySelector('.oldq'))return;const d=document.createElement('div'),t=Date.now();let l=0;d.className='oldq';d.setAttribute('role','alertdialog');d.setAttribute('aria-label','خلص الجديد');
+  d.innerHTML='<div><h2>خلصتوا الجديد كله!</h2><p>كل اللي باقي هنا شفتوه قبل بهالجوال. تبون نكمل من الأقدم، ولا تغيرون اللعبة؟</p><button class="pri big" data-old="1">نكمل من الأقدم</button><a class="quiet" href="../jawal/">لعبة ثانية</a></div>';
+  document.body.appendChild(d);setTimeout(()=>{d.querySelector('button').focus();if(C&&S&&S.end){l=S.end-Date.now();S.end=0;S.left=l;draw()}});
+  d.onclick=e=>{e.stopPropagation();if(!e.target.dataset.old||Date.now()-t<400)return;okOld=1;d.remove();if(l&&S){S.end=Date.now()+l;draw()}}}
+// يسحب n عناصر ما طلعت قبل. القديم ما يرجع إلا بعد ما نسألهم، والأقدم يرجع أول. free: عناصر عادي ترجع (صور الأزواج)
+const FREE_OLD=/^(pairs|dakheel-ask)$/;
 function take(key,list,n=1){
   const k='jawal-used-'+key;let used=get(k,[]);if(!Array.isArray(used))used=[];
   let out=shuffle(list.filter(x=>!used.includes(x))).slice(0,n);
-  if(out.length<n){const old=used.filter(x=>list.includes(x)&&!out.includes(x)),need=n-out.length;
-    const more=shuffle(old.slice(0,Math.max(need,Math.floor(old.length/2)))).slice(0,need);used=used.filter(x=>!more.includes(x));out=shuffle([...out,...more])}
+  if(out.length<n){if(!FREE_OLD.test(key))old();const back=used.filter(x=>list.includes(x)&&!out.includes(x)),need=n-out.length;
+    const more=shuffle(back.slice(0,Math.max(need,Math.floor(back.length/2)))).slice(0,need);used=used.filter(x=>!more.includes(x));out=shuffle([...out,...more])}
   set(k,[...used,...out]);return out}
 // الأصوات تسجيلات حقيقية من ui/aswat.js، وزر الكتم يوقف اللي شغّال منها بعد
 let mute=!!get('jawal-mute',0),fxT=0,late=[];const A=window.Aswat;
@@ -107,5 +114,5 @@ function resume(id,state,boot){const k='jawal-game-'+id,g=get(k,null);let live=f
   if(!g||!g.S||Date.now()-g.t>12*3600e3)return start();
   $('app').innerHTML='<h2>فيه لعبة ما خلصت</h2><p>تقدرون تكملون من نفس المكان.</p><button class="pri big" id="rs1">كمّل اللعبة</button><div class="acts"><button id="rs0">لعبة جديدة</button></div>';
   $('rs1').onclick=()=>start(g.S);$('rs0').onclick=()=>{del(k);start()}}
-return {gate,fix,mix,teamBox,deal,member,muted:()=>mute,$,esc,rnd,shuffle,take,play,fx,buzz,seg,names,host,pauseBtn,board,timer,stop,clock,run,resume,draw:()=>draw(),col,get,set,ROUNDS:[3,5,8,10,15]}
+return {gate,fix,mix,teamBox,deal,member,muted:()=>mute,$,esc,rnd,shuffle,take,play,fx,buzz,seg,names,old,host,pauseBtn,board,timer,stop,clock,run,resume,draw:()=>draw(),col,get,set,ROUNDS:[3,5,8,10,15]}
 })();

@@ -71,7 +71,7 @@ function pickCat(id){
     const old=pool.slice(0,Math.max(1,Math.ceil(pool.length/3)));
     const best=Math.min(...old.map(dist));const cand=old.filter(i=>dist(i)===best);
     li=cand[Math.floor(Math.random()*cand.length)];
-    S.note='خلصت قوائم '+c.name+' الجديدة، فهذي من أقدم القوائم اللي لعبتوها';
+    Kit.old();S.note='خلصت قوائم '+c.name+' الجديدة، فهذي من أقدم القوائم اللي لعبتوها';
   }
   const {pre,...snap}=S;S.pre=JSON.stringify(snap);
   S.prevU=U[c.lists[li].t]||0;markU(c.lists[li].t);
