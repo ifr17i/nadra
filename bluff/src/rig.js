@@ -2,13 +2,13 @@
 import * as T from 'three';
 import { makeActor } from './actor.js';
 export const V = (x, y, z) => new T.Vector3(x, y, z), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), mix = (a, b, k) => a + (b - a) * k;
-export const EASE = { io: k => k < .5 ? 4 * k * k * k : 1 - (2 - 2 * k) ** 3 / 2, out: k => 1 - (1 - k) ** 3, in: k => k * k, lin: k => k, back: k => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2 };
+export const EASE = { io: k => k < .5 ? 4 * k * k * k : 1 - (2 - 2 * k) ** 3 / 2, out: k => 1 - (1 - k) ** 3, in: k => k * k, fall: k => k ** 2.7, lin: k => k, back: k => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2 };
 // a hand reaches the way a real one does: smooth start and stop (minimum jerk), and it keeps the speed it already had
 const J0 = u => 1 - u * u * u * (10 - u * (15 - 6 * u)), J1 = u => u - u * u * u * (6 - u * (8 - 3 * u)), rvec = (q, o) => { const s = Math.hypot(q.x, q.y, q.z), k = s < 1e-6 ? 2 : 2 * Math.atan2(s, q.w) / s; return o.set(q.x * k, q.y * k, q.z * k); }, vrot = (v, o) => { const l = v.length(); return l < 1e-6 ? o.identity() : o.setFromAxisAngle(ax.copy(v).divideScalar(l), l); };
 const ax = new T.Vector3(), qt = new T.Quaternion(), qd = new T.Quaternion(), M = new T.Matrix4(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), a = V(), b = V(), c = V(), d = V(), n = V(), e = new T.Euler();
 const basis = (x, y, out) => { const X = a.copy(x).normalize(), Z = b.crossVectors(X, y).normalize(), Y = c.crossVectors(Z, X); return out.setFromRotationMatrix(M.makeBasis(X, Y, Z)); };
 // finger curls: index, middle, little, thumb, and how far the thumb crosses over in front of the fingers
-export const CURL = { flat: [.12, .1, .16, .1], rest: [.42, .5, .6, .3], fan: [.01, .03, .06, .2, 0, 1], mine: [.01, .03, .06, .2, 0, 1], grip: [.62, 1.38, 1.42, .5, .55], cup: [.75, .8, .9, .7, .2], tilt: [.6, .65, .75, .9], lid: [.40, .44, .55, .3], claw: [.62, .62, .66, .55], point: [.0, 1.5, 1.55, .3, .9], fist: [1.52, 1.55, 1.58, .2, 1], pinch: [.75, .85, 1.1, .8], open: [0, 0, .05, 0], reach: [.30, .42, .46, .15, .1] };
+export const CURL = { flat: [.12, .1, .16, .1], rest: [.42, .5, .6, .3], fan: [.01, .03, .06, .2, 0, 1], mine: [.01, .03, .06, .2, 0, 1], grip: [.62, 1.38, 1.42, .5, .55], cup: [.75, .8, .9, .7, .2], tilt: [.6, .65, .75, .9], lid: [.40, .44, .55, .3], claw: [.62, .62, .66, .55], point: [.0, 1.5, 1.55, .3, .9], fist: [1.52, 1.55, 1.58, .2, 1], pinch: [.75, .85, 1.1, .8], open: [0, 0, .05, 0], reach: [.30, .42, .46, .15, .1], hook: [.52, .98, 1.05, .42, .45] };
 const five = c => c.length > 5 ? c : [...c, 0, 0].slice(0, 6);  // the sixth: the thumb lies on the faces of a fan of cards
 export const hand = (p, f, u, curl = 'rest') => ({ p, f: f.clone().normalize(), u: u.clone().normalize(), c: five(CURL[curl] || curl) });
 // my own two arms: a clean cut below the shoulder, only arm bones left on the skin, and the sleeve drawn on from the

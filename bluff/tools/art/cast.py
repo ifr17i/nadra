@@ -114,15 +114,59 @@ def mix(c, d, k): return c * (1 - k[:, None]) + np.asarray(d, F) * k[:, None]
 def fr(ps): return mirror(ps)
 EYEBOX = lambda e, r: ((e[0] - r - .008, e[1] - r - .008, e[2] - r - .008), (e[0] + r + .008, e[1] + r + .008, e[2] + r + .008))
 flip = lambda lo, hi: ((-hi[0], lo[1], lo[2]), (-lo[0], hi[1], hi[2]))
+SUITS = {  # cloth, stripe, shirt, tie, lapel, handkerchief, button; how wide, how round the belly, how far the collar stands off the neck, arm bulk
+    'falcon': dict(c='24262c', st=None, sh='b9b2a2', tie='6d1518', lp=None, hk='b9b2a2', bt='0c0c0e', wide=1.04, belly=0, cr=.012, b=1.02, pat='herring'),
+    'camel': dict(c='1c2740', st='7f8aa0', sh='c2b89f', tie='a8782a', lp=None, hk='a8782a', bt='b08a3a', wide=1.02, belly=.030, cr=0, b=1.02, pat='pin'),
+    'hyena': dict(c='3b0f17', st=None, sh='17151a', tie='8d7c58', lp='141216', hk='b9b2a2', bt='0d0c10', wide=1.10, belly=0, cr=.008, b=1.12, pat='velvet'),
+    'fennec': dict(c='77756e', st='4f5350', sh='c4bba8', tie='1c4038', lp=None, hk='1c4038', bt='2a2420', wide=1.04, belly=.004, cr=.002, b=1.02, pat='check')}
+def suit(name, fur_):
+    """A two-button jacket, shirt, tie and pressed trousers for one of the four. Returns the layers of the body, their relief and their colour."""
+    o = SUITS[name]; c, sh, tie, bt = E(o['c']), E(o['sh']), E(o['tie']), E(o['bt']); lp = E(o['lp']) if o['lp'] else np.clip(c * 1.32 + .012, 0, 1); w, be, cr = o['wide'], o['belly'], o['cr']; satin = .55 if o['lp'] else 0
+    q, s = arms(fur_, min(o['b'], 1.04), (c, 1.83, c * .96), .4); lg, boots = legs(c * .95, E('17110e'), E('0c0908')); made(lg, cloth=.8); made(boots, .62)
+    trunk = lambda col, d, w_: [p for i, p in enumerate(torso(col, d, be, w_)) if i not in (3, 4)] + [ell((0, 1.290, .026), (.126 * w_ + d, .125 + d, .088 + d), 'chest', col, .05)]  # cut straight over the chest
+    shirt = trunk(sh, .003, w - .02); vee = lambda y: np.clip(y - 1.165, 0, .5) * .315
+    coat_ = trunk(c, .021, w) + [cone((0, 1.00, .004), (0, .86, .006), .150, .166, 'hips', c, .05, flat=((0, 0, 1), .82))] + [fn(lambda p: np.maximum(np.abs(p[:, 0]) - np.where(p[:, 1] > 1.165, vee(p[:, 1]), np.clip(1.008 - p[:, 1], 0, .3) * .30 + .0014), -p[:, 2]), 'chest', c, .004, '-'), ell((0, 1.565, 0), (.098 + cr, .125, .098 + cr), 'neck', c, .008, '-'), fn(lambda p: p[:, 1] - .845, 'hips', c, .006, '-')]
+    made(coat_ + s, cloth=.8); Z = lambda x, y: front(coat_, x, y); J = lambda x, y, d=.001: (x, y, Z(x, y) + d); n1 = (.35, .12, 1)
+    lap = [cone(J(.012, 1.180), J(.050, 1.265), .008, .021, 'chest', lp, .003, flat=(n1, .28)), cone(J(.050, 1.265), J(.086, 1.350), .021, .031, 'chest', lp, .003, flat=(n1, .26)), cone(J(.086, 1.350), J(.128, 1.392), .030, .006, 'chest', lp, .003, flat=(n1, .28)),  # the point of the lapel; a notch; then the collar
+           cone(J(.092, 1.418), (.090 + cr, 1.468, .046), .017, .022, 'chest', lp, .003, flat=((.6, .2, .8), .34)), cone((.090 + cr, 1.468, .046), (.082 + cr, 1.512, -.052), .022, .025, 'chest', lp, .006, flat=((1, 0, .2), .40)), cone((.082 + cr, 1.512, -.052), (0, 1.520, -.090 - cr), .025, .026, 'chest', lp, .008, flat=((0, 0, 1), .40))]
+    lap = made(fr(lap), satin, 0, .4 if satin else .8)
+    zs = lambda y: front(shirt, 0, y); k = zs(1.44) + .010
+    col = made(fr([cone((.012, 1.462, k - .004), (.078 + cr, 1.508, .010), .012, .019, 'neck', sh, .005, flat=((.6, 0, 1), .40)), cone((.078 + cr, 1.508, .010), (0, 1.526, -.084 - cr), .019, .021, 'neck', sh, .008, flat=((.6, 0, -1), .45)), cone((.020, 1.462, k), (.046, 1.418, k + .002), .015, .003, 'chest', sh * 1.05, .004, flat=((.25, .1, 1), .30))]), cloth=.6)
+    ty = [cone((0, 1.450, k + .006), (0, 1.424, k + .005), .0185, .0120, 'chest', tie, .003, flat=((0, 0, 1), .70))]; Y = [1.420, 1.36, 1.29, 1.22, 1.14]; R = [.0120, .0180, .0230, .0265, .0275]
+    ty += [cone((0, Y[i], zs(Y[i]) + .006), (0, Y[i + 1], zs(Y[i + 1]) + .006), R[i], R[i + 1], 'chest' if i < 3 else 'spine', tie, .004, flat=((0, .1, 1), .30)) for i in range(4)]; made(ty, .30, 0, .5)
+    but = made([ell(J(.012, y, .0015), (.0088, .0088, .0045), b, bt, .001) for y, b in ((1.150, 'spine'), (1.085, 'spine'))], .55, 1 if name == 'camel' else 0) + made(fr([ell(tuple(EL + (WR - EL) * t + hs * -.036 + hn * -.022), .0052, 'foreL', bt, .001) for t in (.72, .77, .82)]), .5)
+    hk = E(o['hk']); pk = made([cone(J(.076, 1.300), J(.112, 1.306), .0085, .0085, 'chest', c * .82, .002, flat=(n1, .42))], cloth=.8) + made([cone(J(.083, 1.306, .003), J(.081, 1.329, .003), .0085, .0022, 'chest', hk, .003, flat=(n1, .42)), cone(J(.094, 1.306, .003), J(.095, 1.334, .003), .0090, .0022, 'chest', hk, .003, flat=(n1, .42)), cone(J(.105, 1.308, .003), J(.109, 1.327, .003), .0075, .0022, 'chest', hk, .003, flat=(n1, .42))], cloth=.5)
+    fl = made(fr([box(J(.104, 1.010, -.001), (.034, .013, .0050), .004, 'spine', c * .86, .003, R=rot(y=28))]), cloth=.8)
+    e = lambda t: tuple(EL + (WR - EL) * t); cuff = made(fr([cone(e(.86), e(.955), .0435, .0425, 'foreL', sh, .003), fn(lambda p: (np.linalg.norm(np.stack([np.abs(p[:, 0]), p[:, 1], p[:, 2]], 1) - WR, axis=1) - .10) * 0 + np.maximum(-((np.stack([np.abs(p[:, 0]), p[:, 1], p[:, 2]], 1) - A(*e(.945))) @ hd), np.linalg.norm(np.stack([np.abs(p[:, 0]), p[:, 1], p[:, 2]], 1) - A(*e(.945)), axis=1) - .10), 'foreL', sh, .003, '-')]), cloth=.6)
+    L = [made(shirt, cloth=.6), fr(q), coat_, fr(s), lap, col, ty, but, pk, fr(lg), fr(boots), cuff, fl]; CL = (2, 3, 4, 8, 9, 12)
+    def wool(p, w): return np.isin(w, CL)
+    def around(p): a = np.stack([np.abs(p[:, 0]), p[:, 1], p[:, 2]], 1); u, v = a[:, 0], a[:, 1]; arm = (u > .20) & (v > 1.0); return np.where(arm, (a - EL) @ UF, np.where(v < .95, u + .0 * v, u)), arm
+    def detail(p, n, w, r): return np.where(np.isin(w, (2, 3, 9)), .0046 * cloth(p), np.where(w == 0, .0026 * cloth(p), 0)) + np.where(np.isin(w, (2, 3, 4, 8, 9, 12)), .00022 * fbm(p, 300, 2), 0)
+    def tint(p, n, c_, w, r):
+        x, arm = around(p); y = p[:, 1]; on = np.isin(w, (2, 3, 4, 9, 12)); pt = o['pat']; col_ = c_
+        if pt == 'pin': col_ = mix(col_, E(o['st']), soft(np.cos(x * 2 * np.pi / .0165), .955, .985) * on * .62)
+        if pt == 'check': g = 2 * np.pi / .030; u, v = soft(np.cos(x * g), .80, .95), soft(np.cos(y * g), .80, .95); f = soft(np.cos(x * g * 4), .2, .8) * soft(np.cos(y * g * .5), -.2, .2) + soft(np.cos(y * g * 4), .2, .8) * soft(np.cos(x * g * .5), -.2, .2); col_ = mix(col_, E(o['st']), (np.maximum(u, v) * .55 + np.clip(f, 0, 1) * .20) * on)
+        if pt == 'herring': h = np.abs(np.mod(x, .016) / .008 - 1); col_ = col_ * (1 + .26 * (soft(np.sin((y + h * .010) * 2 * np.pi / .0052), -.4, .4) - .5) * on)[:, None]
+        if pt == 'velvet': col_ = col_ * (1 + on * (.55 * soft(1 - np.abs(n[:, 2]), .35, .95) + .22 * (fbm(p, 60, 2) - .5)))[:, None]
+        if name in ('falcon', 'camel', 'fennec'): col_ = mix(col_, np.clip(tie * 1.9 + .04, 0, 1), soft(np.sin((p[:, 0] * .8 + y) * 2 * np.pi / .026), .62, .78) * (w == 6) * (.75 if name != 'falcon' else .35))
+        sh_ = (w == 0) & (np.abs(p[:, 0]) < .0016); col_ = np.where(sh_[:, None], col_ * .7, col_)
+        k = cloth(p); f = np.clip(.86 + .26 * k, 0, 1.12) * (.95 + .10 * fbm(p, 34, 3)); wo = on | (w == 0) | (w == 5) | (w == 11); col_ = np.where(wo[:, None], col_ * f[:, None], col_); return np.where((w == 1)[:, None], col_ * (1 + hair(p, (1, .3, 1)))[:, None], col_)
+    return L, detail, tint
+SUIT = len(sys.argv) > 3 and sys.argv[3] == 'suit'
 def assemble(name, N, body, head, jaws, hnd, eye, er, bones, detail, tint, headbox, eyeL, tris=(8000, 7700, 4600, 800, 1000), coat=None):
     """The lower jaw is a mesh of its own, laid against the face: with the two in one skin the mouth could not open, it only stretched."""
+    sd = st = None
+    if SUIT: body, sd, st = suit(name, hnd[0][0].col)
     hl = [fr(l) for l in hnd]; lo, hi = (.50, .84, -.12), (.77, 1.13, .17); el, eh = EYEBOX(eye, er); ey = [fr(l) for l in eyeL]; nh = len(head); roof = E('2a0d0c')
     R = [(body, (-.66, -.02, -.24), (.66, 1.58, .27), .0062, tris[0], 1.), (head, headbox[0], headbox[1], .0036, tris[1], 1.9), (hl, lo, hi, .0014, tris[2], 1.5), (hl, *flip(lo, hi), .0014, tris[2], 1.5), (ey, el, eh, .0017, tris[3], 2.), (ey, *flip(el, eh), .0017, tris[3], 2.), (jaws, (-.13, 1.58, -.03), (.13, 1.79, .295), .0026, tris[4], 1.9)]
-    def det(p, n, w, r): return detail(p, n, w + nh, 1) if r == 6 else detail(p, n, w, r)
+    def det(p, n, w, r):
+        if r == 0 and sd: return sd(p, n, w, r)
+        return detail(p, n, w + nh, 1) if r == 6 else detail(p, n, w, r)
     def tin(p, n, c, w, r):
+        if r == 0 and st: return st(p, n, c, w, r)
         if r == 6: k = soft(n[:, 1], .35, .75) * (w == 0); return mix(tint(p, n, c, w + nh, 1), roof, k)
         c = tint(p, n, c, w, r); return mix(c, roof, soft(-n[:, 1], .55, .85) * (w < 2) * (p[:, 2] > .075) * soft(jaw_y(jaws, p) + .010 - p[:, 1], 0, .008)) if r == 1 else c
-    return build(name, R, bones, N, det, tin, f'../../assets/{name}.bin', coat and {k: b for k, b in ((1, coat(head, headbox)), (6, coat(jaws, R[6][1:3], 9000))) if b})
+    return build(name, R, bones, N, det, tin, f'../../assets/{name}{"-suit" if SUIT else ""}.bin', coat and not __import__("os").environ.get("BARE") and {k: b for k, b in ((1, coat(head, headbox)), (6, coat(jaws, R[6][1:3], 9000))) if b})
 def floor(y, up=0., z=.2): return fn(lambda p: y + (z - p[:, 2]) * up - p[:, 1], 'jaw', E('2a0d0c'), .005, '-')  # the open mouth is flat between the lips, with the tongue on it
 def jaw_y(jaws, p): return np.where(field([jaws[0]], p) < .007, 9, 0).astype(F)  # where the face lies against the jaw
 

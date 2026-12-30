@@ -4,11 +4,11 @@ import { dur, TURN, BOT_AFTER } from './time.js';
 export const CAST = ['falcon', 'camel', 'hyena', 'fennec'], VER = 1;
 const BOTS = ['Rattle', 'Duke', 'Mirage', 'Sly', 'Copper', 'Velvet'];
 export const clean = s => (Array.from(String(s ?? '').normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim()).slice(0, 12).join('') || 'Player').trim();
-export function makeHost({ code, me, name, ch, solo = false, send, save = () => {}, now = () => Date.now(), rng = Math.random, speed = 1, saved = null }) {
+export function makeHost({ code, me, name, ch, fit = 0, solo = false, send, save = () => {}, now = () => Date.now(), rng = Math.random, speed = 1, saved = null }) {
   let R = saved || { code, me, solo, mode: 'deck', ones: false, seats: [], wait: [], s: null, seq: 0, turnNo: 0 }, q = null, tm = null, bm = null, end = 0, skips = new Set(), dead = false;
   const seat = id => R.seats.find(p => p.id === id), all = () => [...R.seats, ...R.wait], humans = () => all().filter(p => !p.bot && p.on);
   const freeCh = c => { const u = R.seats.map(p => p.ch); return CAST.includes(c) ? c : CAST.find(x => !u.includes(x)) || CAST[0]; };  // people may share a character, bots take an unused one
-  const lobby = () => ({ code: R.code, host: R.me, mode: R.mode, ones: R.ones, solo: R.solo, playing: !!R.s, seats: R.seats.map(({ id, name, ch, bot, on }) => ({ id, name, ch, bot: !!bot, on })), wait: R.wait.map(({ id, name }) => ({ id, name })) });
+  const lobby = () => ({ code: R.code, host: R.me, mode: R.mode, ones: R.ones, solo: R.solo, playing: !!R.s, seats: R.seats.map(({ id, name, ch, fit, bot, on }) => ({ id, name, ch, fit: fit ? 1 : 0, bot: !!bot, on })), wait: R.wait.map(({ id, name }) => ({ id, name })) });
   const keep = () => save({ ...R, at: now() });
   const left = () => Math.max(0, end - now()) / speed;
   const cast = f => { for (const p of humans()) send(p.id, f(p.id)); };
@@ -42,7 +42,7 @@ export function makeHost({ code, me, name, ch, solo = false, send, save = () => 
     if (m.v !== VER) return 'Refresh to update'; let p = all().find(x => x.id === id);
     if (p) { p.on = true; p.gone = 0; if (m.name && !R.s) p.name = clean(m.name); clearTimeout(p.id && drops.get(id)); }
     else {
-      p = { id, name: clean(m.name), ch: m.ch, on: true };
+      p = { id, name: clean(m.name), ch: m.ch, fit: m.fit ? 1 : 0, on: true };
       if (R.s) { if (R.seats.filter(x => !x.bot).length + R.wait.length >= 4) return 'This table is full'; R.wait.push(p); }
       else { if (R.seats.length >= 4) { const i = R.seats.findLastIndex(x => x.bot); if (i < 0) return 'This table is full'; R.seats.splice(i, 1); } p.ch = freeCh(p.ch); R.seats.push(p); }
     }
@@ -64,6 +64,7 @@ export function makeHost({ code, me, name, ch, solo = false, send, save = () => 
     if (m.t === 'skip') { if (q && m.seq === R.seq && Number.isInteger(m.k)) { skips.add(id + ':' + m.k); ff(); } return; }
     if (R.s) return;
     if (m.t === 'ch' && seat(id) && CAST.includes(m.ch)) { p.ch = m.ch; pushLobby(); }
+    if (m.t === 'fit' && seat(id)) { p.fit = m.fit ? 1 : 0; pushLobby(); }
     if (!boss) return;
     if (m.t === 'mode' && ['deck', 'dice'].includes(m.mode)) { R.mode = m.mode; pushLobby(); }
     if (m.t === 'ones') { R.ones = !!m.on; pushLobby(); }
@@ -72,6 +73,6 @@ export function makeHost({ code, me, name, ch, solo = false, send, save = () => 
     if (m.t === 'start') start();
   }
   function resume() { for (const p of all()) if (!p.bot && p.id !== R.me) { p.on = false; p.off = now(); } const p = seat(R.me); if (p) p.on = true; const s = R.s; if (!s) { R.seats = R.seats.filter(x => x.bot || x.on); return pushLobby(); } R.seq++; if (s.phase === 'end') return back(); sync(R.me); if (s.phase === 'show') return emit(next(s, rng)); R.turnNo++; sync(R.me); clock(TURN); }
-  if (!saved) R.seats.push({ id: me, name: clean(name), ch: freeCh(ch), on: true });
+  if (!saved) R.seats.push({ id: me, name: clean(name), ch: freeCh(ch), fit: fit ? 1 : 0, on: true });
   return { hi, drop, msg, sync, resume, pushLobby, back, start, get R() { return R; }, away: on => cast(() => ({ t: 'away', on })), stop() { dead = true; clearTimeout(tm); clearTimeout(bm); for (const x of drops.values()) clearTimeout(x); } };
 }
