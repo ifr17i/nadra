@@ -20,9 +20,10 @@ export function makePhys(MAP) {
   function move(b, i, dt) {
     const n = max(1, Math.ceil(dt / .017)), h = dt / n; for (let k = 0; k < n; k++) one(b, i, h); }
   function one(b, i, dt) {
-    const m = min(1, hypot(i.mx, i.mz)), top = b.air ? FLY * (i.run ? 1.15 : 1) : i.run ? RUN : WALK, acc = b.air ? 13 : 24, tx = i.mx * top * (i.slow || 1), tz = i.mz * top * (i.slow || 1);
+    const m = min(1, hypot(i.mx, i.mz)), aim = i.face !== undefined, want = aim ? i.face : m > .05 ? atan2(i.mx, i.mz) : b.yaw, err = wrap(want - b.yaw), top = b.air ? FLY * (i.run ? 1.15 : 1) : (i.run ? RUN : WALK) * (aim || m < .05 ? 1 : .4 + .6 * max(0, cos(err))) /* a bird turns first, then goes */, acc = b.air ? 13 : 24, tx = i.mx * top * (i.slow || 1), tz = i.mz * top * (i.slow || 1);
     let dx = tx - b.vx, dz = tz - b.vz; const d = hypot(dx, dz), a = min(1, acc * dt / max(d, 1e-6)); b.vx += dx * a; b.vz += dz * a;
-    const want = i.face !== undefined ? i.face : m > .05 ? atan2(i.mx, i.mz) : b.yaw, turn = clamp(wrap(want - b.yaw), -1, 1) * (i.face !== undefined ? 16 : b.air ? 6 : 9) * dt, was = b.yaw; b.yaw = wrap(b.yaw + (abs(wrap(want - b.yaw)) < abs(turn) ? wrap(want - b.yaw) : turn)); b.turn = wrap(b.yaw - was) / dt;
+    // turning has weight: it builds up and settles instead of spinning like a top
+    const top2 = aim ? 16 : b.air ? 5.5 : 8.5, w = clamp(err * (aim ? 24 : 11), -top2, top2), om = b.om || 0, A = (aim ? 420 : 95) * dt; b.om = om + clamp(w - om, -A, A); if (b.om * err > 0 && abs(b.om * dt) > abs(err)) b.om = err / dt; b.yaw = wrap(b.yaw + b.om * dt); b.turn = b.om;
     if (i.up && (b.st > .04 || !b.air && b.st > .12)) { if (!b.air) { b.air = 1; b.vy = 4.6; b.y += .02; b.st -= .03; } else b.vy = min(b.vy + 26 * dt, 5.4); b.st = max(0, b.st - dt * .115); if (b.y > CEIL) b.vy = min(b.vy, 0); }
     else if (b.air) { const glide = hypot(b.vx, b.vz) > 3 ? -3.1 : -5.6; b.vy = b.vy > glide ? max(glide, b.vy - 15 * dt) : min(glide, b.vy + 20 * dt); }
     if (!b.air) b.st = min(1, b.st + dt * .22);
