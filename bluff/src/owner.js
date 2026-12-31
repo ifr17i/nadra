@@ -28,10 +28,15 @@ export function panel({ el, G, me, nm, key, send, busy }) {
   }
   return { draw, reset() { d = null; draw(); }, async take(m) { if (m.n) { const k = key(); if (k && G.L) send({ t: 'x', s: await sign(k, `${G.L.code}|${me}|${m.n}`).catch(() => '') }); } else if (m.d !== undefined && key()) { d = m.d; draw(); } } };
 }
-// Settings: five quick taps on the title show the code box
+// Settings: five taps on the title, or on the button that opens it, show the code box. Counted on the way down, because an
+// iPhone swallows the clicks of quick taps on plain text. The box says itself how it went: a toast would be under the dialog.
 export function door({ el, key, set, done, toast }) {
-  const h = document.querySelector('#setT'); let n = 0, t = 0; h.addEventListener('click', () => { const w = performance.now(); n = w - t < 600 ? n + 1 : 1; t = w; if (n < 5) return; n = 0; if (document.querySelector('#owI')) return;
-    const f = el('form'), i = el('input'), g = el('button', 'btn sm', key() ? 'TURN OFF ON THIS PHONE' : 'OK'); f.id = 'owI'; i.autocomplete = 'off'; i.setAttribute('aria-label', 'Code'); i.autocapitalize = 'characters'; i.spellcheck = false; i.maxLength = 20; i.placeholder = 'CODE'; if (!key()) f.append(i); f.append(g); h.after(f); if (!key()) i.focus();
-    f.onsubmit = async e => { e.preventDefault(); if (key()) { set(null); f.remove(); done(); toast('Off'); return; } g.disabled = true; const k = await open(i.value); f.remove(); if (k) { set(k); done(); toast('On'); } }; });
-  document.querySelector('#set').addEventListener('close', () => document.querySelector('#owI')?.remove());
+  const D = document.querySelector('#set'), h = document.querySelector('#setT'); let n = 0, t = 0, wait = 0; h.style.touchAction = 'manipulation';
+  const box = () => {
+    if (document.querySelector('#owI')) return; if (!D.open) D.showModal(); const f = el('form'), i = el('input'), g = el('button', 'btn sm', key() ? 'TURN OFF ON THIS PHONE' : 'OK'); let busy = false; f.id = 'owI'; i.autocomplete = 'off'; i.placeholder = 'CODE'; i.setAttribute('aria-label', 'Code'); i.autocapitalize = 'characters'; i.spellcheck = false; i.maxLength = 20; if (!key()) f.append(i); f.append(g); h.after(f); if (!key()) i.focus();
+    const go = async () => { if (busy) return; if (key()) { set(null); done(); g.textContent = 'IT IS OFF'; busy = true; return; } if (!i.value.trim()) return; busy = true; g.textContent = 'CHECKING…'; await new Promise(r => setTimeout(r, 60)); const k = await open(i.value); if (k) { set(k); done(); g.textContent = 'IT IS ON'; setTimeout(() => { D.close(); toast('On'); }, 900); } else { busy = false; g.textContent = 'WRONG CODE, TRY AGAIN'; } };
+    f.onsubmit = e => { e.preventDefault(); go(); }; i.oninput = () => { if (!busy) g.textContent = 'OK'; }; i.onblur = () => setTimeout(() => { if (f.isConnected && D.open && g.textContent === 'OK') go(); }, 450);  // the game's own keyboard only takes the focus away when it is done
+  };
+  document.addEventListener('pointerdown', e => { const x = e.target; if (!(x === h || x === D || x.closest?.('[data-do=set]'))) { n = 0; clearTimeout(wait); return; } const w = performance.now(); n = w - t < 1600 ? n + 1 : 1; t = w; clearTimeout(wait); if (n >= 5) wait = setTimeout(() => { n = 0; box(); }, 550); }, true);  // when the taps stop, or the next one would land on the keyboard
+  D.addEventListener('close', () => document.querySelector('#owI')?.remove());
 }
