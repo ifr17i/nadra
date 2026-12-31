@@ -28,9 +28,9 @@ export function panel({ el, G, me, nm, key, send, busy }) {
   }
   return { draw, reset() { d = null; draw(); }, async take(m) { if (m.n) { const k = key(); if (k && G.L) send({ t: 'x', s: await sign(k, `${G.L.code}|${me}|${m.n}`).catch(() => '') }); } else if (m.d !== undefined && key()) { d = m.d; draw(); } } };
 }
-// Settings: seven quick taps on the title show the code box
+// Settings: five quick taps on the title show the code box
 export function door({ el, key, set, done, toast }) {
-  const h = document.querySelector('#setT'); let n = 0, t = 0; h.addEventListener('click', () => { const w = performance.now(); n = w - t < 600 ? n + 1 : 1; t = w; if (n < 7) return; n = 0; if (document.querySelector('#owI')) return;
+  const h = document.querySelector('#setT'); let n = 0, t = 0; h.addEventListener('click', () => { const w = performance.now(); n = w - t < 600 ? n + 1 : 1; t = w; if (n < 5) return; n = 0; if (document.querySelector('#owI')) return;
     const f = el('form'), i = el('input'), g = el('button', 'btn sm', key() ? 'TURN OFF ON THIS PHONE' : 'OK'); f.id = 'owI'; i.autocomplete = 'off'; i.setAttribute('aria-label', 'Code'); i.autocapitalize = 'characters'; i.spellcheck = false; i.maxLength = 20; i.placeholder = 'CODE'; if (!key()) f.append(i); f.append(g); h.after(f); if (!key()) i.focus();
     f.onsubmit = async e => { e.preventDefault(); if (key()) { set(null); f.remove(); done(); toast('Off'); return; } g.disabled = true; const k = await open(i.value); f.remove(); if (k) { set(k); done(); toast('On'); } }; });
   document.querySelector('#set').addEventListener('close', () => document.querySelector('#owI')?.remove());
