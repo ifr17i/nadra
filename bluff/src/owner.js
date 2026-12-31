@@ -13,7 +13,7 @@ const CSS = `#ow{position:fixed;z-index:6;display:grid;grid-template-columns:min
 #ow .g{display:grid;grid-template-columns:1fr 1fr;gap:6px}#ow .g button{min-height:44px;border-radius:6px;background:#3a221b;font-weight:700;font-size:14px}#ow .g button[aria-pressed=true]{background:#245c35}#ow .l{margin:0;padding:6px 8px;border-radius:6px;background:#ffffff14;font-weight:700}#ow .l.t{background:#245c35}#ow .l.n{background:#8e2119}
 #owB{position:absolute;right:calc(104px + var(--sr));top:calc(6px + var(--st));opacity:.75;filter:drop-shadow(0 1px 2px #000)}#owB svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 @media (min-aspect-ratio:95/100){.my.dice #owB{right:calc(4px + var(--sr))}#ow{right:auto;left:calc(6px + var(--sl));top:calc(6px + var(--st));width:336px;max-height:calc(100dvh - 88px);gap:3px;padding:6px}#ow button.c{min-width:33px}#ow .h{gap:3px}#ow .r{gap:2px 5px;grid-template-columns:54px minmax(0,1fr) auto;padding:1px 0}#ow .f{grid-row:1;grid-column:3;min-height:44px;min-width:76px}#ow .l{padding:3px 8px}#ow b{font-size:14px}}
-#owI{display:grid;gap:8px;margin:10px 0}#owI input{text-transform:uppercase}`;
+#owI{display:grid;gap:8px;margin:10px 0}#owI input{text-transform:uppercase;font:700 20px inherit;font-size:20px;min-height:48px;padding:0 12px;border-radius:6px;box-sizing:border-box;width:100%}`;
 export function panel({ el, G, me, nm, key, send, busy }) {
   document.head.append(el('style', '', CSS)); const b = el('button', 'ic'), p = el('div'); b.id = 'owB'; p.id = 'ow'; b.type = 'button'; b.hidden = p.hidden = true; b.setAttribute('aria-label', 'Panel'); b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M2 12c5-8 15-8 20 0-5 8-15 8-20 0z"/><circle cx="12" cy="12" r="3"/></svg>'; document.querySelector('#game').append(b, p); let d = null, open = false;
   const btn = (c, t, f) => { const x = el('button', c, t); x.type = 'button'; x.onclick = f; return x; }, cmd = c => send({ t: 'x', c }); b.onclick = () => { open = !open; draw(); };
@@ -31,7 +31,7 @@ export function panel({ el, G, me, nm, key, send, busy }) {
 // Settings: seven quick taps on the title show the code box
 export function door({ el, key, set, done, toast }) {
   const h = document.querySelector('#setT'); let n = 0, t = 0; h.addEventListener('click', () => { const w = performance.now(); n = w - t < 600 ? n + 1 : 1; t = w; if (n < 7) return; n = 0; if (document.querySelector('#owI')) return;
-    const f = el('form'), i = el('input'), g = el('button', 'btn sm', key() ? 'TURN OFF ON THIS PHONE' : 'OK'); f.id = 'owI'; i.autocomplete = 'off'; i.setAttribute('aria-label', 'Code'); i.autocapitalize = 'characters'; i.spellcheck = false; i.maxLength = 20; if (!key()) f.append(i); f.append(g); h.after(f); if (!key()) i.focus();
+    const f = el('form'), i = el('input'), g = el('button', 'btn sm', key() ? 'TURN OFF ON THIS PHONE' : 'OK'); f.id = 'owI'; i.autocomplete = 'off'; i.setAttribute('aria-label', 'Code'); i.autocapitalize = 'characters'; i.spellcheck = false; i.maxLength = 20; i.placeholder = 'CODE'; if (!key()) f.append(i); f.append(g); h.after(f); if (!key()) i.focus();
     f.onsubmit = async e => { e.preventDefault(); if (key()) { set(null); f.remove(); done(); toast('Off'); return; } g.disabled = true; const k = await open(i.value); f.remove(); if (k) { set(k); done(); toast('On'); } }; });
   document.querySelector('#set').addEventListener('close', () => document.querySelector('#owI')?.remove());
 }
