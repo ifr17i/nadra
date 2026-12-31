@@ -4,6 +4,7 @@ import { makeSound } from './sound.mjs';
 import { VQ } from './kit.js';
 import { makeHost, clean, CAST, VER } from './host.js';
 import * as net from './net.js';
+import * as owner from './owner.js';
 import { cardImg, dieSvg, INK, NAME, face, CW, CH } from './cards.js';
 import { WIN } from './time.js';
 const $ = s => document.querySelector(s), LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname), qs = new URLSearchParams(location.search);
@@ -13,6 +14,7 @@ let secret = LS.get('id'); if (!/^p-[a-z0-9]{10,24}$/.test(secret || '')) LS.set
 const opt = { sound: true, music: true, buzz: true, ...LS.get('opt', {}) }, S = makeSound({ ver: VQ, voices: ['falcon', 'camel', 'hyena', 'fennec'].flatMap(c => ['liar-' + c, 'claim-' + c]) }), buzz = p => { if (opt.buzz) try { navigator.vibrate?.(p); } catch { } };
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const G = { L: null, v: null, seq: -1, no: -1, clock: null, q: [], run: false, tableOf: null, ch: LS.get('ch', CAST[Math.floor(Math.random() * 4)]), fit: LS.get('fit', 0) ? 1 : 0, bid: { n: 1, f: 2 }, hov: -1 };
+const okey = () => LS.get('k', null), OW = owner.panel({ el, G, me, nm: id => nm(id), key: okey, send: m => { if (H) H.msg(me, m); else N?.send?.(m); }, busy: () => G.run }), knock = () => { if (okey() && (H || N)) { if (H) H.msg(me, { t: 'x', q: 1 }); else N.send?.({ t: 'x', q: 1 }); } };
 let H = null, N = null, stage = null, screen = 'load', lock = null;
 const nm = id => { const p = [...(G.L?.seats || []), ...(G.L?.wait || [])].find(x => x.id === id); return p ? p.name : ''; }, you = id => id === me ? 'You' : nm(id);
 // ---------- screens
@@ -24,18 +26,20 @@ async function awake() { try { if (!lock && navigator.wakeLock) { lock = await n
 // ---------- sessions
 function openHost({ solo = false, saved = null, name }) {
   leave(true); const code = saved?.code || String(10000 + crypto.getRandomValues(new Uint32Array(1))[0] % 90000); const send = (id, m) => { m = JSON.parse(JSON.stringify(m)); if (id === me) queueMicrotask(() => got(m)); else N?.to(id, m); };
-  H = makeHost({ code, me, name, ch: G.ch, fit: G.fit, solo, saved, save: R => LS.set('host', R), send, speed: LOCAL && +qs.get('speed') || 1 }); if (!solo) N = net.host({ room: code, onHi: (id, m) => H?.hi(id, m), onMsg: (id, m) => { H?.msg(id, m); }, onDrop: (id, bye) => H?.drop(id, bye), onNet: netMsg });
+  H = makeHost({ code, me, name, ch: G.ch, fit: G.fit, solo, saved, save: R => LS.set('host', R), send, speed: LOCAL && +qs.get('speed') || 1, check: owner.verify }); if (!solo) N = net.host({ room: code, onHi: (id, m) => H?.hi(id, m), onMsg: (id, m) => { H?.msg(id, m); }, onDrop: (id, bye) => H?.drop(id, bye), onNet: netMsg });
   if (saved) H.resume(); else { if (solo) { for (let i = 0; i < 3; i++) H.msg(me, { t: 'bot' }); } H.pushLobby(); } awake();
 }
 function openJoin(code, name) { leave(true); G.code = code; LS.set('join', { code, at: G.jAt = Date.now() }); let busy = true; $('#wait').hidden = false; $('#waitT').textContent = 'JOINING TABLE ' + code; show('waitS'); N = net.join({ room: code, hello: () => ({ id: secret, name, ch: G.ch, fit: G.fit, v: VER }), onMsg: m => { busy = false; got(m); }, onNet: m => { netMsg(m); if (busy) $('#waitM').textContent = m || 'Waiting for the host…'; }, onEnd: m => { N = null; LS.set('join', null); netMsg(''); home(); if (m) { if (/update/i.test(m)) { $('#upd').hidden = false; } toast(m, 5000); } } }); awake(); }
 const send = m => { if (H) H.msg(me, m); else if (N && !N.send?.(m)) toast('Not connected, one moment…'); };
-function leave(quiet) { if (H) { H.stop(); LS.set('host', null); } H = null; const n = N; N = null; try { n?.close(); } catch { } hold = null; G.L = G.v = G.clock = null; G.seq = G.no = -1; G.q = []; G.run = false; G.tableOf = null; netMsg(''); try { lock?.release(); } catch { } if (!quiet) { LS.set('join', null); home(); } }
+function leave(quiet) { if (H) { H.stop(); LS.set('host', null); } H = null; const n = N; N = null; try { n?.close(); } catch { } hold = null; G.L = G.v = G.clock = null; G.seq = G.no = -1; G.q = []; G.run = false; G.tableOf = null; OW.reset(); G.knock = 0; netMsg(''); try { lock?.release(); } catch { } if (!quiet) { LS.set('join', null); home(); } }
 function home() { show('menu'); stage.menu(); hud(); if (qs.get('r')) history.replaceState(null, '', location.pathname + (qs.get('ps') ? '?ps=' + qs.get('ps') : '')); qs.delete('r'); }
 // ---------- messages
 let hold = null; const got = m => { if (hold) { hold.push(m); return; } const w = m.t !== 'lobby' && (m.L || G.L) && stage.ready ? stage.wear(m.L || G.L) : null; if (!w) return take(m); hold = [m]; const go = () => { const a = hold; if (!a) return; hold = null; clearTimeout(tm); a.forEach(take); }, tm = setTimeout(go, 5000); w.then(go); };
 function take(m) {
   if (m.L) G.L = m.L; if (N && G.code && Date.now() - (G.jAt || 0) > 2e4) LS.set('join', { code: G.code, at: G.jAt = Date.now() }); if (LOCAL) (window.netlog ||= []).push(m);
+  if (m.t === 'sync' || m.t === 'lobby' && !G.knock) { G.knock = 1; setTimeout(knock, 60); }
   switch (m.t) {
+    case 'x': OW.take(m); break;
     case 'lobby': if (!G.L.playing) { G.run = false; if (G.v) { G.v = null; G.q = []; G.clock = null; G.seq = -1; } lobby(); } else if (screen !== 'game') { show('game'); if (G.v) snap(); } else { stage.names(G.L); labelsText(); } break;
     case 'sync': G.seq = m.seq; G.no = m.no; if (!m.v) { G.v = null; G.run = false; G.q = []; lobby(); break; } G.v = m.v; G.q = []; G.clock = m.busy || m.v.phase !== 'turn' ? null : { no: m.no, end: performance.now() + m.left }; show('game'); snap(); break;
     case 'ev': if (G.seq >= 0 && m.seq !== G.seq + 1 && G.v) { G.seq = m.seq; G.no = m.no; G.v = m.v; G.q = []; snap(); break; } G.seq = m.seq; G.clock = null; G.q.push(m); pump(); break;
@@ -50,11 +54,11 @@ function snap() { G.run = false; stage.snap(G.v, G.L, me); claimHud(G.v.last ? {
 async function pump() {
   if (G.run) { if (G.q.length) stage.rate = Math.max(stage.rate, 5); return; } G.run = true;
   while (G.q.length) { if (G.q.length > 2 || document.hidden) { const m = G.q[G.q.length - 1]; G.q = []; G.v = m.v; G.no = m.no; snap(); G.run = false; return; } const m = G.q.shift(), ep0 = stage.epoch; G.no = m.no; const fresh = m.ev[0].e === 'deal' && m.ev[0].round === 1; if (fresh || !G.v || screen !== 'game') { stage.cut(); stage.leaveLobby(); stage.eases = []; show('game'); $('#win').hidden = true; stage.game(m.v, G.L, me); G.shown = null; labelsText(m.v); } const ep = stage.epoch; void ep0; if (m.ev[0].e === 'deal') claimHud(null); G.v0 = G.v; G.v = m.v; hud(); const ok = await stage.run(m.ev, m.v, G.L); if (stage.epoch !== ep) return; void ok; labelsText(); newBid(); }
-  G.run = false; hud();
+  G.run = false; hud(); OW.draw();
 }
 // ---------- what the stage asks the page to show
 // how far in a name has to stay so it never sits on the table card (left) or on the buttons (right). Measured twice a second
-let edgeT = 0, edgeV = [40, 40]; const edge = () => { const n = performance.now(); if (n - edgeT > 500) { edgeT = n; const t = $('#tab').getBoundingClientRect(), g = $('#gear').getBoundingClientRect(); edgeV = [(t.width ? t.right : 20) + 52, g.width ? innerWidth - g.left + 48 : 60]; } return edgeV; };
+let edgeT = 0, edgeV = [40, 40]; const edge = () => { const n = performance.now(); if (n - edgeT > 500) { edgeT = n; const t = $('#tab').getBoundingClientRect(), g = $('#gear').getBoundingClientRect(); const o = $('#owB').getBoundingClientRect(), x = Math.min(g.width ? g.left : innerWidth, o.width ? o.left : innerWidth); edgeV = [(t.width ? t.right : 20) + 52, x < innerWidth ? innerWidth - x + 48 : 60]; } return edgeV; };
 const ui = {
   labels(a) { const box = $('#labels'); for (const e of box.children) e.dataset.ok = 0; const W = innerWidth, lob = screen === 'lobby'; for (const p of a) { const e = lab[p.id]; if (!e) continue; let sd = '-50%'; if (!lob) { const land = W > innerHeight; if (land && p.mid) { p.x += 46; p.y = Math.max(74, p.y + 44); sd = '0'; } else { const l = land ? edge()[0] : 40, r = land ? edge()[1] : 40; p.x = Math.max(l, Math.min(W - r, p.x)); p.y = Math.max(land ? 52 : p.mid ? ($('#tab').hidden ? 142 : 176) : p.x < W / 2 ? 150 : 172, p.y); } } e.dataset.ok = p.ok ? 1 : 0; e.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(${sd},${screen === 'lobby' ? '0' : '-100%'})`; } },
   table(t) { G.tableOf = t; hud(); }, deck(on) { $('#deckis').hidden = !on; document.body.classList.toggle('dk', on); },
@@ -124,6 +128,7 @@ function wire() {
   addEventListener('keydown', e => { if (document.querySelector('dialog[open]') || screen !== 'game' || e.repeat && !/^(Arrow|Key[AD])/.test(e.code)) return; const c = e.code, deck = stage.mode === 'deck', n = G.v?.hand.length || 0; if (c === 'Space' && !(mine() && deck)) { e.preventDefault(); $('#look').hidden || $('#look').click(); return; } if (!mine()) return; if (deck) { if (c === 'KeyA' || c === 'ArrowLeft') { G.hov = (Math.max(G.hov, 0) - 1 + n) % n; stage.hover(G.hov); } else if (c === 'KeyD' || c === 'ArrowRight') { G.hov = (G.hov + 1) % n; stage.hover(G.hov); } else if (c === 'Space') { e.preventDefault(); if (G.hov >= 0 && !G.v.mustCall) { stage.pick(G.hov); hud(); } } else if (c === 'KeyE') throwIt(); } else { if (c === 'KeyW' || c === 'ArrowUp') step(1, 0); if (c === 'KeyS' || c === 'ArrowDown') step(-1, 0); if (c === 'KeyA' || c === 'ArrowLeft') step(0, -1); if (c === 'KeyD' || c === 'ArrowRight') step(0, 1); if (c === 'KeyE') place(); } if (c === 'KeyQ') liar(); });
   const rs = () => { stage.foot = 0; stage.resize(innerWidth, innerHeight); if (screen === 'lobby') stage.room4(document.querySelector('.panel').getBoundingClientRect().top); }; addEventListener('resize', rs); addEventListener('orientationchange', () => setTimeout(rs, 250)); for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', e => { if (e.target === d) shut(); });
 }
+owner.door({ el, key: okey, set: v => LS.set('k', v), done: () => { OW.reset(); knock(); }, toast });
 function sound() { S.mute(!opt.sound); S.music(opt.music && opt.sound); }
 const more = e => e.classList.toggle('more', e.scrollHeight - e.scrollTop - e.clientHeight > 6);
 function how(m) { for (const e of document.querySelectorAll('.howp')) e.hidden = e.dataset.m !== m; for (const b of document.querySelectorAll('#howT button')) { b.setAttribute('aria-pressed', b.dataset.h === m); b.onclick = () => how(b.dataset.h); } if (!$('#how').open) dlg('how'); const s = $('#how .scroll'); s.scrollTop = 0; s.onscroll = () => more(s); more(s); }

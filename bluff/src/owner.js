@@ -1,0 +1,37 @@
+// The owner's own controls. A phone gets them only by signing a fresh number from the host with the owner's key; the
+// host's phone checks the signature, so neither the link nor a table of one's own is enough. Nobody else is told.
+import { PUB, SALT, IV, BOX } from './lockbox.js';
+const C = () => crypto.subtle, un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), txt = s => new TextEncoder().encode(s), ALG = { name: 'ECDSA', namedCurve: 'P-256' }, HOW = { name: 'ECDSA', hash: 'SHA-256' };
+export const verify = async (s, sig) => { try { return typeof sig === 'string' && sig.length < 120 && await C().verify(HOW, await C().importKey('raw', un(PUB), ALG, false, ['verify']), un(sig), txt(s)); } catch { return false; } };
+export async function open(code) {  // the code opens the box; null when it is wrong
+  try { const m = await C().importKey('raw', txt(code.toUpperCase().replace(/[^A-Z0-9]/g, '')), 'PBKDF2', false, ['deriveKey']), k = await C().deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: un(SALT), iterations: 600000 }, m, { name: 'AES-GCM', length: 256 }, false, ['decrypt']); return btoa(String.fromCharCode(...new Uint8Array(await C().decrypt({ name: 'AES-GCM', iv: un(IV) }, k, un(BOX))))); } catch { return null; }
+}
+export const sign = async (key, s) => btoa(String.fromCharCode(...new Uint8Array(await C().sign(HOW, await C().importKey('pkcs8', un(key), ALG, false, ['sign']), txt(s)))));
+const CSS = `#ow{position:fixed;z-index:6;display:grid;grid-template-columns:minmax(0,1fr);gap:5px;box-sizing:border-box;width:330px;max-height:calc(100dvh - 76px);overflow:auto;padding:8px;border-radius:8px;background:#0d0706e6;color:#f3e6cd;font-size:15px;right:calc(8px + var(--sr));top:calc(60px + var(--st));touch-action:pan-y}#ow[hidden],#owB[hidden]{display:none}
+#ow .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;padding:5px 0;border-top:1px solid #ffffff1c}#ow .r:first-child{border:0}#ow .out{opacity:.4}#ow b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ow .h{display:flex;gap:4px}
+#ow .c{display:grid;place-items:center;min-width:27px;height:32px;border-radius:4px;background:#efe2c8;color:#6b2018;font-weight:700;font-size:17px;padding:0}#ow .c.ok{background:#8fdc9a;color:#0d3216}#ow button.c{min-width:40px;height:44px;box-shadow:0 2px 0 #f0b23c}#ow .f{grid-row:1/3;grid-column:2;min-width:84px;min-height:46px;border-radius:6px;background:#3a221b;font-weight:700;font-size:15px;line-height:1.1}#ow .f small{display:block;font-size:12px;font-weight:400;opacity:.8}#ow .f[data-f="1"]{background:#245c35}#ow .f[data-f="2"]{background:#8e2119}
+#ow .g{display:grid;grid-template-columns:1fr 1fr;gap:6px}#ow .g button{min-height:44px;border-radius:6px;background:#3a221b;font-weight:700;font-size:14px}#ow .g button[aria-pressed=true]{background:#245c35}#ow .l{margin:0;padding:6px 8px;border-radius:6px;background:#ffffff14;font-weight:700}#ow .l.t{background:#245c35}#ow .l.n{background:#8e2119}
+#owB{position:absolute;right:calc(104px + var(--sr));top:calc(6px + var(--st));opacity:.75;filter:drop-shadow(0 1px 2px #000)}#owB svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+@media (min-aspect-ratio:95/100){.my.dice #owB{right:calc(4px + var(--sr))}#ow{right:auto;left:calc(6px + var(--sl));top:calc(6px + var(--st));width:336px;max-height:calc(100dvh - 88px);gap:3px;padding:6px}#ow button.c{min-width:33px}#ow .h{gap:3px}#ow .r{gap:2px 5px;grid-template-columns:54px minmax(0,1fr) auto;padding:1px 0}#ow .f{grid-row:1;grid-column:3;min-height:44px;min-width:76px}#ow .l{padding:3px 8px}#ow b{font-size:14px}}
+#owI{display:grid;gap:8px;margin:10px 0}#owI input{text-transform:uppercase}`;
+export function panel({ el, G, me, nm, key, send, busy }) {
+  document.head.append(el('style', '', CSS)); const b = el('button', 'ic'), p = el('div'); b.id = 'owB'; p.id = 'ow'; b.type = 'button'; b.hidden = p.hidden = true; b.setAttribute('aria-label', 'Panel'); b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M2 12c5-8 15-8 20 0-5 8-15 8-20 0z"/><circle cx="12" cy="12" r="3"/></svg>'; document.querySelector('#game').append(b, p); let d = null, open = false;
+  const btn = (c, t, f) => { const x = el('button', c, t); x.type = 'button'; x.onclick = f; return x; }, cmd = c => send({ t: 'x', c }); b.onclick = () => { open = !open; draw(); };
+  function draw() {
+    b.hidden = !d; p.hidden = !d || !open; if (p.hidden) return; const deck = d.mode === 'deck', good = c => deck ? c === d.table || c === 'J' : d.last && (c === d.last.face || d.ones && c === 1), chip = (c, f) => { const x = f ? btn('c', c, f) : el('span', 'c', c); if (good(c)) x.classList.add('ok'); return x; }, y = p.scrollTop, out = [];
+    if (d.last) { const l = el('p', 'l ' + (d.last.truth ? 't' : 'n'), `${d.last.by === me ? 'You' : nm(d.last.by)}: ${deck ? d.last.cards.join(' ') : d.last.n + ' x ' + d.last.face + ' (real ' + d.last.total + ')'} ${d.last.truth ? 'TRUTH' : 'LIE'}`); out.push(l); }
+    for (const q of [...d.p].sort((a, c) => (c.id === me) - (a.id === me))) {
+      const r = el('div', 'r' + (q.alive ? '' : ' out')), h = el('div', 'h'), own = q.id === me && d.edit && !busy(), all = deck ? ['K', 'Q', 'A', 'J'] : [1, 2, 3, 4, 5, 6]; q.hand.forEach((c, i) => h.append(chip(c, own ? () => cmd({ k: 'hand', i, c: all[(all.indexOf(c) + 1) % all.length] }) : null)));
+      r.append(el('b', '', q.id === me ? 'You' : nm(q.id)), h); if (q.alive) { const f = btn('f', ['NORMAL', 'SAFE', 'DIES'][q.fate], () => cmd({ k: 'fate', id: q.id, f: (q.fate + 1) % 3 })); f.dataset.f = q.fate; f.append(el('small', '', q.fate === 1 ? 'cannot die' : q.fate === 2 || q.left === 1 ? 'next one kills' : (deck ? 'bullet in ' : 'bottles ') + q.left)); r.append(f); } out.push(r);
+    }
+    const g = el('div', 'g'), a = btn('', 'NEVER CAUGHT', () => cmd({ k: 'ace', on: !d.ace })); a.setAttribute('aria-pressed', !!d.ace); g.append(a); if (d.edit && !busy() && (deck || d.last)) g.append(btn('', 'FIX MY ' + (deck ? 'CARDS' : 'DICE'), () => cmd({ k: 'fix' }))); out.push(g); p.replaceChildren(...out); p.scrollTop = y;
+  }
+  return { draw, reset() { d = null; draw(); }, async take(m) { if (m.n) { const k = key(); if (k && G.L) send({ t: 'x', s: await sign(k, `${G.L.code}|${me}|${m.n}`).catch(() => '') }); } else if (m.d !== undefined && key()) { d = m.d; draw(); } } };
+}
+// Settings: seven quick taps on the title show the code box
+export function door({ el, key, set, done, toast }) {
+  const h = document.querySelector('#setT'); let n = 0, t = 0; h.addEventListener('click', () => { const w = performance.now(); n = w - t < 600 ? n + 1 : 1; t = w; if (n < 7) return; n = 0; if (document.querySelector('#owI')) return;
+    const f = el('form'), i = el('input'), g = el('button', 'btn sm', key() ? 'TURN OFF ON THIS PHONE' : 'OK'); f.id = 'owI'; i.autocomplete = 'off'; i.setAttribute('aria-label', 'Code'); i.autocapitalize = 'characters'; i.spellcheck = false; i.maxLength = 20; if (!key()) f.append(i); f.append(g); h.after(f); if (!key()) i.focus();
+    f.onsubmit = async e => { e.preventDefault(); if (key()) { set(null); f.remove(); done(); toast('Off'); return; } g.disabled = true; const k = await open(i.value); f.remove(); if (k) { set(k); done(); toast('On'); } }; });
+  document.querySelector('#set').addEventListener('close', () => document.querySelector('#owI')?.remove());
+}
