@@ -33,7 +33,7 @@ const higher = (s, n, f) => Number.isInteger(n) && Number.isInteger(f) && f >= 1
   && (!s.last || n > s.last.n || (n === s.last.n && f > s.last.face));
 
 function call(s, by, auto) {
-  const L = s.last, ev = [{ e: 'call', by, on: L.by, auto: !!auto }]; let truth;
+  const L = s.last, ev = [{ e: 'call', by, on: L.by, auto: !!auto }]; let truth; if (s.ace?.[L.by]) honest(s);
   if (s.mode === 'deck') {
     truth = L.cards.every(c => c === s.table || c === 'J');
     ev.push({ e: 'reveal', cards: [...L.cards], truth });
@@ -43,10 +43,27 @@ function call(s, by, auto) {
     truth = total >= L.n; ev.push({ e: 'reveal', hands, total, n: L.n, face: L.face, truth });
   }
   const who = truth ? by : L.by, p = s.p[who];
-  if (s.mode === 'deck') { const dead = p.shots === p.bullet; p.shots++; p.alive = !dead; ev.push({ e: 'shot', who, shots: p.shots, dead }); }
-  else { p.bottles--; p.alive = p.bottles > 0; ev.push({ e: 'drink', who, bottles: p.bottles, dead: !p.alive }); }
+  if (s.mode === 'deck') { const f = s.fate?.[who], dead = f === 2 || f !== 1 && p.shots >= p.bullet; p.shots = f === 1 ? Math.min(5, p.shots + 1) : p.shots + 1; p.alive = !dead; ev.push({ e: 'shot', who, shots: p.shots, dead }); }
+  else { const f = s.fate?.[who]; p.bottles = f === 2 ? 0 : f === 1 ? Math.max(1, p.bottles - 1) : p.bottles - 1; p.alive = p.bottles > 0; ev.push({ e: 'drink', who, bottles: p.bottles, dead: !p.alive }); }
   s.starter = p.alive ? who : after(s, who);
   finish(s, ev); return ev;
+}
+// ---- the owner's hand on the scale (see owner.js). Kept in s, which never leaves the host's phone
+const fits = (s, d) => d === s.last.face || (s.onesWild && d === 1), count = s => alive(s).reduce((n, p) => n + s.p[p].hand.filter(d => fits(s, d)).length, 0);
+function honest(s) { const L = s.last; if (s.mode === 'deck') { L.cards = L.cards.map(c => c === s.table || c === 'J' ? c : s.table); return; } const h = s.p[L.by].hand; let need = L.n - count(s); for (let i = 0; i < h.length && need > 0; i++) if (!fits(s, h[i])) { h[i] = L.face; need--; } }
+export function peek(s, id) {
+  const L = s.last, deck = s.mode === 'deck', total = L && !deck ? count(s) : 0;
+  return { mode: s.mode, table: s.table, ones: s.onesWild, ace: !!s.ace?.[id], last: L && s.phase === 'turn' ? deck ? { by: L.by, cards: L.cards, truth: L.cards.every(c => c === s.table || c === 'J') } : { by: L.by, n: L.n, face: L.face, total, truth: total >= L.n } : null,
+    p: s.order.map(p => { const q = s.p[p]; return { id: p, alive: q.alive, hand: q.hand, fate: s.fate?.[p] || 0, left: deck ? Math.max(1, q.bullet - q.shots + 1) : q.bottles }; }) };
+}
+export function rig(s, id, c) {  // returns true when the owner's own hand changed
+  if (!c || typeof c !== 'object') return false; const h = s.p[id]?.hand, ok = s.mode === 'deck' ? ['K', 'Q', 'A', 'J'] : [1, 2, 3, 4, 5, 6];
+  if (c.k === 'fate' && Object.hasOwn(s.p, c.id) && [0, 1, 2].includes(c.f)) { (s.fate ||= {})[c.id] = c.f; const q = s.p[c.id]; if (!c.f && q.bullet < q.shots) q.bullet = 5; }
+  if (c.k === 'ace') (s.ace ||= {})[id] = !!c.on;
+  if (s.phase !== 'turn' || !h?.length) return false;
+  if (c.k === 'hand' && Number.isInteger(c.i) && c.i >= 0 && c.i < h.length && ok.includes(c.c)) { h[c.i] = c.c; return true; }
+  if (c.k === 'fix' && (s.mode === 'deck' || s.last)) { s.p[id].hand = h.map(d => s.mode === 'deck' ? s.table : fits(s, d) ? d : s.last.face); return true; }
+  return false;
 }
 function finish(s, ev) {
   s.turn = null; const a = alive(s);

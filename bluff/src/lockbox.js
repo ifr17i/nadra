@@ -1,0 +1,2 @@
+// Public half of the owner's key, and the private half sealed with a code only the owner knows. The code is not stored anywhere.
+export const PUB = 'BMSRWOpetsYYOSesfbCpx3DAaHTGnuGrqkhk3jZZxFAd3wPKbvU8pciaWYTSs3ejx0xKoqq5O4ERS9I7m3bLNlM=', SALT = 'dJm6jMBv+d3Ns2TlnzTQmg==', IV = 'ivQVGzF5pOTBIENF', BOX = 'ow75cpdliiaMnRzbaULgWDhCESSQPXkzEUT2xzaC28ORRlnMR5lSk7ttRFXDB+V9hL10TgKVUnu2pa1HOle7mshr4hF9zlwYCYm8K5DiCvsfJz0MNY01wAQ1b1nd6n4gNHm5FBg7SqaioMbWy/x0Er5rJ0WuGRrJFiULbETyZIvfcwWtqI1h18/LvOgwVSRXFlVhw3DNYbXB1Q==';
