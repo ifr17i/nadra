@@ -1,0 +1,13 @@
+// كل الأصوات تسجيلات حقيقية: snd/fx.mp3 مقصوص بـ tools/snd.py، وsnd/air.mp3 هوا سطح مسجّل
+import FX from './fx.json';
+let ac, buf, out, comp, air, airG, off = false, busy = false, last = {}; const V = 1;
+const VOL = { flap: .30, burst: .34, coo: .42, rev: .85, smg: .55, shot: .95, snip: 1, boom: 1.1, load1: .5, load2: .5, bolt: .5, dry: .4, pin: .5, seed: .5, peck: .3, thud: .6, puff: .55, crate: .7, ric: .3, ding: .45 }, GAP = { flap: .12, peck: .04, smg: .05, coo: .25, ric: .06 };
+const get = async f => { const r = await fetch(`snd/${f}.mp3?v=${V}`); if (!r.ok) throw Error(f); return ac.decodeAudioData(await r.arrayBuffer()); };
+export function wakeSound() {
+  if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; ac = new C(); comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5; out = ac.createGain(); out.gain.value = off ? 0 : 1; out.connect(comp); comp.connect(ac.destination); airG = ac.createGain(); airG.gain.value = .16; airG.connect(out); }
+  if (ac.state !== 'running' && !document.hidden) ac.resume().catch(() => {}); if (!busy && (!buf || !air)) { busy = true; (async () => { try { buf ||= await get('fx'); if (!air) { const b = await get('air'); air = ac.createBufferSource(); air.buffer = b; air.loop = true; air.connect(airG); air.start(); } } catch {} busy = false; })(); } }
+// v: loudness, pan -1..1, far 0..1 dulls the sound
+export function sfx(k, v = 1, pan = 0, far = 0, rate = 1) { if (!buf || off || v < .015 || ac.state !== 'running') return; const now = ac.currentTime, l = FX[k]; if (!l || now - (last[k] ?? -9) < (GAP[k] || .02)) return; last[k] = now; const [at, d] = l[Math.floor(Math.random() * l.length)], s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; s.playbackRate.value = rate * (.96 + Math.random() * .08); g.gain.value = v * (VOL[k] || .5); s.connect(g); let n = g; if (far > .15) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 9000 * (1 - far) ** 1.5 + 700; n.connect(f); n = f; } if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)) * .85; n.connect(p); n = p; } n.connect(out); s.start(0, at, d + .03); }
+const A = window.Aswat; if (A) { A.muted = () => off; addEventListener('load', () => A.load(['join', 'clap', 'tap'])); } export const shared = (k, v) => { try { A?.play(k, v); } catch {} };
+export const mute = v => { off = v; if (v) A?.hush?.(); if (out) out.gain.setTargetAtTime(v ? 0 : 1, ac.currentTime, .03); }, muted = () => off, soundOk = () => !!buf && ac?.state === 'running';
+document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume().catch(() => {}); });

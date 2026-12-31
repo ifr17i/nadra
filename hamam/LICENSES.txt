@@ -1,0 +1,13 @@
+three.js 0.170.0: MIT, Copyright 2010-2024 three.js authors
+Changa (font): SIL Open Font License 1.1, Copyright 2011 The Changa Project Authors
+PeerJS: MIT, https://github.com/peers/peerjs
+qrcode-generator: MIT, https://github.com/kazuhikoarase/qrcode-generator
+الحمامة والسطح والأسلحة والخامات والأيقونات: من صنعنا، والملفات اللي تولّدها في tools/art
+
+الأصوات: تسجيلات حقيقية من freesound.org، كلها CC0 1.0 (ملكية عامة)، مقصوصة بـ tools/snd.py
+أرقامها بالموقع:
+الجناح: 528250، 689998، 207387، 153277. الهديل: 649390، 175217. النقر: 406662. الحب: 556974
+المسدس 683186، الرشاش 865994، الشوزن 564480، القناصة 632821، القنبلة 609587 و876008
+التعبية: 722902، 171614، 802673، 881271. الضربة والطيحة: 344669، 728541، 673424. الصندوق 66780
+ارتداد الطلقة: 392975، 30932. الجرس 879801. هوا السطح 686069
+دخول لاعب والتصفيق: من ui/pack، كلها CC0، والمصادر في ui/pack/LICENSES.txt
