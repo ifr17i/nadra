@@ -1,0 +1,4 @@
+// nothing solid may stand on the asphalt. node tools/clear.mjs [seeds]
+import { makeTrip } from '../src/road.mjs'; import { makePlaces } from '../src/places.mjs'; const T = {}; let n = 0, bad = 0;
+for (let s = 1; s <= +(process.argv[2] || 60); s++) for (const len of ['s', 'l']) { const t = makeTrip(s, len); for (const p of makePlaces(t)) for (const b of p.B) { if (b.t === 'floor' || b.t === 'roof' || b.y - b.hy > p.y + 2.5) continue; n++; let m = 99; for (const u of [-1, -.5, 0, .5, 1]) for (const v of [-1, 0, 1]) { const x = b.x + u * b.hx * Math.cos(b.yaw) + v * b.hz * Math.sin(b.yaw), z = b.z - u * b.hx * Math.sin(b.yaw) + v * b.hz * Math.cos(b.yaw); m = Math.min(m, t.near(x, z).d); } const k = p.kind + (p.node < 0 ? '*' : ''); T[k] ||= [0, 99, 0]; T[k][2]++; if (m < T[k][1]) T[k][1] = +m.toFixed(2); if (m < 4.6) { T[k][0]++; bad++; } } }
+console.log(n, 'solids,', bad, 'on the road', JSON.stringify(T)); process.exit(bad ? 1 : 0);
