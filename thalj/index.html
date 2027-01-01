@@ -8,7 +8,7 @@
 <meta property="og:title" content="محاكي الثلج"><meta property="og:description" content="وانيت قديم، وبرد، ودرب طويل لين المرصد."><meta property="og:image" content="https://ifr17i.github.io/nadra/thalj/icons/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icons/i192.png"><link rel="apple-touch-icon" href="icons/i180.png"><link rel="manifest" href="icons/app.json">
 <link rel="preload" href="font/playpen-sans-arabic-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <div id="app">
@@ -17,7 +17,7 @@
     <canvas id="compass" aria-hidden="true"></canvas><p id="next"></p>
     <div id="info"><p id="goal"></p>
       <div id="life"><div id="warm" role="img" aria-label="الدفا"><svg viewBox="0 0 24 24"><use href="#i-warm"/></svg><i><u></u></i></div><div id="food" role="img" aria-label="الشبع"><svg viewBox="0 0 24 24"><use href="#i-food"/></svg><i><u></u></i></div></div>
-      <div id="drive" hidden><b>0</b><small>كم/س</small><div id="fuel" role="img" aria-label="البنزين"><svg viewBox="0 0 24 24"><use href="#i-fuel"/></svg><i><u></u></i></div></div>
+      <div id="drive" hidden><b>0</b><small>كم/س</small><i id="hbl" role="img" aria-label="الجلنط مسحوب" hidden><svg viewBox="0 0 24 24"><use href="#i-park"/></svg></i><div id="fuel" role="img" aria-label="البنزين"><svg viewBox="0 0 24 24"><use href="#i-fuel"/></svg><i><u></u></i></div></div>
     </div>
     <div id="marks"></div>
     <div id="aim"><i id="dot"></i><svg id="ring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle cx="22" cy="22" r="18" pathLength="100"/></svg></div>
@@ -30,6 +30,7 @@
     </div>
     <div id="touch" hidden>
       <div id="joy" role="application" aria-label="عصا المشي"><i></i></div>
+      <div id="whl" role="application" aria-label="الدركسون، وبنصه البوري" hidden><svg viewBox="0 0 200 200"><defs><radialGradient id="wg" cx=".5" cy=".36" r=".62"><stop offset="0" stop-color="#4b5058"/><stop offset=".62" stop-color="#2a2d33"/><stop offset="1" stop-color="#14161a"/></radialGradient><linearGradient id="wm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#aab2ba"/><stop offset=".5" stop-color="#737c86"/><stop offset="1" stop-color="#4c545d"/></linearGradient></defs><g class="turn"><g class="sp"><path d="M76 92 L22 86 Q17 99 20 113 L76 114Z"/><path d="M124 92 L178 86 Q183 99 180 113 L124 114Z"/><path d="M87 122 L84 180 Q100 185 116 180 L113 122Z"/></g><circle cx="100" cy="100" r="85" class="r0"/><circle cx="100" cy="100" r="85" class="r1"/><circle cx="100" cy="100" r="88.500" class="r2"/><path class="st" d="M29 52.500A85.500 85.500 0 0 0 14.600 104M171 52.500A85.500 85.500 0 0 1 185.400 104"/><path class="tp" d="M93.400 15.300A85 85 0 0 1 106.600 15.300"/><circle cx="100" cy="102" r="31" class="hb"/><circle cx="100" cy="102" r="25" class="h2"/><svg x="82" y="84" width="36" height="36" viewBox="0 0 24 24" class="hn"><use href="#i-horn"/></svg></g></svg></div>
       <button id="bAct" class="rb big" data-t="act"><svg viewBox="0 0 24 24"><use href="#i-hand"/></svg><span>خذ</span></button>
       <button id="bUse" class="rb" data-t="use"><svg viewBox="0 0 24 24"><use href="#i-use"/></svg><span>استخدم</span></button>
       <button id="bDrop" class="rb" data-t="drop"><svg viewBox="0 0 24 24"><use href="#i-drop"/></svg><span>حط</span></button>
@@ -38,8 +39,7 @@
       <button id="bGas" class="rb ped" data-t="gas"><span>بنزين</span></button>
       <button id="bBrake" class="rb ped" data-t="brake"><span>فرامل</span></button>
       <button id="bKey" class="rb" data-t="key"><svg viewBox="0 0 24 24"><use href="#i-key"/></svg><span>شغّلها</span></button>
-      <button id="bHand" class="rb sm" data-t="hand"><svg viewBox="0 0 24 24"><use href="#i-skid"/></svg><span>جلنط</span></button>
-      <button id="bHorn" class="rb sm" data-t="horn"><svg viewBox="0 0 24 24"><use href="#i-horn"/></svg><span>بوري</span></button>
+      <button id="bHand" class="rb" data-t="hand" aria-pressed="true"><svg viewBox="0 0 24 24"><use href="#i-park"/></svg><span>نزّل الجلنط</span></button>
       <button id="bLight" class="rb sm" data-t="light"><svg viewBox="0 0 24 24"><use href="#i-light"/></svg><span>كشاف</span></button>
       <button id="bCam" class="rb sq" data-t="cam" aria-label="بدّل الكاميرا"><svg viewBox="0 0 24 24"><use href="#i-cam"/></svg><span></span></button>
       <button id="bMap" class="rb sq" data-t="map" aria-label="الخريطة"><svg viewBox="0 0 24 24"><use href="#i-map"/></svg></button>
@@ -71,7 +71,7 @@
 <g id="i-turn"><path d="M19 8.500A8 8 0 1 0 20 13M19.500 3.500v5h-5"/></g>
 <g id="i-back"><path d="M9 6l-5 5 5 5M4 11h10a5 5 0 0 1 0 10h-3"/></g>
 <g id="i-jump"><path d="M6 14l6-7 6 7M6 20l6-7 6 7"/></g>
-<g id="i-skid"><circle cx="12" cy="12" r="8"/><path d="M12 8v4.500M12 15.800v.2"/></g>
+<g id="i-park"><circle cx="12" cy="12" r="6.300"/><path d="M10.400 15V9h2a1.800 1.800 0 0 1 0 3.700h-2M4.300 6.500a9.500 9.500 0 0 0 0 11M19.700 6.500a9.500 9.500 0 0 1 0 11"/></g>
 <g id="i-horn"><path d="M4 10v4h3l8 4V6L7 10zM18.500 9.500c1 1.500 1 3.500 0 5"/></g>
 <g id="i-light"><path d="M10 6c-5 0-6 3-6 6s1 6 6 6zM14 7h6M14 12h6M14 17h6"/></g>
 <g id="i-key"><circle cx="8" cy="12" r="4"/><path d="M12 12h9v3.500M17 12v3"/></g>
@@ -82,6 +82,6 @@
 <g id="i-fuel"><path d="M5 20V5.500A1.500 1.500 0 0 1 6.500 4h6A1.500 1.500 0 0 1 14 5.500V20M3.500 20h12M7.500 7.500h4V11h-4zM14 11h2a1.500 1.500 0 0 1 1.500 1.500V16a1.500 1.500 0 0 0 3 0V9l-3-3"/></g>
 <g id="i-star"><path fill="currentColor" d="M12 2v20M3.300 7l17.400 10M3.300 17L20.700 7M12 5l-2.500-2M12 5l2.500-2M12 19l-2.500 2M12 19l2.500 2"/></g>
 </defs></svg>
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>
