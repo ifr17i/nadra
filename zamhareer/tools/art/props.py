@@ -82,7 +82,7 @@ def house(n, w, d, h, out, inn, floor, openings, roof, flat=False, th=.18, eave=
                 for i in range(1, max(1, round(ww / 1.6))): u = c - ww / 2 + i * ww / round(ww / 1.6); p.box(F(u, (y0 + y1) / 2, th / 2), (.06, y1 - y0, .08) if side in 'fb' else (.08, y1 - y0, .06), trim, .005, seg=1)
         a, b = xs[-1], L_ + e; col.append([round(q, 3) for q in ((a + b) / 2, h / 2 - .15, s * (D2 + th / 2), b - a, h + .3, th)] if side in 'fb' else [round(q, 3) for q in (s * (W2 + th / 2), h / 2 - .15, (a + b) / 2, th, h + .3, b - a)])
     nx, nz = max(2, round(w / .6)), max(2, round(d / .6)); p.sheet([[(-W2 + w * i / nx, .035, -D2 + d * j / nz) for i in range(nx + 1)] for j in range(nz + 1)][::-1], floor); p.box((0, -.17, 0), (w + 2 * th + .1, .38, d + 2 * th + .1), CONCD, .01, seg=1)
-    R0 = W2 + th + eave; D0 = D2 + th + eave; ceil = WD if inn not in (CONC, CONCD) else COR
+    R0 = W2 + th + eave; D0 = D2 + th + eave; ceil = WD if inn not in (CONC, CONCD) and n != 'garage' else M('plank', '8f8677', .9)
     if flat: p.box((0, h + .10, 0), (w + 2 * th + .1, .2, d + 2 * th + .1), CONCD, .02, seg=1); p.sheet([[(-W2 + w * i / nx, h - .005, -D2 + d * j / nz) for i in range(nx + 1)] for j in range(nz + 1)], ceil); snow and p.panel(rrect(-R0 + eave, -D0 + eave, R0 - eave, D0 - eave, .3), [], lambda x, z: (x, h + .34 + .05 * math.sin(x * 1.3 + z), z), SNOW, th=.16, cut=.8, bev=.06, inward=lambda f: V(0, -1, 0))
     else:
         for s in (1, -1):
@@ -91,7 +91,7 @@ def house(n, w, d, h, out, inn, floor, openings, roof, flat=False, th=.18, eave=
         if beams: [p.box((x, h + .02, 0), (.12, .16, d), WD2, .01, seg=1) for x in np.linspace(-W2, W2, max(3, round(w / 2.2) + 1))]
     META[n] = dict(col=col, doors=doors, wins=wins, size=[w, d, h], rise=0 if flat else rise); return p
 B = META; spots = {}
-p = house('garage', 10, 9, 3.5, SID, CONC, TIL, [('f', -.6, 4.4, 0, 3.05, 'hole'), ('f', 3.6, .95, 0, 2.05, 'door'), ('l', -1.2, 1.5, 1.1, 2.2, 'win'), ('r', .8, 1.5, 1.1, 2.2, 'win'), ('b', -2.6, 1.3, 1.2, 2.2, 'win')], CORR, rise=1.5)
+p = house('garage', 10, 9, 3.5, SID, M('plank', 'a39a88', .9), CONC, [('f', -.6, 4.4, 0, 3.05, 'hole'), ('f', 3.6, .95, 0, 2.05, 'door'), ('l', -1.2, 1.5, 1.1, 2.2, 'win'), ('r', .8, 1.5, 1.1, 2.2, 'win'), ('b', -2.6, 1.3, 1.2, 2.2, 'win')], CORR, rise=1.5)
 for i in range(6): p.box((-.6, 3.20 + i * .012, 4.1 - i * .48), (4.4, .05, .46), M('corr', 'a9b4b8', .5, .3), .01, seg=1)
 [p.box((-.6 + s * 2.28, 1.6, 4.42), (.08, 3.1, .10), ST, .006, seg=1) for s in (1, -1)]; p.box((-.6, 3.28, 4.42), (4.7, .30, .24), M('corr', 'a9b4b8', .5, .3), .02, seg=1); [p.box((-.6 + s * 2.28, 3.24, 2.7), (.06, .06, 3.3), ST, .004, seg=1) for s in (1, -1)]
 p = house('station', 9, 7, 3.1, SIDW, PLG, TIL, [('f', -2.2, 3.2, .75, 2.5, 'big'), ('f', 1.1, .95, 0, 2.05, 'door'), ('f', 3.2, 1.6, .75, 2.5, 'big'), ('l', .6, 1.3, 1.1, 2.1, 'win'), ('b', -3.2, .95, 0, 2.05, 'door')], CORB, flat=True)

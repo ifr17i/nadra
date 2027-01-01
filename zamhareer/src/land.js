@@ -4,7 +4,7 @@ const { min, max, abs, floor, hypot, PI, sin, cos, round, atan2 } = Math, CH = 8
 export const ASP = [.486, .628, .458, .397, .296, .518, .541, .465];
 /** plain three geometry -> surf() geometry */
 export function paintGeo(g, layer, color, rough = .9, metal = 0, paint = 0, uvk = 1) { const n = g.attributes.position.count, c = new T.Color(color), C = new Float32Array(n * 3), S = new Uint8Array(n).fill(255), M = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { c.toArray(C, i * 3); M.set([layer, rough * 255, metal * 255, paint ? 55 + paint * 200 : 0], i * 4); } if (uvk !== 1) { const u = g.attributes.uv.array; for (let i = 0; i < u.length; i++) u[i] *= uvk; } g.setAttribute('color', new T.BufferAttribute(C, 3)); g.setAttribute('aSh', new T.BufferAttribute(S, 1, true)); g.setAttribute('aMat', new T.BufferAttribute(M, 4, true)); return g; }
-export function makeLand(scene, trip, tex, woods, { rings = 4 } = {}) {
+export function makeLand(scene, trip, tex, wood_, { rings = 4 } = {}) {
   const A = {}, { H, near, ways, flats } = trip;
   // ——— surfaces
   const snowM = wx(new T.MeshStandardMaterial({ roughness: .92, metalness: 0, envMapIntensity: .5 }), 'snow', s => 'attribute vec2 aT; varying vec2 vT; varying vec3 vN2;\n' + s.replace('#include <begin_vertex>', '#include <begin_vertex>\n vT = aT; vN2 = normal;'), s => 'uniform sampler2D uSn, uRk; varying vec2 vT; varying vec3 vN2; float gRk, gPk;\n' + s.replace('#include <color_fragment>', `
@@ -33,7 +33,7 @@ export function makeLand(scene, trip, tex, woods, { rings = 4 } = {}) {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('aT', new T.BufferAttribute(A2, 2)); g.setIndex(idx(n)); g.computeBoundingSphere(); const m = new T.Mesh(g, snowM); m.position.set(ci * CH, 0, cj * CH); m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); return m; }
   const flatsIn = (ci, cj) => flats.filter(f => f[0] > ci * CH - f[2] && f[0] < (ci + 1) * CH + f[2] && f[1] > cj * CH - f[2] && f[1] < (cj + 1) * CH + f[2]);
   const M4 = new T.Matrix4(), Qa = new T.Quaternion(), Va = new T.Vector3(), Vs = new T.Vector3(), UP = new T.Vector3(0, 1, 0), E = new T.Euler();
-  const { trees } = woods;
+  const { trees } = wood_;
   function wood(ci, cj) { const { t, rk } = trees(ci, cj), G = new T.Group(); if (t.length) { const g = new T.InstancedBufferGeometry(); g.index = tg.index; for (const k in tg.attributes) g.setAttribute(k, tg.attributes[k]); g.setAttribute('aCol', new T.InstancedBufferAttribute(new Float32Array(t.map(q => q[4])), 1)); const m = new T.InstancedMesh(g, treeM, t.length); t.forEach((q, i) => { const w = q[3] * ASP[q[4]] * 1.06; M4.compose(Va.set(q[0], q[1], q[2]), Qa.setFromAxisAngle(UP, q[0] * 7.3), Vs.set(w, q[3], w)); m.setMatrixAt(i, M4); }); m.customDepthMaterial = treeD; m.castShadow = true; m.receiveShadow = false; m.computeBoundingSphere(); G.add(m); }
     for (let k = 0; k < 3; k++) { const l = rk.filter((_, i) => i % 3 === k); if (!l.length) continue; const m = new T.InstancedMesh(rocks[k], rockM, l.length); l.forEach((q, i) => { M4.compose(Va.set(q[0], q[1], q[2]), Qa.setFromEuler(E.set(q[4] * .01, q[4], 0)), Vs.set(q[3], q[3] * .9, q[3])); m.setMatrixAt(i, M4); }); m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); G.add(m); } return G; }
   // ——— road ribbon, 80 m at a time
