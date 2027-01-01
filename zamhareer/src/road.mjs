@@ -14,6 +14,7 @@ export function makeTrip(seed, len = 'm') {
   const r = rnd(mix(seed, 11)), n = LEN[len] || 7, ox = r() * 900, oy = r() * 900, nodes = [], ways = [];
   const mid = max(1, floor(n * .45)), deck = []; for (let i = 1; i < n; i++) deck[i] = i === mid ? 'camp' : null; deck[1] === null && (deck[1] = 'station'); let last = deck[1];
   for (let i = 2; i < n; i++) { if (deck[i]) { last = deck[i]; continue; } const o = ['station', 'cabin', 'shop'].filter(k => k !== last); if (i === n - 1 && last !== 'station') deck[i] = 'station'; else deck[i] = o[floor(r() * o.length)]; last = deck[i]; }
+  if (!deck.includes('cabin')) { const c = []; for (let i = 2; i < n; i++) if (i !== mid && deck[i - 1] !== 'cabin' && !(i === n - 1 && deck[i - 1] !== 'station')) c.push(i); if (c.length) deck[c[floor(r() * c.length)]] = 'cabin'; }
   let x = 0, z = 0, h = 0; for (let i = 0; i <= n; i++) { const kind = i === 0 ? 'garage' : i === n ? 'end' : deck[i]; if (i) { const d = lerp(620, 900, r()) * (i === 1 ? .8 : 1), a = (r() - .5) * .9; x += sin(a) * d; z += cos(a) * d; h = (r() - .5) * .5; } nodes.push({ i, kind, x, z, h, side: r() < .5 ? 1 : -1, r: PLAZA[kind], name: KIND[kind] }); }
   nodes[0].side = 1;
   // ——— roads. a fork: one short, high and icy, one long through the woods with something to find on it
