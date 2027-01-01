@@ -1,5 +1,5 @@
 // The phone of whoever opened the room is the judge, the others connect to it directly.
-const qs = new URLSearchParams(location.search), PS = ['localhost', '127.0.0.1'].includes(location.hostname) ? qs.get('ps') : null, PRE = 'zamhareer-ksa-';
+const qs = new URLSearchParams(location.search), PS = ['localhost', '127.0.0.1'].includes(location.hostname) ? qs.get('ps') : null, PRE = 'thalj-ksa-';
 const opts = () => { if (!PS) return { debug: 0, config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }], sdpSemantics: 'unified-plan' } }; const [h, p] = PS.split(':'); return { host: h, port: +p, path: '/', secure: false, key: 'peerjs', debug: 0 }; };
 let lib = null; const load = () => lib ||= new Promise((ok, no) => { if (window.Peer) return ok(); const s = document.createElement('script'); s.src = 'vendor/peerjs.min.js?v=1'; s.onload = ok; s.onerror = () => { lib = null; no(); }; document.head.append(s); });
 export const link = r => location.origin + location.pathname + '?r=' + r + (PS ? '&ps=' + PS : '');
