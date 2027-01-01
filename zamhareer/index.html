@@ -15,15 +15,16 @@
   <canvas id="cv" aria-label="الطريق"></canvas>
   <div id="hud" hidden>
     <canvas id="compass" aria-hidden="true"></canvas><p id="next"></p>
-    <p id="goal"></p>
+    <div id="info"><p id="goal"></p>
+      <div id="life"><div id="warm" role="img" aria-label="الدفا"><svg viewBox="0 0 24 24"><use href="#i-warm"/></svg><i><u></u></i></div><div id="food" role="img" aria-label="الشبع"><svg viewBox="0 0 24 24"><use href="#i-food"/></svg><i><u></u></i></div></div>
+      <div id="drive" hidden><b>0</b><small>كم/س</small><div id="fuel" role="img" aria-label="البنزين"><svg viewBox="0 0 24 24"><use href="#i-fuel"/></svg><i><u></u></i></div></div>
+    </div>
     <div id="marks"></div>
     <div id="aim"><i id="dot"></i><svg id="ring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle cx="22" cy="22" r="18" pathLength="100"/></svg></div>
     <div id="ask"><b></b><p class="tap"><kbd></kbd><span></span></p><p class="hold"><kbd></kbd><span></span></p></div>
     <p id="say" role="status" aria-live="polite"></p>
     <div id="low">
-      <div id="drive" hidden><b>0</b><small>كم/س</small><div id="fuel" role="img" aria-label="البنزين"><svg viewBox="0 0 24 24"><use href="#i-fuel"/></svg><i><u></u></i></div></div>
       <p id="usehint" hidden><kbd></kbd><span></span></p>
-      <div id="life"><div id="warm" role="img" aria-label="الدفا"><svg viewBox="0 0 24 24"><use href="#i-warm"/></svg><i><u></u></i></div><div id="food" role="img" aria-label="الشبع"><svg viewBox="0 0 24 24"><use href="#i-food"/></svg><i><u></u></i></div></div>
       <div id="slots" role="toolbar" aria-label="أغراضك"></div>
     </div>
     <div id="touch" hidden>
