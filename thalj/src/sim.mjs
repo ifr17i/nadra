@@ -2,7 +2,8 @@
 import { clamp, lerp } from './road.mjs'; import { makeTruck, makeCamper, HITCH, CHITCH, qr, WHEELS } from './truck.mjs'; import { SZ, K, model, weigh } from './defs.mjs';
 const { sin, cos, abs, max, min, hypot, floor, round, atan2, PI } = Math, TILE = 24;
 export const BED = { x0: -.74, x1: .74, y: .625, z0: -2.44, z1: -1.12 };
-export const TBOX = [[0, .78, 1.55, 1.64, .62, 1.56], [0, 1.02, -.20, 1.62, 1.02, 1.8], [0, 1.58, -.27, 1.4, .18, 1.3], [.82, .80, -1.78, .09, .42, 1.44], [-.82, .80, -1.78, .09, .42, 1.44], [0, .56, -1.78, 1.62, .12, 1.44]], GATE = [0, .80, -2.50, 1.62, .42, .06], CBOX = [[0, 1.6, 0, 2.06, 1.96, 4.0], [0, .55, 2.5, .2, .16, 1.0]];
+export const TBOX = [[0, .78, 1.55, 1.64, .62, 1.56], [0, 1.02, -.20, 1.62, 1.02, 1.8], [0, 1.58, -.27, 1.4, .18, 1.3], [.82, .80, -1.78, .09, .42, 1.44], [-.82, .80, -1.78, .09, .42, 1.44], [0, .56, -1.78, 1.62, .12, 1.44]], GATE = [0, .80, -2.50, 1.62, .42, .06];
+export const CBOX = [[0, 1.6, 0, 2.06, 1.96, 4.0], [0, .55, 2.5, .2, .16, 1.0]];
 export const yawOf = q => atan2(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y));
 export function makeSim(R, trip, places, woods, st, { onHit } = {}) {
   const world = new R.World({ x: 0, y: -9.81, z: 0 }), S = { world, st, trees: woods.solid, own: true, doors: {}, bodies: new Map(), t: 0 };
